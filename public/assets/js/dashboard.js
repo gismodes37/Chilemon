@@ -1540,6 +1540,8 @@ function setupAudioSettings() {
   const boostLabel = document.getElementById("tx-boost-value");
   const btnReset = document.getElementById("audio-reset-defaults");
   const btnTest = document.getElementById("audio-test-tone");
+  const inputSelect = document.getElementById("audio-input-device");
+  const outputSelect = document.getElementById("audio-output-device");
 
   // Load stored values
   const storedRx = parseFloat(localStorage.getItem("chilemon_rx_gain"));
@@ -1555,6 +1557,51 @@ function setupAudioSettings() {
   rxLabel.textContent = rxInit + "%";
   txLabel.textContent = txInit + "%";
   boostLabel.textContent = boostInit + " dB";
+
+  // Device dropdowns are fed by the companion PC, never from hardcoded names.
+  // "Automático" is the empty value and keeps the current detection.
+  function fillDeviceSelect(select, devices, current) {
+    if (!select) return;
+    select.innerHTML = "";
+    const auto = document.createElement("option");
+    auto.value = "";
+    auto.textContent = "Automático";
+    select.appendChild(auto);
+    (devices || []).forEach((device) => {
+      if (!device || !device.name) return;
+      const option = document.createElement("option");
+      option.value = device.name;
+      option.textContent = device.label || device.name;
+      select.appendChild(option);
+    });
+    select.value = current || "";
+  }
+
+  const storedInput = localStorage.getItem("chilemon_audio_input_device") || "";
+  const storedOutput = localStorage.getItem("chilemon_audio_output_device") || "";
+  fillDeviceSelect(inputSelect, [], storedInput);
+  fillDeviceSelect(outputSelect, [], storedOutput);
+
+  function applyAudioDeviceList(list) {
+    const widget = window.pttWidget || {};
+    fillDeviceSelect(inputSelect, list.inputs, widget.audioInputDevice || "");
+    fillDeviceSelect(outputSelect, list.outputs, widget.audioOutputDevice || "");
+  }
+
+  if (window.pttWidget) {
+    window.pttWidget.onAudioDevices = applyAudioDeviceList;
+  }
+
+  function persistAudioDevices() {
+    const input = inputSelect ? inputSelect.value || "" : "";
+    const output = outputSelect ? outputSelect.value || "" : "";
+    localStorage.setItem("chilemon_audio_input_device", input);
+    localStorage.setItem("chilemon_audio_output_device", output);
+    if (window.pttWidget) window.pttWidget.setAudioDevices(input, output);
+  }
+
+  if (inputSelect) inputSelect.addEventListener("change", persistAudioDevices);
+  if (outputSelect) outputSelect.addEventListener("change", persistAudioDevices);
 
   // Apply on slider move
   rxSlider.addEventListener("input", () => {
@@ -1591,10 +1638,15 @@ function setupAudioSettings() {
     localStorage.setItem("chilemon_rx_gain", "1");
     localStorage.setItem("chilemon_tx_gain", "1");
     localStorage.setItem("chilemon_tx_boost_db", "0");
+    if (inputSelect) inputSelect.value = "";
+    if (outputSelect) outputSelect.value = "";
+    localStorage.setItem("chilemon_audio_input_device", "");
+    localStorage.setItem("chilemon_audio_output_device", "");
     if (window.pttWidget) {
       window.pttWidget.setRxGain(1);
       window.pttWidget.setTxGain(1);
       window.pttWidget.setTxBoostDb(0);
+      window.pttWidget.setAudioDevices("", "");
     }
   });
 
@@ -1621,6 +1673,7 @@ function setupAudioSettings() {
 
   // Open modal
   btnOpen.addEventListener("click", () => {
+    if (window.pttWidget) window.pttWidget.refreshAudioDevices();
     new bootstrap.Modal(modalEl).show();
   });
 }

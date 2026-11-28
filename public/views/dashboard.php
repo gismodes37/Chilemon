@@ -902,6 +902,24 @@ $systemInfo = $systemInfo ?? [
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label" for="audio-input-device">
+                        <i class="bi bi-mic text-warning"></i> Micrófono (entrada)
+                    </label>
+                    <select class="form-select form-select-sm" id="audio-input-device">
+                        <option value="">Automático</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="audio-output-device">
+                        <i class="bi bi-speaker text-success"></i> Altavoz (salida)
+                    </label>
+                    <select class="form-select form-select-sm" id="audio-output-device">
+                        <option value="">Automático</option>
+                    </select>
+                    <small class="text-muted">La lista viene del companion de la PC.</small>
+                </div>
+                <hr>
                 <div class="mb-4">
                     <label class="form-label d-flex justify-content-between">
                         <span><i class="bi bi-speaker text-success"></i> RX — Entrada</span>

@@ -20,6 +20,8 @@
  */
 
 const LAST_NODE_KEY = 'chilemon.ptt.lastNode';
+const AUDIO_INPUT_DEVICE_KEY = 'chilemon_audio_input_device';
+const AUDIO_OUTPUT_DEVICE_KEY = 'chilemon_audio_output_device';
 
 class PTTWidget {
 
@@ -51,6 +53,13 @@ class PTTWidget {
         this.rxGain = this._readGain('chilemon_rx_gain');
         this.txGain = this._readGain('chilemon_tx_gain');
         this.txBoostDb = this._readBoost('chilemon_tx_boost_db');
+
+        // Audio device selection. Empty means "Automático": the companion
+        // keeps using its default/probe detection.
+        this.audioInputDevice = this._readDevice(AUDIO_INPUT_DEVICE_KEY);
+        this.audioOutputDevice = this._readDevice(AUDIO_OUTPUT_DEVICE_KEY);
+        this.audioDeviceList = { inputs: [], outputs: [] };
+        this.onAudioDevices = null;
 
         // DOM references
         this.widget = null;
@@ -146,6 +155,11 @@ class PTTWidget {
             // Replay saved volume settings after every (re)connect: the
             // companion may have been started after the page was loaded.
             this._sendVolume();
+
+            // Replay the saved device choice and refresh the live list after
+            // every reconnect; device names come from the companion PC.
+            this._sendAudioDeviceSelection();
+            this.refreshAudioDevices();
 
             // Keep the button available so the user can force a reconnect
             // without waiting for the automatic backoff to fire.
@@ -253,6 +267,9 @@ class PTTWidget {
             case 'audio_level':
                 this._handleAudioLevel(msg);
                 break;
+            case 'audio_device_list':
+                this._handleAudioDeviceList(msg);
+                break;
             case 'error':
                 this._setStatus('error', msg.message || 'Companion error');
                 break;
@@ -294,6 +311,36 @@ class PTTWidget {
             this._visualizer.feedMetadata(rms, msg.spectrum || [], msg.dir);
         }
         this._pushVolume(rms);
+    }
+
+    _handleAudioDeviceList(msg) {
+        this.audioDeviceList = {
+            inputs: this._cleanDeviceList(msg.inputs),
+            outputs: this._cleanDeviceList(msg.outputs),
+        };
+        if (typeof msg.input === 'string') {
+            this.audioInputDevice = this._cleanDevice(msg.input);
+        }
+        if (typeof msg.output === 'string') {
+            this.audioOutputDevice = this._cleanDevice(msg.output);
+        }
+        if (typeof this.onAudioDevices === 'function') {
+            this.onAudioDevices(this.audioDeviceList);
+        }
+    }
+
+    _cleanDeviceList(items) {
+        if (!Array.isArray(items)) return [];
+        return items
+            .map((item) => {
+                const name = this._cleanDevice(item && item.name);
+                if (!name) return null;
+                const label = typeof item.label === 'string'
+                    ? item.label.slice(0, 160)
+                    : name;
+                return { name, label };
+            })
+            .filter(Boolean);
     }
 
     // ---------------------------------------------------------------
@@ -419,6 +466,57 @@ class PTTWidget {
         } catch (e) {
             // Storage may be unavailable (private mode); WS still applies it.
         }
+    }
+
+    // ---------------------------------------------------------------
+    //  Audio devices — live inventory from the companion PC
+    // ---------------------------------------------------------------
+
+    _cleanDevice(value) {
+        if (typeof value !== 'string') return '';
+        const name = value.trim().slice(0, 128);
+        if (!name || /[\u0000-\u001f]/.test(name)) return '';
+        if (/^(auto|autom[aá]tico)$/i.test(name)) return '';
+        return name;
+    }
+
+    _readDevice(key) {
+        try {
+            return this._cleanDevice(localStorage.getItem(key));
+        } catch (e) {
+            return '';
+        }
+    }
+
+    _persistDevice(key, name) {
+        try {
+            localStorage.setItem(key, name);
+        } catch (e) {
+            // Storage may be unavailable (private mode); WS still applies it.
+        }
+    }
+
+    refreshAudioDevices() {
+        if (!this.connected) return;
+        this._send({ type: 'audio_devices', action: 'list' });
+    }
+
+    _sendAudioDeviceSelection() {
+        if (!this.connected) return;
+        this._send({
+            type: 'audio_devices',
+            action: 'select',
+            input: this.audioInputDevice,
+            output: this.audioOutputDevice,
+        });
+    }
+
+    setAudioDevices(input, output) {
+        this.audioInputDevice = this._cleanDevice(input);
+        this.audioOutputDevice = this._cleanDevice(output);
+        this._persistDevice(AUDIO_INPUT_DEVICE_KEY, this.audioInputDevice);
+        this._persistDevice(AUDIO_OUTPUT_DEVICE_KEY, this.audioOutputDevice);
+        this._sendAudioDeviceSelection();
     }
 
     // ---------------------------------------------------------------
