@@ -25,6 +25,7 @@ def _controls() -> tuple[Any, Any] | None:
 
     try:
         # Imported lazily: pycaw/comtypes are optional companion dependencies.
+        import comtypes
         from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
 
         mic_device = AudioUtilities.GetMicrophone()
@@ -32,10 +33,13 @@ def _controls() -> tuple[Any, Any] | None:
         if mic_device is None or speaker_device is None:
             logger.info("No Windows microphone or speaker endpoint found")
             return None
-        return (
-            mic_device.QueryInterface(IAudioEndpointVolume),
-            speaker_device.QueryInterface(IAudioEndpointVolume),
-        )
+        # GetMicrophone() returns a raw IMMDevice. QueryInterface fails with
+        # E_NOINTERFACE there; Activate is the supported way to obtain its
+        # endpoint volume. GetSpeakers() already exposes EndpointVolume.
+        mic_control = mic_device.Activate(
+            IAudioEndpointVolume._iid_, comtypes.CLSCTX_ALL, None
+        ).QueryInterface(IAudioEndpointVolume)
+        return (mic_control, speaker_device.EndpointVolume)
     except Exception as exc:
         logger.info("Windows endpoint volume unavailable: %s", exc)
         return None

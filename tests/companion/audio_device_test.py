@@ -101,12 +101,21 @@ class _ProbeSoundDevice:
 
 
 def test_auto_input_selection_skips_dead_default(monkeypatch) -> None:
-    """Auto-detection must pick a live mic, not follow a dead OS default."""
-    fake = _ProbeSoundDevice({0: 1, 1: 900, 2: 300})
+    """Auto-detection must pick a live mic, not follow a digital-zero default."""
+    fake = _ProbeSoundDevice({0: 0, 1: 900, 2: 300})
     monkeypatch.setattr(audio, "sd", fake)
 
     assert AudioEngine()._pick_input_device() == 1
     assert 0 in fake.probed and 1 in fake.probed
+
+
+def test_auto_input_selection_keeps_live_default_over_noisy_camera(monkeypatch) -> None:
+    """A quiet but live default must win over a louder room-noise microphone."""
+    fake = _ProbeSoundDevice({0: 1, 1: 900, 2: 300})
+    monkeypatch.setattr(audio, "sd", fake)
+
+    assert AudioEngine()._pick_input_device() == 0
+    assert fake.probed == [0]
 
 
 def test_auto_input_selection_keeps_default_when_all_mics_are_dead(monkeypatch) -> None:

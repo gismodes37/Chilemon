@@ -64,12 +64,14 @@ FRAMES_PER_BUFFER = 160  # 20 ms at 8000 Hz
 DTYPE = "int16"  # 16-bit PCM
 ULAW_INPUT_SCALE = 1 / 32768.0  # s16 -> float for RMS
 
-# Short automatic mic probe. The OS default can open successfully while
-# delivering digital zero (a disconnected or muted capture device), so the
-# engine measures every input on the default device's host API and uses the
-# one that actually produces signal. No device name or index is ever pinned.
+# Short automatic mic probe. The OS default is authoritative whenever it
+# produces signal, even if another input is louder (a camera mic picking up
+# room noise must not displace the active lapel mic). Only a nearly digital
+# zero default triggers a fallback probe across the same host API. No device
+# name or index is ever pinned.
 INPUT_PROBE_MS = 100
-MIN_LIVE_INPUT_RMS = 2.0  # LSB; a dead MME input reads <= 1
+DEAD_INPUT_RMS = 0.25  # LSB; keep the OS default unless it is effectively dead
+MIN_LIVE_INPUT_RMS = 2.0  # LSB; a fallback candidate must be clearly live
 
 # PortAudio can silently stop delivering callbacks on Windows when a Bluetooth
 # device sleeps. The stream objects remain non-None, so is_running cannot
@@ -837,9 +839,10 @@ class AudioEngine:
 
         Windows can report a disconnected or muted capture device as the OS
         default: PortAudio opens it without error but every sample is digital
-        zero. Probing each input on the default device's host API for a short
-        window finds the mic that actually produces signal. An explicit
-        ``input_device`` setting stays an override and skips the probe.
+        zero. The default is probed first and kept whenever it has signal;
+        only a dead default triggers a probe of the other inputs on its host
+        API. An explicit ``input_device`` setting stays an override and skips
+        the probe.
         """
         default_id = self._resolve_device(
             self._input_device, is_input=True, log=False
@@ -890,6 +893,15 @@ class AudioEngine:
                 )
                 continue
             readings[index] = rms
+            if index == default_id:
+                if rms >= DEAD_INPUT_RMS:
+                    logger.debug(
+                        "Keeping live OS default input %s (probe RMS %.1f)",
+                        self._describe_device(default_id),
+                        rms,
+                    )
+                    return default_id
+                continue
             if rms >= MIN_LIVE_INPUT_RMS and rms > best_rms:
                 best_id, best_rms = index, rms
 

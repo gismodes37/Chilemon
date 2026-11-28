@@ -98,3 +98,64 @@ def test_windows_volume_module_is_optional_and_never_raises(monkeypatch):
     # available": the call must be a safe no-op.
     monkeypatch.setattr(windows_volume, "_controls", lambda: None)
     assert windows_volume.set_levels(mic=0.5, speaker=0.5) is False
+
+
+def test_windows_mic_control_uses_activate(monkeypatch):
+    """The mic is a raw IMMDevice, so its volume needs Activate, not QueryInterface."""
+    import sys
+    import types
+
+    from companion import windows_volume
+
+    class FakeIface:
+        _iid_ = "IAudioEndpointVolume"
+
+    class FakeVolume:
+        def QueryInterface(self, iface):
+            assert iface is FakeIface
+            return "mic-control"
+
+    class FakeMic:
+        def __init__(self):
+            self.activated = []
+
+        def Activate(self, iid, ctx, unknown):
+            self.activated.append((iid, ctx))
+            return FakeVolume()
+
+        def QueryInterface(self, iface):
+            raise RuntimeError("E_NOINTERFACE")
+
+    class FakeSpeaker:
+        @property
+        def EndpointVolume(self):
+            return "speaker-control"
+
+        def QueryInterface(self, iface):
+            raise RuntimeError("E_NOINTERFACE")
+
+    mic = FakeMic()
+
+    class FakeAudioUtilities:
+        @staticmethod
+        def GetMicrophone():
+            return mic
+
+        @staticmethod
+        def GetSpeakers():
+            return FakeSpeaker()
+
+    package = types.ModuleType("pycaw")
+    package.__path__ = []
+    pycaw = types.ModuleType("pycaw.pycaw")
+    pycaw.AudioUtilities = FakeAudioUtilities
+    pycaw.IAudioEndpointVolume = FakeIface
+    comtypes = types.ModuleType("comtypes")
+    comtypes.CLSCTX_ALL = 1
+    monkeypatch.setitem(sys.modules, "pycaw", package)
+    monkeypatch.setitem(sys.modules, "pycaw.pycaw", pycaw)
+    monkeypatch.setitem(sys.modules, "comtypes", comtypes)
+    monkeypatch.setattr(windows_volume.sys, "platform", "win32")
+
+    assert windows_volume._controls() == ("mic-control", "speaker-control")
+    assert mic.activated == [("IAudioEndpointVolume", 1)]
