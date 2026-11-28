@@ -18,7 +18,7 @@ import struct
 import threading
 import time
 from collections import deque
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 import numpy as np
 
@@ -72,6 +72,19 @@ ULAW_INPUT_SCALE = 1 / 32768.0  # s16 -> float for RMS
 INPUT_PROBE_MS = 100
 DEAD_INPUT_RMS = 0.25  # LSB; keep the OS default unless it is effectively dead
 MIN_LIVE_INPUT_RMS = 2.0  # LSB; a fallback candidate must be clearly live
+AUTO_DEVICE = ""  # "Automático": no explicit override, use the current detection
+
+
+def _clean_device_name(value: Any) -> str:
+    """Keep a live device name; map "Automático" and malformed values to auto."""
+    if not isinstance(value, str):
+        return AUTO_DEVICE
+    name = value.strip()
+    if not name or len(name) > 128 or any(ord(char) < 32 for char in name):
+        return AUTO_DEVICE
+    if name.casefold() in {"auto", "automático", "automatico"}:
+        return AUTO_DEVICE
+    return name
 
 # PortAudio can silently stop delivering callbacks on Windows when a Bluetooth
 # device sleeps. The stream objects remain non-None, so is_running cannot
@@ -279,6 +292,85 @@ class AudioEngine:
         if value != value:
             value = 0.0
         self._tx_boost_db = max(-30.0, min(60.0, value))
+
+    def set_devices(self, input_device: str = "", output_device: str = "") -> None:
+        """Remember explicit device names for the next stream start.
+
+        The dashboard selector sends live names, never indices. An empty name
+        means "Automático" and restores the existing default/probe behavior.
+        The caller decides whether a running call needs a stream restart.
+        """
+        self._input_device = _clean_device_name(input_device)
+        self._output_device = _clean_device_name(output_device)
+        logger.info(
+            "Audio devices selected from dashboard: input=%s output=%s",
+            self._input_device or "Automático",
+            self._output_device or "Automático",
+        )
+
+    def available_devices(self) -> dict:
+        """Return the PC's current input/output devices for the dashboard.
+
+        Duplicate names across host APIs are collapsed: the variant with the
+        most channels and highest native sample rate wins, matching the
+        preference used by ``_resolve_device``. No hardcoded device name or
+        index is involved.
+        """
+        empty = {
+            "inputs": [],
+            "outputs": [],
+            "input": self._input_device,
+            "output": self._output_device,
+        }
+        if sd is None:
+            return empty
+        try:
+            devices = list(sd.query_devices())
+            apis = sd.query_hostapis()
+        except Exception as exc:
+            logger.debug("Cannot enumerate audio devices: %s", exc)
+            return empty
+
+        best: dict[tuple[str, str], dict] = {}
+        order: dict[tuple[str, str], int] = {}
+        for index, dev in enumerate(devices):
+            name = str(dev.get("name", "")).strip()
+            if not name:
+                continue
+            api_id = int(dev.get("hostapi", 0))
+            try:
+                api_name = str(apis[api_id].get("name", "Audio"))
+            except (IndexError, KeyError, AttributeError):
+                api_name = "Audio"
+            channels = int(dev.get("max_input_channels", 0))
+            samplerate = float(dev.get("default_samplerate", 0.0))
+            for direction, channel_count in (
+                ("inputs", channels),
+                ("outputs", int(dev.get("max_output_channels", 0))),
+            ):
+                if channel_count <= 0:
+                    continue
+                key = (name, direction)
+                candidate = {
+                    "name": name,
+                    "label": f"{api_name} · {name}",
+                    "channels": channel_count,
+                    "samplerate": samplerate,
+                    "index": index,
+                }
+                current = best.get(key)
+                rank = (channel_count, samplerate, -index)
+                if current is None or rank > (
+                    current["channels"], current["samplerate"], -current["index"]
+                ):
+                    best[key] = candidate
+                order.setdefault(key, len(order))
+
+        listed: dict[str, list[dict]] = {"inputs": [], "outputs": []}
+        for key in sorted(order, key=order.get):
+            item = best[key]
+            listed[key[1]].append({"name": item["name"], "label": item["label"]})
+        return {**listed, "input": self._input_device, "output": self._output_device}
 
     # -- Lifecycle --
 

@@ -147,6 +147,10 @@ class CompanionApp:
         # Browser -> Companion: volume sliders (additive WS message)
         self.ws_server.on_volume = self._on_volume
 
+        # Browser -> Companion: live audio device inventory and selection
+        self.ws_server.on_audio_devices_request = self._on_audio_devices_request
+        self.ws_server.on_audio_device_select = self._on_audio_device_select
+
         # Audio -> Session: TX audio forwarding
         self.audio.on_tx_audio = self._on_audio_tx
 
@@ -373,6 +377,28 @@ class CompanionApp:
             "Volume set from dashboard: RX=%s TX=%s boost=%s dB (windows=%s)",
             rx, tx, boost_db, os_controlled,
         )
+
+    async def _on_audio_devices_request(self) -> dict:
+        """Enumerate the PC's devices off the event loop for the dashboard."""
+        return await asyncio.to_thread(self.audio.available_devices)
+
+    def _apply_audio_devices(self, input_device: str, output_device: str) -> None:
+        """Store a device choice and refresh streams only when they are open."""
+        was_running = self.audio.is_running
+        self.audio.set_devices(input_device, output_device)
+        if was_running:
+            self.audio.stop()
+            self.audio.start()
+
+    async def _on_audio_device_select(
+        self, input_device: str, output_device: str
+    ) -> None:
+        """Apply an explicit dashboard choice under the audio-operation lock."""
+        await self._run_audio(
+            self._apply_audio_devices, input_device, output_device
+        )
+        devices = await asyncio.to_thread(self.audio.available_devices)
+        await self.ws_server.broadcast_audio_devices(devices)
 
     async def _on_dashboard_host(self, host: str) -> None:
         """Re-verify using the address the dashboard was reached through."""
