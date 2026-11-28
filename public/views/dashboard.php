@@ -920,6 +920,15 @@ $systemInfo = $systemInfo ?? [
                         min="0" max="200" value="100" step="5">
                     <small class="text-muted">Sensibilidad del micrófono</small>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label d-flex justify-content-between">
+                        <span><i class="bi bi-mic-fill text-danger"></i> TX — Boost</span>
+                        <span class="text-muted" id="tx-boost-value">0 dB</span>
+                    </label>
+                    <input type="range" class="form-range audio-slider" id="tx-boost-slider"
+                        min="0" max="60" value="0" step="1">
+                    <small class="text-muted">Refuerzo extra para micrófonos bajos (0 = sin cambio)</small>
+                </div>
                 <hr>
                 <div class="d-flex gap-2">
                     <button class="btn btn-sm btn-outline-secondary flex-fill" id="audio-reset-defaults">

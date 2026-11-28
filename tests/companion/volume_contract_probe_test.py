@@ -37,6 +37,33 @@ def test_default_does_not_touch_byte_path(monkeypatch):
     ).tobytes()
 
 
+def test_dB_boost_extends_gain_without_touching_default_path(monkeypatch):
+    e = a.AudioEngine()
+    assert e._tx_boost_db == 0.0
+    e.set_gain(tx=2.0)
+    e.set_tx_boost_db(40.0)
+    assert a.effective_gain(2.0, 40.0) > 50.0
+
+    applied = []
+    monkeypatch.setattr(
+        a,
+        "apply_gain",
+        lambda samples, gain: applied.append(gain) or samples,
+    )
+    e._running = True
+    e.on_tx_audio = lambda p: None
+    e._emit_levels = lambda p, direction="tx": 0.0
+    e._handle_tx = lambda p, rms: None
+    indata = np.arange(160, dtype=np.int16).reshape(-1, 1)
+    e._input_callback(indata, 160, None, None)
+    assert applied and applied[-1] > 50.0
+
+    e.set_tx_boost_db(-999)
+    assert e._tx_boost_db == -30.0
+    e.set_tx_boost_db(float("nan"))
+    assert e._tx_boost_db == 0.0
+
+
 def test_clamp_and_dispatch():
     for raw, want in [
         (0, 0.0),
@@ -52,12 +79,27 @@ def test_clamp_and_dispatch():
 
     server = WSServer()
     calls = []
-    server.on_volume = lambda rx, tx: calls.append((rx, tx))
+    server.on_volume = lambda rx, tx, boost: calls.append((rx, tx, boost))
     for message, want in [
-        ('{"type":"volume"}', (1.0, 1.0)),
-        ('{"type":"volume","rx":-1,"tx":99}', (0.0, 2.0)),
-        ('{"type":"volume","rx":"x","tx":null}', (1.0, 1.0)),
-        ('{"type":"volume","rx":NaN,"tx":Infinity}', (1.0, 2.0)),
+        ('{"type":"volume"}', (1.0, 1.0, 0.0)),
+        ('{"type":"volume","rx":-1,"tx":99}', (0.0, 2.0, 0.0)),
+        ('{"type":"volume","rx":"x","tx":null}', (1.0, 1.0, 0.0)),
+        ('{"type":"volume","rx":NaN,"tx":Infinity}', (1.0, 2.0, 0.0)),
+    ]:
+        asyncio.run(server._handle_message(None, message))
+        assert calls[-1] == want
+
+
+def test_volume_dB_boost_dispatch():
+    server = WSServer()
+    calls = []
+    server.on_volume = lambda rx, tx, boost: calls.append((rx, tx, boost))
+    for message, want in [
+        ('{"type":"volume"}', (1.0, 1.0, 0.0)),
+        ('{"type":"volume","txBoostDb":40}', (1.0, 1.0, 40.0)),
+        ('{"type":"volume","txBoostDb":999}', (1.0, 1.0, 60.0)),
+        ('{"type":"volume","txBoostDb":-999}', (1.0, 1.0, -30.0)),
+        ('{"type":"volume","txBoostDb":"x"}', (1.0, 1.0, 0.0)),
     ]:
         asyncio.run(server._handle_message(None, message))
         assert calls[-1] == want
@@ -83,10 +125,14 @@ def test_windows_volume_noop_and_clamp(monkeypatch):
 
 def test_on_volume_os_then_software(monkeypatch):
     gains = []
+    boosts = []
 
     class Audio:
         def set_gain(self, rx, tx):
             gains.append((rx, tx))
+
+        def set_tx_boost_db(self, boost_db):
+            boosts.append(boost_db)
 
     class App:
         audio = Audio()
@@ -94,11 +140,13 @@ def test_on_volume_os_then_software(monkeypatch):
     monkeypatch.setattr(
         m.windows_volume, "set_levels", lambda mic, speaker: True
     )
-    m.CompanionApp._on_volume(App(), 0.5, 1.5)
+    m.CompanionApp._on_volume(App(), 0.5, 1.5, 40.0)
     assert gains[-1] == (1.0, 1.5)
+    assert boosts[-1] == 40.0
 
     monkeypatch.setattr(
         m.windows_volume, "set_levels", lambda mic, speaker: False
     )
-    m.CompanionApp._on_volume(App(), 0.5, 1.5)
+    m.CompanionApp._on_volume(App(), 0.5, 1.5, 0.0)
     assert gains[-1] == (0.5, 1.5)
+    assert boosts[-1] == 0.0

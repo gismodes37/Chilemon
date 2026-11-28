@@ -44,6 +44,20 @@ def apply_gain(samples: np.ndarray, gain: float) -> np.ndarray:
     return np.clip(scaled, -32768, 32767).astype(np.int16)
 
 
+def effective_gain(slider: float, boost_db: float = 0.0) -> float:
+    """Combine the 0..2 dashboard slider with an additive dB boost.
+
+    The slider keeps its established linear behaviour. The boost supplies the
+    large range a weak microphone needs, expressed in dB because audio levels
+    are logarithmic. At ``boost_db == 0`` the result is exactly ``slider``, so
+    the original byte path is unchanged.
+    """
+    base = max(0.0, min(2.0, float(slider)))
+    if not boost_db:
+        return base
+    return base * (10.0 ** (float(boost_db) / 20.0))
+
+
 # Audio constants
 RATE = 8000  # ulaw is 8 kHz
 FRAMES_PER_BUFFER = 160  # 20 ms at 8000 Hz
@@ -197,6 +211,8 @@ class AudioEngine:
         # Dashboard-controlled software gain. 1.0 is the existing pipeline.
         self._rx_gain = 1.0
         self._tx_gain = 1.0
+        # Additive dB boost for weak microphones. 0 dB keeps the byte path.
+        self._tx_boost_db = 0.0
 
         # Device identity captured when the streams were opened. Compared
         # against a fresh resolution so a changed OS default is picked up.
@@ -247,6 +263,20 @@ class AudioEngine:
         """
         self._rx_gain = max(0.0, min(2.0, float(rx)))
         self._tx_gain = max(0.0, min(2.0, float(tx)))
+
+    def set_tx_boost_db(self, boost_db: float) -> None:
+        """Set the additive microphone boost in dB (-30..60).
+
+        Junk and NaN reset to 0 dB so a malformed dashboard value can never
+        leave the audio path unexpectedly amplified.
+        """
+        try:
+            value = float(boost_db)
+        except (TypeError, ValueError):
+            value = 0.0
+        if value != value:
+            value = 0.0
+        self._tx_boost_db = max(-30.0, min(60.0, value))
 
     # -- Lifecycle --
 
@@ -573,10 +603,12 @@ class AudioEngine:
         if not self._running or self.on_tx_audio is None:
             return
 
-        # Apply dashboard TX gain only when a slider moved off 100%. At the
-        # default the original ndarray path stays byte-for-byte unchanged.
-        if self._tx_gain != 1.0:
-            indata = apply_gain(indata, self._tx_gain)
+        # Apply dashboard TX gain only when a slider or the boost moved off
+        # their defaults. At 100% and 0 dB the original ndarray path stays
+        # byte-for-byte unchanged.
+        tx_gain = effective_gain(self._tx_gain, self._tx_boost_db)
+        if tx_gain != 1.0:
+            indata = apply_gain(indata, tx_gain)
 
         # Convert PCM int16 -> ulaw
         pcm_bytes = indata.tobytes()

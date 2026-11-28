@@ -46,6 +46,17 @@ def _clamp_volume(value) -> float:
     return max(0.0, min(2.0, number))
 
 
+def _clamp_boost_db(value) -> float:
+    """Accept a dashboard dB boost in -30..60, ignore junk and NaN."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    if number != number:
+        return 0.0
+    return max(-30.0, min(60.0, number))
+
+
 class WSServer:
     """Localhost WebSocket server for browser ↔ companion communication.
 
@@ -204,8 +215,9 @@ class WSServer:
         elif msg_type == MSG_VOLUME:
             rx = _clamp_volume(payload.get("rx", 1.0))
             tx = _clamp_volume(payload.get("tx", 1.0))
+            boost_db = _clamp_boost_db(payload.get("txBoostDb", 0.0))
             if self.on_volume:
-                self.on_volume(rx, tx)
+                self.on_volume(rx, tx, boost_db)
 
         elif msg_type == MSG_STATUS:
             await self._send_status(ws)

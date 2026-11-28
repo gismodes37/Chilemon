@@ -50,6 +50,7 @@ class PTTWidget {
         // them here so a companion started later receives them on connect.
         this.rxGain = this._readGain('chilemon_rx_gain');
         this.txGain = this._readGain('chilemon_tx_gain');
+        this.txBoostDb = this._readBoost('chilemon_tx_boost_db');
 
         // DOM references
         this.widget = null;
@@ -364,6 +365,7 @@ class PTTWidget {
             type: 'volume',
             rx: this.rxGain,
             tx: this.txGain,
+            txBoostDb: this.txBoostDb,
         });
     }
 
@@ -379,6 +381,30 @@ class PTTWidget {
         this.txGain = gain;
         this._persistGain('chilemon_tx_gain', gain);
         this._sendVolume();
+    }
+
+    setTxBoostDb(value) {
+        const boost = this._clampBoost(value);
+        this.txBoostDb = boost;
+        this._persistGain('chilemon_tx_boost_db', boost);
+        this._sendVolume();
+    }
+
+    _readBoost(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            const value = Number(raw);
+            if (raw === null || !Number.isFinite(value)) return 0;
+            return Math.min(60, Math.max(-30, value));
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    _clampBoost(value) {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return 0;
+        return Math.min(60, Math.max(-30, number));
     }
 
     _clampGain(value) {

@@ -1534,21 +1534,27 @@ function setupAudioSettings() {
 
   const rxSlider = document.getElementById("rx-gain-slider");
   const txSlider = document.getElementById("tx-gain-slider");
+  const boostSlider = document.getElementById("tx-boost-slider");
   const rxLabel = document.getElementById("rx-gain-value");
   const txLabel = document.getElementById("tx-gain-value");
+  const boostLabel = document.getElementById("tx-boost-value");
   const btnReset = document.getElementById("audio-reset-defaults");
   const btnTest = document.getElementById("audio-test-tone");
 
   // Load stored values
   const storedRx = parseFloat(localStorage.getItem("chilemon_rx_gain"));
   const storedTx = parseFloat(localStorage.getItem("chilemon_tx_gain"));
+  const storedBoost = parseFloat(localStorage.getItem("chilemon_tx_boost_db"));
   const rxInit = isNaN(storedRx) ? 100 : Math.round(storedRx * 100);
   const txInit = isNaN(storedTx) ? 100 : Math.round(storedTx * 100);
+  const boostInit = isNaN(storedBoost) ? 0 : Math.round(storedBoost);
 
   rxSlider.value = rxInit;
   txSlider.value = txInit;
+  boostSlider.value = boostInit;
   rxLabel.textContent = rxInit + "%";
   txLabel.textContent = txInit + "%";
+  boostLabel.textContent = boostInit + " dB";
 
   // Apply on slider move
   rxSlider.addEventListener("input", () => {
@@ -1567,17 +1573,28 @@ function setupAudioSettings() {
     if (window.pttWidget) window.pttWidget.setTxGain(gain);
   });
 
+  boostSlider.addEventListener("input", () => {
+    const db = parseInt(boostSlider.value, 10);
+    boostLabel.textContent = db + " dB";
+    localStorage.setItem("chilemon_tx_boost_db", String(db));
+    if (window.pttWidget) window.pttWidget.setTxBoostDb(db);
+  });
+
   // Reset to defaults
   btnReset.addEventListener("click", () => {
     rxSlider.value = 100;
     txSlider.value = 100;
+    boostSlider.value = 0;
     rxLabel.textContent = "100%";
     txLabel.textContent = "100%";
+    boostLabel.textContent = "0 dB";
     localStorage.setItem("chilemon_rx_gain", "1");
     localStorage.setItem("chilemon_tx_gain", "1");
+    localStorage.setItem("chilemon_tx_boost_db", "0");
     if (window.pttWidget) {
       window.pttWidget.setRxGain(1);
       window.pttWidget.setTxGain(1);
+      window.pttWidget.setTxBoostDb(0);
     }
   });
 

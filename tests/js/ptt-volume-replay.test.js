@@ -67,10 +67,12 @@ function main() {
     [volumeMessages(sent)[0].rx, volumeMessages(sent)[0].tx],
     [0.4, 1.5]
   );
+  assert.equal(volumeMessages(sent)[0].txBoostDb, 0);
 
   widget.connected = false;
   const before = volumeMessages(sent).length;
   widget.setRxGain(0.9);
+  widget.setTxBoostDb(40);
   assert.equal(volumeMessages(sent).length, before);
 
   socket.onopen();
@@ -78,6 +80,7 @@ function main() {
     [volumeMessages(sent).at(-1).rx, volumeMessages(sent).at(-1).tx],
     [0.9, 1.5]
   );
+  assert.equal(volumeMessages(sent).at(-1).txBoostDb, 40);
 
   const bad = build({
     chilemon_rx_gain: 'abc',

@@ -350,12 +350,14 @@ class CompanionApp:
         await self._save_config(reachable, port)
         return True
 
-    def _on_volume(self, rx: float, tx: float) -> None:
+    def _on_volume(self, rx: float, tx: float, boost_db: float = 0.0) -> None:
         """Apply the dashboard sliders to the live audio path.
 
         Windows endpoint volume is set first: an OS-muted microphone produces
         all-zero samples that no software gain can amplify. When that control
         is unavailable, software gain alone implements the full slider range.
+        ``boost_db`` is added on top of the TX slider so a weak mic can reach
+        usable levels beyond the linear 2x ceiling.
         """
         os_controlled = windows_volume.set_levels(mic=tx, speaker=rx)
         if os_controlled:
@@ -366,9 +368,10 @@ class CompanionApp:
         else:
             software_rx, software_tx = rx, tx
         self.audio.set_gain(rx=software_rx, tx=software_tx)
+        self.audio.set_tx_boost_db(boost_db)
         logger.info(
-            "Volume set from dashboard: RX=%s TX=%s (windows=%s)",
-            rx, tx, os_controlled,
+            "Volume set from dashboard: RX=%s TX=%s boost=%s dB (windows=%s)",
+            rx, tx, boost_db, os_controlled,
         )
 
     async def _on_dashboard_host(self, host: str) -> None:

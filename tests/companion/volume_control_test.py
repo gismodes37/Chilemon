@@ -61,8 +61,9 @@ def test_callbacks_use_gain_only_when_it_is_not_default():
     input_cb = audio.split("def _input_callback(")[1].split("def _output_callback(")[0]
     output_cb = audio.split("def _output_callback(")[1].split("# -- Level computation")[0]
 
-    assert "self._tx_gain != 1.0" in input_cb
-    assert "apply_gain(indata, self._tx_gain)" in input_cb
+    assert "effective_gain(self._tx_gain, self._tx_boost_db)" in input_cb
+    assert "if tx_gain != 1.0:" in input_cb
+    assert "apply_gain(indata, tx_gain)" in input_cb
     assert "self._rx_gain != 1.0" in output_cb
     assert "apply_gain(mono_data, self._rx_gain)" in output_cb
 
