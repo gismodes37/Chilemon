@@ -91,8 +91,8 @@ The `[radio-companion]` context is installed by the Pi installer itself and is i
 
 | Direction | Transport | Details |
 | --- | --- | --- |
-| Browser → Companion | WS `/ws` | `ptt` (`key`/`unkey`), `dtmf`, `call` (`node` or `action:hangup`), `status`, `host` (`hostname` used to reach the dashboard), `volume` (`rx`/`tx`, 0..2) |
-| Companion → browser | WS `/ws` | `status`, `audio_level` (`rms`, four spectrum bins), `error` |
+| Browser → Companion | WS `/ws` | `ptt` (`key`/`unkey`), `dtmf`, `call` (`node` or `action:hangup`), `status`, `host` (`hostname` used to reach the dashboard), `volume` (`rx`/`tx`, 0..2, optional `txBoostDb`), `audio_devices` (`action: list|select`, `input`/`output` names) |
+| Companion → browser | WS `/ws` | `status`, `audio_level` (`rms`, four spectrum bins), `error`, `audio_device_list` (`inputs`/`outputs`, current selection) |
 | Health probe | HTTP `GET /health` | `{"status":"ok","peers":N}` |
 
 The WebSocket binds `127.0.0.1:9093` by default. IAX2 uses UDP `4569` to the discovered Pi host.
@@ -136,6 +136,12 @@ The **Audio** modal's RX/TX sliders now send a `volume` message over the local W
 On Windows, the companion first sets the microphone and speaker endpoint levels through `pycaw` (`companion/windows_volume.py`). This matters because an OS-muted microphone produces all-zero samples that no software gain can amplify. Above 100%, the extra boost comes from guarded gain applied to the PCM samples before µ-law encoding (TX) and before filling the output buffer (RX). At exactly 100% both callbacks keep their original byte path — no allocation, no resampling.
 
 `pycaw` is an optional dependency installed by the dashboard's companion installer. If it is missing or no endpoint is available, the companion logs the fact and falls back to software gain for the full slider range. Volume never changes the 20 ms framing, device probing, jitter buffer, PTT gate or IAX2 session.
+
+### Device selection from the dashboard
+
+The **Audio** modal also offers input and output dropdowns. The companion enumerates the Windows PC's live devices and sends a `audio_device_list` message with `inputs` and `outputs` (`name` plus a human-readable `label`). The dashboard never hardcodes device names or indices. Duplicate names across host APIs are collapsed in favour of the richer variant; the companion still resolves the chosen name dynamically on the next stream start.
+
+Choosing **Automático** sends an empty name and restores the existing OS-default/probe detection. Any other choice stores the live device name in browser `localStorage`, replays it on every WebSocket connect, and is applied by the companion under the audio-operation lock. Streams are restarted only when they are already open; changing a device while idle only affects the next call. No `config.toml` file is edited by this flow.
 
 ### Mic rest mode
 

@@ -91,8 +91,8 @@ El contexto `[radio-companion]` lo instala el propio instalador de la Pi y es id
 
 | Dirección | Transporte | Detalles |
 | --- | --- | --- |
-| Navegador → Companion | WS `/ws` | `ptt` (`key`/`unkey`), `dtmf`, `call` (`node` o `action:hangup`), `status`, `host` (`hostname` usado para llegar al panel), `volume` (`rx`/`tx`, 0..2) |
-| Companion → navegador | WS `/ws` | `status`, `audio_level` (`rms`, cuatro bandas del espectro), `error` |
+| Navegador → Companion | WS `/ws` | `ptt` (`key`/`unkey`), `dtmf`, `call` (`node` o `action:hangup`), `status`, `host` (`hostname` usado para llegar al panel), `volume` (`rx`/`tx`, 0..2, `txBoostDb` opcional), `audio_devices` (`action: list|select`, nombres `input`/`output`) |
+| Companion → navegador | WS `/ws` | `status`, `audio_level` (`rms`, cuatro bandas del espectro), `error`, `audio_device_list` (`inputs`/`outputs`, selección actual) |
 | Prueba de salud | HTTP `GET /health` | `{"status":"ok","peers":N}` |
 
 El WebSocket escucha en `127.0.0.1:9093` por defecto. IAX2 usa UDP `4569` hacia el host de la Pi detectado, no necesariamente el que quedó escrito en la configuración.
@@ -136,6 +136,12 @@ Los sliders RX/TX del modal **Audio** ahora envían un mensaje `volume` por el W
 En Windows, el companion ajusta primero el nivel de los endpoints de micrófono y parlante mediante `pycaw` (`companion/windows_volume.py`). Esto importa porque un micrófono silenciado en el sistema entrega muestras todas en cero que ninguna ganancia por software puede amplificar. Por encima del 100%, el refuerzo extra se aplica sobre las muestras PCM antes de codificar a µ-law (TX) y antes de llenar el buffer de salida (RX). Exactamente en 100%, ambos callbacks conservan su ruta de bytes original: sin asignaciones ni remuestreo.
 
 `pycaw` es una dependencia opcional que instala el instalador del companion del panel. Si falta o no hay un endpoint disponible, el companion lo registra y usa solo ganancia por software para todo el rango del slider. El volumen no modifica los bloques de 20 ms, la detección de dispositivos, el jitter buffer, la compuerta PTT ni la sesión IAX2.
+
+### Selección de dispositivos desde el panel
+
+El modal **Audio** también ofrece desplegables de entrada y salida. El companion enumera los dispositivos en vivo de la PC con Windows y envía un mensaje `audio_device_list` con `inputs` y `outputs` (`name` y una `label` legible). El panel no fija nombres ni índices de dispositivo: los nombres duplicados entre APIs de host se agrupan a favor de la variante más completa y el companion resuelve el nombre elegido dinámicamente al abrir los streams.
+
+Elegir **Automático** envía un nombre vacío y restaura la detección existente por defecto del sistema y sondas. Cualquier otra opción guarda el nombre vivo del dispositivo en `localStorage`, lo reenvía en cada conexión WebSocket y el companion lo aplica bajo el bloqueo de operaciones de audio. Los streams se reinician solo si ya estaban abiertos; cambiar el dispositivo con el micrófono en reposo afecta únicamente a la próxima llamada. Este flujo no edita `config.toml`.
 
 ### Modo reposo del micrófono
 
