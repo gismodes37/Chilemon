@@ -19,9 +19,13 @@ WORKDIR /opt/chilemon
 # Copiar los archivos de la aplicación para que no dependa solo de volumenes (Proxmox)
 COPY . /opt/chilemon/
 
-# Copiar el wrapper simulado (mock)
-COPY .docker/chilemon-rpt.sh /usr/local/bin/chilemon-rpt
-RUN chmod +x /usr/local/bin/chilemon-rpt
+# Dev-only: bin/chilemon-rpt runs unmodified; only the asterisk binary is faked.
+# sed strips CRLF in case the repo was checked out on Windows.
+COPY bin/chilemon-rpt /usr/local/bin/chilemon-rpt
+COPY docker/asterisk-mock.sh /usr/sbin/asterisk
+COPY docker/entrypoint.sh /usr/local/bin/chilemon-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/chilemon-rpt /usr/sbin/asterisk /usr/local/bin/chilemon-entrypoint \
+    && chmod +x /usr/local/bin/chilemon-rpt /usr/sbin/asterisk /usr/local/bin/chilemon-entrypoint
 
 # Configure sudo for www-data (to run the wrapper without password)
 RUN echo "www-data ALL=(root) NOPASSWD: /usr/local/bin/chilemon-rpt" > /etc/sudoers.d/chilemon
@@ -38,4 +42,5 @@ RUN mkdir -p data logs \
 # Expose port 80
 EXPOSE 80
 
+ENTRYPOINT ["chilemon-entrypoint"]
 CMD ["apache2-foreground"]

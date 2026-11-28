@@ -17,9 +17,10 @@ $darkMode = ($mode === 'dark');
   
   <title><?= APP_NAME ?> v<?= APP_VERSION ?> - Supermon Style</title>
 
-  <!-- Bootstrap 5 + Icons (SRI protected) -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.min.css" integrity="sha384-mddk2pOtleiE3UNWQfF4qF2ldD2xQcEU6s4wFcyQw2LV6G2GsePwJUVa3XtVnjXK" crossorigin="anonymous">
+  <!-- Bootstrap 5 + Icons, served locally so an offline node keeps its UI (SRI protected) -->
+  <link rel="icon" href="<?= rtrim(BASE_URL, '/') ?>/assets/favicon/favicon.ico">
+  <link href="<?= rtrim(BASE_URL, '/') ?>/assets/lib/bootstrap/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM">
+  <link rel="stylesheet" href="<?= rtrim(BASE_URL, '/') ?>/assets/lib/bootstrap-icons/bootstrap-icons.min.css" integrity="sha384-mddk2pOtleiE3UNWQfF4qF2ldD2xQcEU6s4wFcyQw2LV6G2GsePwJUVa3XtVnjXK">
 
   <?php
     $cssPath = dirname(__DIR__, 2) . '/assets/css/dashboard.css';
@@ -30,9 +31,6 @@ $darkMode = ($mode === 'dark');
     $bodyClass = file_exists($headerImgPath) ? ' class="has-relative-header"' : '';
   ?>
   
-  <!-- Leaflet (map picker en registro) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-
   <!-- CSS del Dashboard -->
   <link rel="stylesheet" href="<?= rtrim(BASE_URL, '/') ?>/assets/css/dashboard.css?v=<?= $cssVer ?>">
 </head>

@@ -133,12 +133,12 @@ $systemInfo = $systemInfo ?? [
     <div class="acceso-rapido">
         <div class="row align-items-center">
             <div class="col-12">
-                <h5 class="mb-3"><i class="bi bi-grid-3x3-gap"></i> Accesos rápidos</h5>
+                <h2 class="h5 mb-3"><i class="bi bi-grid-3x3-gap"></i> Accesos rápidos</h2>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
 
                 <!-- AllStarLink Dropdown Inicio -->
                 <div class="dropdown">
-                    <button class="btn btn-outline-custom dropdown-toggle"
+                    <button class="btn btn-outline-secondary dropdown-toggle"
                             type="button"
                             data-bs-toggle="dropdown"
                             aria-expanded="false">
@@ -191,7 +191,7 @@ $systemInfo = $systemInfo ?? [
 
                     <!-- ChileMon Dropdown Inicio -->
                     <div class="dropdown">
-                        <button class="btn btn-outline-warning dropdown-toggle"
+                        <button class="btn btn-outline-secondary dropdown-toggle"
                                 type="button"
                                 data-bs-toggle="dropdown"
                                 aria-expanded="false">
@@ -225,21 +225,21 @@ $systemInfo = $systemInfo ?? [
                         </ul>
                     </div>
                     <!-- ChileMon Dropdown Fin -->
-                    <button class="btn btn-outline-primary" onclick="window.open('https://github.com/gismodes37/Chilemon/blob/main/docs/soporte.md', '_blank')">
+                    <button class="btn btn-outline-secondary" onclick="window.open('https://github.com/gismodes37/Chilemon/blob/main/docs/soporte.md', '_blank')">
                         <i class="bi bi-globe"></i> Soporte
                     </button>
-                    <button class="btn btn-outline-primary" onclick="window.open('https://www.qsl.net/ca2iig/', '_blank')">
+                    <button class="btn btn-outline-secondary" onclick="window.open('https://www.qsl.net/ca2iig/', '_blank')">
                         <i class="bi bi-globe"></i> Web Site Desarrollador
                     </button>
 
                     <?php if (defined('HUB_URL') && HUB_URL !== ''): ?>
                     <?php $mapUrl = HUB_MODE ? rtrim(BASE_URL, '/') . '/map.php' : rtrim(HUB_URL, '/') . '/map.php'; ?>
-                    <button class="btn btn-outline-success" onclick="window.open('<?= $mapUrl ?>', '<?= HUB_MODE ? '_self' : '_blank' ?>')">
+                    <button class="btn btn-outline-secondary" onclick="window.open('<?= $mapUrl ?>', '<?= HUB_MODE ? '_self' : '_blank' ?>')">
                         <i class="bi bi-map"></i> ChileMon Map
                     </button>
                     
                     <?php endif; ?>
-                    <button class="btn btn-outline-info" id="btn-audio-settings"
+                    <button class="btn btn-outline-secondary" id="btn-audio-settings"
                         title="Configuración de audio">
                         <i class="bi bi-sliders"></i> Audio
                     </button>
@@ -248,7 +248,7 @@ $systemInfo = $systemInfo ?? [
                         title="Descargar instalador del Companion (audio nativo)">
                         <i class="bi bi-download"></i> Companion App
                     </button>
-                    <button class="btn btn-outline-warning" id="btn-settings"
+                    <button class="btn btn-outline-secondary" id="btn-settings"
                         data-bs-toggle="modal" data-bs-target="#toolsModal"
                         title="Herramientas disponibles para la PC">
                         <i class="bi bi-gear"></i> Settings
@@ -291,7 +291,7 @@ $systemInfo = $systemInfo ?? [
     <div class="control-panel">
         <div class="row align-items-center">
             <div class="col-md-4">
-                <h5 class="mb-2"><i class="bi bi-lightning-charge"></i> Conexión rápida</h5>
+                <h2 class="h5 mb-2"><i class="bi bi-lightning-charge"></i> Conexión rápida</h2>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-hash"></i></span>
                     <input type="text" id="node-number" class="form-control node-input" placeholder="Ej: 12345" maxlength="10">
@@ -338,13 +338,13 @@ $systemInfo = $systemInfo ?? [
 
     <div class="card shadow-sm">
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h3 class="h5 mb-0">
+            <h2 class="h5 mb-0">
                 <i class="bi bi-diagram-3"></i> Nodos ASL Monitoreados
                 <span class="badge bg-light text-dark ms-2" id="total-nodes-badge">
                     <?= (int)($estadisticas['total_nodos'] ?? count($nodos)) ?>
                 </span>
-            </h3>
-            <div class="input-group" style="max-width: 250px;">
+            </h2>
+            <div class="input-group node-filter-group">
                 <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
                 <input type="text" id="node-search-filter" class="form-control border-start-0 ps-0" placeholder=" Filtrar nodos...">
             </div>
@@ -512,7 +512,7 @@ $systemInfo = $systemInfo ?? [
 
     <div class="card shadow-sm mt-4">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h6 class="mb-0"><i class="bi bi-activity"></i> Actividad reciente</h6>
+            <h2 class="h6 mb-0"><i class="bi bi-activity"></i> Actividad reciente</h2>
             <span class="text-muted small">
                 <?= !empty($recentEvents) ? 'Últimos ' . count($recentEvents) : 'Sin eventos' ?>
             </span>
@@ -523,9 +523,9 @@ $systemInfo = $systemInfo ?? [
                 <table class="table table-sm mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 180px;">Fecha</th>
-                            <th style="width: 100px;">Nodo</th>
-                            <th style="width: 140px;">Evento</th>
+                            <th class="th-w-180">Fecha</th>
+                            <th class="th-w-100">Nodo</th>
+                            <th class="th-w-140">Evento</th>
                             <th>Detalle</th>
                         </tr>
                     </thead>
@@ -574,10 +574,10 @@ $systemInfo = $systemInfo ?? [
     <div class="row mt-4" id="system-info-section">
         <div class="col-md-12">
             <div class="card system-card">
-                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">
+                <div class="card-header text-bg-info d-flex justify-content-between align-items-center">
+                    <h2 class="h6 mb-0">
                         <i class="bi bi-raspberry-pi"></i> Información del Sistema - Raspberry Pi
-                    </h6>
+                    </h2>
                     <button class="btn btn-sm btn-light" onclick="refreshSystemInfo()">
                         <i class="bi bi-arrow-clockwise"></i>
                     </button>
@@ -586,9 +586,9 @@ $systemInfo = $systemInfo ?? [
                 <div class="card-body">
                     <div class="row" id="system-info">
                         <div class="col-md-3 mb-3">
-                            <div class="card h-100 system-card">
+                            <div class="h-100 system-stat">
                                 <div class="card-body">
-                                    <h6 class="card-title"><i class="bi bi-globe"></i> Red</h6>
+                                    <h3 class="h6 card-title"><i class="bi bi-globe"></i> Red</h3>
 
                                     <p class="mb-1">
                                         <small class="text-muted">IPv4:</small><br>
@@ -625,9 +625,9 @@ $systemInfo = $systemInfo ?? [
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <div class="card h-100 system-card">
+                            <div class="h-100 system-stat">
                                 <div class="card-body text-center">
-                                    <h6 class="card-title"><i class="bi bi-thermometer-half"></i> Temperatura CPU</h6>
+                                    <h3 class="h6 card-title"><i class="bi bi-thermometer-half"></i> Temperatura CPU</h3>
                                     <div class="temp-display mb-2 <?= ((float)$systemInfo['cpu_temp_c'] < 50) ? 'temp-low' : (((float)$systemInfo['cpu_temp_c'] < 70) ? 'temp-medium' : 'temp-high') ?>">
                                         <?= htmlspecialchars((string)$systemInfo['cpu_temp_c'], ENT_QUOTES, 'UTF-8') ?>°C
                                     </div>
@@ -636,7 +636,7 @@ $systemInfo = $systemInfo ?? [
                                             <?= htmlspecialchars((string)$systemInfo['cpu_temp_f'], ENT_QUOTES, 'UTF-8') ?>°F
                                         </span>
                                     </p>
-                                    <div class="progress mt-2" style="height: 6px;">
+                                    <div class="progress mt-2 progress-thin">
                                         <?php
                                         $tempC = (float)($systemInfo['cpu_temp_c'] ?? 0);
                                         $tempPercent = min(max($tempC, 0), 100);
@@ -649,9 +649,9 @@ $systemInfo = $systemInfo ?? [
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <div class="card h-100 system-card">
+                            <div class="h-100 system-stat">
                                 <div class="card-body">
-                                    <h6 class="card-title"><i class="bi bi-speedometer2"></i> Sistema</h6>
+                                    <h3 class="h6 card-title"><i class="bi bi-speedometer2"></i> Sistema</h3>
                                     <p class="mb-2">
                                         <i class="bi bi-pc text-primary"></i>
                                         <small class="text-muted">Hostname:</small><br>
@@ -672,9 +672,9 @@ $systemInfo = $systemInfo ?? [
                         </div>
 
                         <div class="col-md-3 mb-3">
-                            <div class="card h-100 system-card">
+                            <div class="h-100 system-stat">
                                 <div class="card-body">
-                                    <h6 class="card-title"><i class="bi bi-cpu"></i> Hardware RPi</h6>
+                                    <h3 class="h6 card-title"><i class="bi bi-cpu"></i> Hardware RPi</h3>
                                     <p class="mb-2">
                                         <small class="text-muted">CPU:</small><br>
                                         <span class="badge bg-secondary text-wrap text-break">
@@ -700,7 +700,7 @@ $systemInfo = $systemInfo ?? [
                                             / <?= htmlspecialchars((string)($systemInfo['mem_total'] ?? '—'), ENT_QUOTES, 'UTF-8') ?>
                                         </strong>
                                     </p>
-                                    <div class="progress mb-3" style="height: 6px;">
+                                    <div class="progress mb-3 progress-thin">
                                         <div class="progress-bar <?= $memColor ?>" style="width: <?= min(100, max(0, $memPercent)) ?>%"></div>
                                     </div>
                                     <div class="collapse" id="advanced-system-info">
@@ -734,7 +734,7 @@ $systemInfo = $systemInfo ?? [
         <div class="col-md-4">
             <div class="card system-card">
                 <div class="card-header">
-                    <h6 class="mb-0"><i class="bi bi-cpu"></i> Sistema</h6>
+                    <h2 class="h6 mb-0"><i class="bi bi-cpu"></i> Sistema</h2>
                 </div>
                 <div class="card-body">
                     <p class="mb-1">
@@ -753,7 +753,7 @@ $systemInfo = $systemInfo ?? [
         <div class="col-md-4">
             <div class="card system-card">
                 <div class="card-header">
-                    <h6 class="mb-0"><i class="bi bi-graph-up"></i> Estadísticas</h6>
+                    <h2 class="h6 mb-0"><i class="bi bi-graph-up"></i> Estadísticas</h2>
                 </div>
                 <div class="card-body">
                     <p class="mb-1">
@@ -775,7 +775,7 @@ $systemInfo = $systemInfo ?? [
         <div class="col-md-4">
             <div class="card system-card">
                 <div class="card-header">
-                    <h6 class="mb-0"><i class="bi bi-info-circle"></i> ChileMon</h6>
+                    <h2 class="h6 mb-0"><i class="bi bi-info-circle"></i> ChileMon</h2>
                 </div>
                 <div class="card-body">
                     <p class="mb-1">
@@ -870,7 +870,7 @@ $systemInfo = $systemInfo ?? [
                         </table>
                     </div>
 
-                    <div id="fav-pagination" class="d-flex justify-content-between align-items-center mt-2" style="display:none !important;">
+                    <div id="fav-pagination" class="d-flex justify-content-between align-items-center mt-2 is-hidden">
                         <small class="text-muted" id="fav-page-info"></small>
                         <div class="btn-group btn-group-sm">
                             <button class="btn btn-outline-secondary" id="fav-page-prev" disabled>
@@ -1021,7 +1021,7 @@ $systemInfo = $systemInfo ?? [
                                 <label class="form-label">Dirección exacta</label>
                                 <div class="input-group">
                                     <input type="text" class="form-control" id="regAddress" placeholder="Ej: Av. Principal 123" autocomplete="off">
-                                    <span class="input-group-text" id="regAddrSpinner" style="display:none;">
+                                    <span class="input-group-text is-hidden" id="regAddrSpinner">
                                         <span class="spinner-border spinner-border-sm"></span>
                                     </span>
                                 </div>
@@ -1046,7 +1046,7 @@ $systemInfo = $systemInfo ?? [
                         <!-- Right column: map -->
                         <div class="col-md-6">
                             <label class="form-label">Ubicación <span class="text-muted small">(arrastrá el marcador para ajustar)</span></label>
-                            <div id="regMap" style="height:350px;border-radius:0.375rem;border:1px solid #dee2e6;z-index:1;"></div>
+                            <div id="regMap" class="reg-map"></div>
                         </div>
                     </div>
 
@@ -1110,6 +1110,34 @@ $systemInfo = $systemInfo ?? [
     var regMap = null;
     var regMarker = null;
     var regMapInitialized = false;
+
+    // Leaflet is only used by this map (whose tiles need internet anyway),
+    // so it loads on the first open instead of on every dashboard visit.
+    var leafletReady = null;
+    function loadLeaflet() {
+        if (window.L) return Promise.resolve();
+        if (leafletReady) return leafletReady;
+        leafletReady = new Promise(function (resolve, reject) {
+            var css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+            css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+            css.crossOrigin = 'anonymous';
+            document.head.appendChild(css);
+
+            var js = document.createElement('script');
+            js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+            js.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+            js.crossOrigin = 'anonymous';
+            var fail = function (reason) { leafletReady = null; reject(new Error(reason)); };
+            // A stalled request (no internet, blocked DNS) must still reach the fallback.
+            var timer = setTimeout(function () { fail('Leaflet load timed out'); }, 15000);
+            js.onload = function () { clearTimeout(timer); resolve(); };
+            js.onerror = function () { clearTimeout(timer); fail('Leaflet failed to load'); };
+            document.head.appendChild(js);
+        });
+        return leafletReady;
+    }
 
     function initRegMap() {
         if (regMapInitialized) return;
@@ -1185,14 +1213,14 @@ $systemInfo = $systemInfo ?? [
             return;
         }
 
-        regAddrSpin.style.display = 'inline-flex';
+        regAddrSpin.classList.remove('is-hidden');
         regAddrStatus.innerHTML = '<span class="text-muted">Buscando dirección…</span>';
 
         fetch('https://nominatim.openstreetmap.org/search?format=json&q='
             + encodeURIComponent(q) + '&limit=1&countrycodes=cl')
         .then(function (r) { return r.json(); })
         .then(function (data) {
-            regAddrSpin.style.display = 'none';
+            regAddrSpin.classList.add('is-hidden');
             if (data && data.length > 0) {
                 var lat = parseFloat(data[0].lat);
                 var lng = parseFloat(data[0].lon);
@@ -1208,7 +1236,7 @@ $systemInfo = $systemInfo ?? [
             }
         })
         .catch(function () {
-            regAddrSpin.style.display = 'none';
+            regAddrSpin.classList.add('is-hidden');
             regAddrStatus.innerHTML = '<span class="text-danger">✗ Error al buscar dirección</span>';
         });
     }
@@ -1229,7 +1257,18 @@ $systemInfo = $systemInfo ?? [
 
     // Init map when modal is fully shown
     modalEl.addEventListener('shown.bs.modal', function () {
-        initRegMap();
+        var mapEl = document.getElementById('regMap');
+        // Only a failed Leaflet load shows the offline hint; errors inside
+        // initRegMap are not network problems and must surface normally.
+        loadLeaflet().then(function () {
+            if (mapEl && !regMapInitialized) mapEl.textContent = '';
+            initRegMap();
+        }, function (err) {
+            console.warn('[regMap]', err.message);
+            if (mapEl && !regMapInitialized) {
+                mapEl.textContent = 'Mapa no disponible sin conexión a internet. Puedes ingresar latitud y longitud manualmente.';
+            }
+        });
     });
 
     // Update marker when user types coordinates
@@ -1345,7 +1384,7 @@ function downloadCompanionUninstaller() {
                     <table class="table table-sm align-middle mb-0">
                         <thead>
                             <tr>
-                                <th style="width: 120px;">Nodo</th>
+                                <th class="th-w-120">Nodo</th>
                                 <th>Relación</th>
                             </tr>
                         </thead>

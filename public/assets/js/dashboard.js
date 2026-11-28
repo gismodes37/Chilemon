@@ -1174,11 +1174,11 @@ function _favUpdatePagination(showStart, showEnd) {
   const totalPages = Math.ceil(total / FAV_PAGE_SIZE);
 
   if (total === 0) {
-    container.style.display = "none";
+    container.classList.add("is-hidden");
     return;
   }
 
-  container.style.display = "flex";
+  container.classList.remove("is-hidden");
   if (info) info.textContent = `${showStart}–${showEnd} de ${total}`;
   if (btnPrev) btnPrev.disabled = favCurrentPage <= 1;
   if (btnNext) btnNext.disabled = favCurrentPage >= totalPages;

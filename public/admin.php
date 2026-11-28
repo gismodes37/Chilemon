@@ -187,7 +187,7 @@ try {
     $nodos = $db->query("SELECT node_id, users, last_seen FROM nodes ORDER BY last_seen DESC LIMIT 50")->fetchAll();
 
     // Eventos recientes
-    $eventos = $db->query("SELECT id, node_id, event_type, username, created_at FROM node_events ORDER BY id DESC LIMIT 20")->fetchAll();
+    $eventos = $db->query("SELECT id, node_number, event_type, details, created_at FROM node_events ORDER BY id DESC LIMIT 20")->fetchAll();
 
 } catch (\Throwable $e) {
     $dbError = $e->getMessage();
@@ -202,16 +202,36 @@ try {
   <title>ChileMon Admin v<?= APP_VERSION ?></title>
 
   <!-- Bootstrap 5 + Icons (SRI protected) -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.min.css" integrity="sha384-mddk2pOtleiE3UNWQfF4qF2ldD2xQcEU6s4wFcyQw2LV6G2GsePwJUVa3XtVnjXK" crossorigin="anonymous">
+  <link rel="icon" href="<?= rtrim(BASE_URL, '/') ?>/assets/favicon/favicon.ico">
+  <link href="<?= rtrim(BASE_URL, '/') ?>/assets/lib/bootstrap/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM">
+  <link rel="stylesheet" href="<?= rtrim(BASE_URL, '/') ?>/assets/lib/bootstrap-icons/bootstrap-icons.min.css" integrity="sha384-mddk2pOtleiE3UNWQfF4qF2ldD2xQcEU6s4wFcyQw2LV6G2GsePwJUVa3XtVnjXK">
 
   <style>
-    :root { --cm-blue: #0039A6; --cm-red: #D52B1E; }
-    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f8f9fa; }
-    .admin-header { background: linear-gradient(135deg, var(--cm-blue) 0%, #0052cc 100%); color: white; padding: 1.25rem 0; border-bottom: 4px solid var(--cm-red); }
+    :root {
+      --cm-blue: #0039A6;
+      --cm-red: #D52B1E;
+      --cm-blue-light: #0052cc;
+      --cm-header-success: #c4f8d8;
+      --cm-header-warning: #ffd76a;
+      --cm-focus-ring: #0a58ca;
+      --cm-favorites: #e83e8c;
+    }
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bs-tertiary-bg); }
+    .admin-header { background: linear-gradient(135deg, var(--cm-blue) 0%, var(--cm-blue-light) 100%); color: white; padding: 1.25rem 0; border-bottom: 4px solid var(--cm-red); }
     .stat-card { border-radius: 10px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.2s; }
     .stat-card:hover { transform: translateY(-3px); }
+    @media (prefers-reduced-motion: reduce) { .stat-card, .stat-card:hover { transition: none; transform: none; } }
     .node-id { font-family: 'Courier New', monospace; color: var(--cm-blue); font-weight: bold; }
+    /* Contrast (WCAG 1.4.3): status text on the blue header, cyan text on white. */
+    .admin-header .text-success { color: var(--cm-header-success) !important; }
+    .admin-header .text-warning { color: var(--cm-header-warning) !important; }
+    .text-info { color: var(--bs-info-text-emphasis) !important; }
+    /* Keyboard focus (WCAG 2.4.7): same ring as the dashboard; light on the blue header. */
+    :root :focus-visible { outline: 3px solid var(--cm-focus-ring); outline-offset: 2px; }
+    .admin-header :focus-visible { outline-color: var(--bs-white); }
+    /* Former inline styles. */
+    .admin-flag { width: 40px; height: 27px; border-radius: 3px; background: linear-gradient(to bottom, var(--cm-blue) 33%, var(--bs-white) 33%, var(--bs-white) 66%, var(--cm-red) 66%); }
+    .text-favorites { color: var(--cm-favorites); }
   </style>
 </head>
 <body>
@@ -222,7 +242,7 @@ try {
       <div class="col-md-8">
         <div class="d-flex align-items-center">
           <div class="me-3">
-            <div style="width: 40px; height: 27px; background: linear-gradient(to bottom, #0039A6 33%, #FFFFFF 33%, #FFFFFF 66%, #D52B1E 66%); border-radius: 3px;"></div>
+            <div class="admin-flag"></div>
           </div>
           <div>
             <h1 class="h4 mb-1"><strong>ChileMon</strong> <small class="opacity-75">Admin Panel</small></h1>
@@ -249,7 +269,7 @@ try {
 
   <?php if ($dbError): ?>
     <div class="alert alert-danger">
-      <h5><i class="bi bi-exclamation-triangle"></i> Error de base de datos</h5>
+      <h2 class="h5"><i class="bi bi-exclamation-triangle"></i> Error de base de datos</h2>
       <p class="mb-0"><?= htmlspecialchars($dbError, ENT_QUOTES, 'UTF-8') ?></p>
     </div>
   <?php else: ?>
@@ -259,7 +279,7 @@ try {
     <div class="col-md-3 mb-3">
       <div class="card stat-card">
         <div class="card-body text-center">
-          <h2 class="text-primary"><?= $stats['total_nodos'] ?></h2>
+          <p class="h2 mb-0 text-primary"><?= $stats['total_nodos'] ?></p>
           <p class="text-muted mb-0"><i class="bi bi-diagram-3"></i> Nodos</p>
         </div>
       </div>
@@ -267,7 +287,7 @@ try {
     <div class="col-md-3 mb-3">
       <div class="card stat-card">
         <div class="card-body text-center">
-          <h2 class="text-info"><?= $stats['total_eventos'] ?></h2>
+          <p class="h2 mb-0 text-info"><?= $stats['total_eventos'] ?></p>
           <p class="text-muted mb-0"><i class="bi bi-activity"></i> Eventos</p>
         </div>
       </div>
@@ -275,7 +295,7 @@ try {
     <div class="col-md-3 mb-3">
       <div class="card stat-card">
         <div class="card-body text-center">
-          <h2 class="text-success"><?= $stats['total_usuarios'] ?></h2>
+          <p class="h2 mb-0 text-success"><?= $stats['total_usuarios'] ?></p>
           <p class="text-muted mb-0"><i class="bi bi-people"></i> Usuarios</p>
         </div>
       </div>
@@ -283,7 +303,7 @@ try {
     <div class="col-md-3 mb-3">
       <div class="card stat-card">
         <div class="card-body text-center">
-          <h2 style="color: #e83e8c;"><?= $stats['total_favoritos'] ?></h2>
+          <p class="h2 mb-0 text-favorites"><?= $stats['total_favoritos'] ?></p>
           <p class="text-muted mb-0"><i class="bi bi-star"></i> Favoritos</p>
         </div>
       </div>
@@ -294,7 +314,7 @@ try {
     <div class="col-md-6 mb-3">
       <div class="card stat-card">
         <div class="card-body text-center">
-          <h2 class="text-success"><?= $stats['eventos_connect'] ?></h2>
+          <p class="h2 mb-0 text-success"><?= $stats['eventos_connect'] ?></p>
           <p class="text-muted mb-0"><i class="bi bi-box-arrow-in-right"></i> Conexiones</p>
         </div>
       </div>
@@ -302,7 +322,7 @@ try {
     <div class="col-md-6 mb-3">
       <div class="card stat-card">
         <div class="card-body text-center">
-          <h2 class="text-danger"><?= $stats['eventos_disconnect'] ?></h2>
+          <p class="h2 mb-0 text-danger"><?= $stats['eventos_disconnect'] ?></p>
           <p class="text-muted mb-0"><i class="bi bi-box-arrow-right"></i> Desconexiones</p>
         </div>
       </div>
@@ -312,47 +332,47 @@ try {
   <!-- System Info -->
   <div class="card mb-4">
     <div class="card-header">
-      <h5 class="mb-0"><i class="bi bi-info-circle"></i> Información del Sistema</h5>
+      <h2 class="h5 mb-0"><i class="bi bi-info-circle"></i> Información del Sistema</h2>
     </div>
     <div class="card-body">
       <div class="row g-3">
         <div class="col-md-6">
           <div class="d-flex align-items-center mb-3">
-            <i class="bi bi-layers fs-4 text-primary me-3" style="width: 24px;"></i>
+            <i class="bi bi-layers fs-4 text-primary me-3"></i>
             <div><small class="text-muted d-block">PHP Version</small><span class="fw-medium"><?= PHP_VERSION ?></span></div>
           </div>
           <div class="d-flex align-items-center mb-3">
-            <i class="bi bi-server fs-4 text-primary me-3" style="width: 24px;"></i>
+            <i class="bi bi-server fs-4 text-primary me-3"></i>
             <div><small class="text-muted d-block">Servidor</small><span class="fw-medium"><?= htmlspecialchars($_SERVER['SERVER_SOFTWARE'] ?? 'N/A', ENT_QUOTES, 'UTF-8') ?></span></div>
           </div>
           <div class="d-flex align-items-center mb-3">
-            <i class="bi bi-database fs-4 text-primary me-3" style="width: 24px;"></i>
+            <i class="bi bi-database fs-4 text-primary me-3"></i>
             <div><small class="text-muted d-block">SQLite Version</small><span class="fw-medium"><?= htmlspecialchars($sysSqliteVersion ?? 'N/A', ENT_QUOTES, 'UTF-8') ?></span></div>
           </div>
           <div class="d-flex align-items-center mb-3">
-            <i class="bi bi-pc-display fs-4 text-primary me-3" style="width: 24px;"></i>
+            <i class="bi bi-pc-display fs-4 text-primary me-3"></i>
             <div><small class="text-muted d-block">Sistema Operativo</small><span class="fw-medium"><?= PHP_OS_FAMILY ?></span></div>
           </div>
           <div class="d-flex align-items-center">
-            <i class="bi bi-globe2 fs-4 text-primary me-3" style="width: 24px;"></i>
+            <i class="bi bi-globe2 fs-4 text-primary me-3"></i>
             <div><small class="text-muted d-block">Hostname</small><span class="fw-medium"><?= htmlspecialchars(gethostname(), ENT_QUOTES, 'UTF-8') ?></span></div>
           </div>
         </div>
         <div class="col-md-6">
           <div class="d-flex align-items-center mb-3">
-            <i class="bi bi-folder fs-4 text-primary me-3" style="width: 24px;"></i>
+            <i class="bi bi-folder fs-4 text-primary me-3"></i>
             <div><small class="text-muted d-block">Ruta DB</small><span class="fw-medium small"><?= htmlspecialchars($sysDbPath ?: 'N/A', ENT_QUOTES, 'UTF-8') ?></span></div>
           </div>
           <div class="d-flex align-items-center mb-3">
-            <i class="bi bi-file-earmark fs-4 text-primary me-3" style="width: 24px;"></i>
+            <i class="bi bi-file-earmark fs-4 text-primary me-3"></i>
             <div><small class="text-muted d-block">Tamaño DB</small><span class="fw-medium"><?= htmlspecialchars($sysDbSize, ENT_QUOTES, 'UTF-8') ?></span></div>
           </div>
           <div class="d-flex align-items-center mb-3">
-            <i class="bi bi-hdd-stack fs-4 text-primary me-3" style="width: 24px;"></i>
+            <i class="bi bi-hdd-stack fs-4 text-primary me-3"></i>
             <div><small class="text-muted d-block">Tamaño Data</small><span class="fw-medium"><?= htmlspecialchars($sysDataSize, ENT_QUOTES, 'UTF-8') ?></span></div>
           </div>
           <div class="d-flex align-items-center">
-            <i class="bi bi-clock fs-4 text-primary me-3" style="width: 24px;"></i>
+            <i class="bi bi-clock fs-4 text-primary me-3"></i>
             <div><small class="text-muted d-block">Hora Servidor</small><span class="fw-medium"><?= date('Y-m-d H:i:s') ?> <small class="text-muted"><?= htmlspecialchars(date_default_timezone_get(), ENT_QUOTES, 'UTF-8') ?></small></span></div>
           </div>
         </div>
@@ -364,7 +384,7 @@ try {
   <?php if (!empty($nodos)): ?>
   <div class="card mb-4">
     <div class="card-header">
-      <h5 class="mb-0"><i class="bi bi-diagram-3"></i> Nodos registrados (<?= count($nodos) ?>)</h5>
+      <h2 class="h5 mb-0"><i class="bi bi-diagram-3"></i> Nodos registrados (<?= count($nodos) ?>)</h2>
     </div>
     <div class="card-body p-0">
       <div class="table-responsive">
@@ -395,7 +415,7 @@ try {
   <?php if (!empty($eventos)): ?>
   <div class="card">
     <div class="card-header">
-      <h5 class="mb-0"><i class="bi bi-activity"></i> Eventos recientes (<?= count($eventos) ?>)</h5>
+      <h2 class="h5 mb-0"><i class="bi bi-activity"></i> Eventos recientes (<?= count($eventos) ?>)</h2>
     </div>
     <div class="card-body p-0">
       <div class="table-responsive">
@@ -405,7 +425,7 @@ try {
               <th>ID</th>
               <th>Nodo</th>
               <th>Tipo</th>
-              <th>Usuario</th>
+              <th>Detalle</th>
               <th>Fecha</th>
             </tr>
           </thead>
@@ -413,7 +433,7 @@ try {
             <?php foreach ($eventos as $e): ?>
             <tr>
               <td><?= (int)($e['id'] ?? 0) ?></td>
-              <td><span class="node-id"><?= htmlspecialchars((string)($e['node_id'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span></td>
+              <td><span class="node-id"><?= htmlspecialchars((string)($e['node_number'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span></td>
               <td>
                 <?php $tipo = $e['event_type'] ?? ''; ?>
                 <?php if ($tipo === 'connect'): ?>
@@ -424,7 +444,7 @@ try {
                   <span class="badge bg-secondary"><?= htmlspecialchars((string)$tipo, ENT_QUOTES, 'UTF-8') ?></span>
                 <?php endif; ?>
               </td>
-              <td><?= htmlspecialchars((string)($e['username'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></td>
+              <td><?= htmlspecialchars((string)($e['details'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></td>
               <td><?= htmlspecialchars((string)($e['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
             </tr>
             <?php endforeach; ?>
@@ -441,7 +461,7 @@ try {
   <?php if ($dbError === null): ?>
   <div class="card mb-4">
     <div class="card-header">
-      <h5 class="mb-0"><i class="bi bi-people-fill"></i> Gestión de Usuarios</h5>
+      <h2 class="h5 mb-0"><i class="bi bi-people-fill"></i> Gestión de Usuarios</h2>
     </div>
     <div class="card-body p-0">
       <div class="table-responsive">
@@ -472,7 +492,7 @@ try {
                 <td><?= htmlspecialchars((string) ($u['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                 <td>
                   <?php if ((int) ($u['id'] ?? 0) !== Auth::getUserId()): ?>
-                  <form method="post" style="display:inline">
+                  <form method="post" class="d-inline">
                     <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
                     <input type="hidden" name="user_id" value="<?= (int) ($u['id'] ?? 0) ?>">
                     <input type="hidden" name="action" value="toggle-role">
@@ -480,7 +500,7 @@ try {
                       <?= $role === 'admin' ? 'Demote' : 'Promote' ?>
                     </button>
                   </form>
-                  <form method="post" style="display:inline" onsubmit="return confirm('¿Eliminar usuario «<?= htmlspecialchars((string) ($u['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?>»?')">
+                  <form method="post" class="d-inline" onsubmit="return confirm('¿Eliminar usuario «<?= htmlspecialchars((string) ($u['username'] ?? ''), ENT_QUOTES, 'UTF-8') ?>»?')">
                     <input type="hidden" name="csrf_token" value="<?= Auth::csrfToken() ?>">
                     <input type="hidden" name="user_id" value="<?= (int) ($u['id'] ?? 0) ?>">
                     <input type="hidden" name="action" value="delete">
@@ -504,7 +524,7 @@ try {
   <!-- Create User -->
   <div class="card mb-4">
     <div class="card-header">
-      <h5 class="mb-0"><i class="bi bi-person-plus"></i> Crear Usuario</h5>
+      <h2 class="h5 mb-0"><i class="bi bi-person-plus"></i> Crear Usuario</h2>
     </div>
     <div class="card-body">
       <?php if ($actionMsg !== ''): ?>
@@ -541,6 +561,6 @@ try {
   </footer>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+<script src="<?= rtrim(BASE_URL, '/') ?>/assets/lib/bootstrap/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz"></script>
 </body>
 </html>

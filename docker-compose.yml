@@ -3,16 +3,25 @@ services:
     build: .
     container_name: chilemon_local
     ports:
-      - "8090:80"
+      # Loopback only: the dev admin credentials below are public.
+      - "127.0.0.1:8090:80"
     volumes:
       - .:/opt/chilemon
       - chilemon_data:/opt/chilemon/data
       - chilemon_logs:/opt/chilemon/logs
+      - chilemon_backups:/opt/chilemon/backups
+    # Dev-only values: never reuse these on a real node.
     environment:
+      - CHILEMON_ENV=dev
       - CHILEMON_NODE=494780
-      - APP_ENV=local
+      - CHILEMON_AMI_PASS=dev
+      - CHILEMON_IAX_PHONE_PASS=dev
+      - CHILEMON_WEBRTC_SECRET=dev
+      - CHILEMON_ADMIN_USER=admin
+      - CHILEMON_ADMIN_PASS=admin1234
     restart: unless-stopped
 
 volumes:
   chilemon_data:
   chilemon_logs:
+  chilemon_backups:

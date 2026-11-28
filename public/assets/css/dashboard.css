@@ -36,6 +36,41 @@
             --cm-modal-control-focus-shadow: rgba(1, 254, 253, 0.15);
             --cm-modal-muted: rgba(255, 255, 255, 0.55);
             --cm-modal-hr: rgba(255, 255, 255, 0.08);
+
+            /* Component color tokens (P2). Structural rules below consume these
+               so a color changes in one place. Values here are skin-independent
+               unless noted; colors that already exist as a semantic token
+               (--asl-*, --bs-*) use that token instead. */
+            --cm-badge-tx-bg: #dc3545;      /* TX badge fill: themed red fails white text */
+            --cm-activity-recent-dot: #0d6efd;
+            --cm-flag-border: #ddd;
+            --cm-allstar: #66A01B;          /* AllStar Link badge (brand) */
+            --cm-ptt-navy-1: #2a3a7a;       /* PTT button gradient (dock is navy in every skin) */
+            --cm-ptt-navy-2: #0f1f4a;
+            --cm-ptt-connect-1: #1a7a4c;
+            --cm-ptt-connect-2: #0d5c33;
+            --cm-ptt-connect-hover: #22a060;
+            --cm-ptt-active-1: #dc3545;
+            --cm-ptt-active-2: #8a1a1a;
+            --cm-ptt-active-border: #ff6b6b;
+            --cm-viz-surface: #0b1117;      /* spectrum console: fixed dark instrument */
+            --cm-viz-text: #6f8794;
+            --cm-viz-text-strong: #8ba2ae;
+            --cm-viz-label: #8b9aa5;
+            --cm-viz-noise: #cbb173;
+            --cm-viz-screen-start: #0d161d;
+            --cm-viz-screen-end: #080d12;
+            --cm-viz-rx: #22d3ee;
+            --cm-viz-tx: #f59e0b;
+            --cm-slider-thumb: #0dcaf0;
+            --cm-slider-thumb-border: #0a0a0a;
+            --cm-audio-modal-bg: #1a1a2e;
+            --cm-audio-modal-border: #333;
+            --cm-update-bg: #ffc107;
+            --cm-update-hover: #ffca2c;
+            --cm-update-hover-border: #ffc720;
+            --cm-update-dark-hover: #ffcd39;
+            --cm-temp-low-header: #6ee7a0;  /* bright green on the navy header */
         }
 
         /* Skin data only. Structural selectors consume these tokens. */
@@ -226,7 +261,7 @@
             border-radius: 8px;
             padding: 15px;
             margin-bottom: 20px;
-            border-left: 4px solid var(--asl-green);
+            border: 1px solid var(--bs-border-color-translucent);
         }
 
          /* Accesos Rapidos */
@@ -235,7 +270,7 @@
             border-radius: 8px;
             padding: 15px;
             margin-bottom: 20px;
-            border-left: 4px solid var(--asl-skyblue);
+            border: 1px solid var(--bs-border-color-translucent);
         }
 
         .btn-outline-custom {
@@ -455,12 +490,12 @@
     border-radius: 24px;
     box-shadow: 0 35px 85px rgba(0, 0, 0, 0.65);
     overflow: hidden;
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .modal.fade .modal-dialog {
     transform: scale(0.92);
-    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .modal.show .modal-dialog {
@@ -715,13 +750,13 @@ body.has-relative-header {
 }
 
 .supermon-table td small {
-    font-size: 0.64rem !important;
+    font-size: 0.75rem !important;
     line-height: 1 !important;
     display: inline;
 }
 
 .supermon-table .badge {
-    font-size: 0.62rem !important;
+    font-size: 0.72rem !important;
     padding: 0.14rem 0.30rem !important;
     line-height: 1 !important;
     border-radius: 0.28rem;
@@ -739,7 +774,7 @@ body.has-relative-header {
 .supermon-table .btn-group-sm > .btn,
 .supermon-table .btn-group .btn {
     padding: 0.12rem 0.28rem !important;
-    font-size: 0.66rem !important;
+    font-size: 0.75rem !important;
     line-height: 1 !important;
     min-height: unset !important;
 }
@@ -778,13 +813,7 @@ body.has-relative-header {
     animation: chilemonRowFlash 2.2s ease-out 1;
 }
 
-.supermon-table tr.node-row-direct td:first-child {
-    border-left: 3px solid rgba(40, 167, 69, 0.85);
-}
 
-.supermon-table tr.node-row-visible td:first-child {
-    border-left: 3px solid rgba(13, 202, 240, 0.85);
-}
 
 .supermon-table tr.node-row-active td {
     transition: background-color 0.25s ease;
@@ -801,31 +830,28 @@ body.has-relative-header {
     100% { opacity: 1; transform: scale(1); }
 }
 
-/* RX activo: verde pulsante */
+/* RX activo: verde pulsante. Fill comes from the due-contrast override below. */
 .badge-activity-rx {
-    background-color: #28a745 !important;
-    color: #fff !important;
+    color: var(--bs-white) !important;
     animation: activityPulse 1.2s ease-in-out infinite;
 }
 
-/* TX activo/reciente: rojo pulsante */
+/* TX activo/reciente: rojo pulsante (fixed fill: the themed red fails white text). */
 .badge-activity-tx {
-    background-color: #dc3545 !important;
-    color: #fff !important;
+    background-color: var(--cm-badge-tx-bg) !important;
+    color: var(--bs-white) !important;
     animation: activityPulse 1.2s ease-in-out infinite;
 }
 
-/* Actividad reciente (keyups): azul tenue */
+/* Actividad reciente (keyups): azul tenue. Text color: theme-aware override below. */
 .badge-activity-recent {
     background-color: rgba(13, 110, 253, 0.18) !important;
-    color: #0d6efd !important;
     border: 1px solid rgba(13, 110, 253, 0.3);
 }
 
-/* Idle: gris discreto */
+/* Idle: gris discreto. Text color: theme-aware override below. */
 .badge-activity-idle {
     background-color: rgba(108, 117, 125, 0.12) !important;
-    color: #6c757d !important;
     border: 1px solid rgba(108, 117, 125, 0.2);
 }
 
@@ -839,39 +865,49 @@ body.has-relative-header {
     vertical-align: middle;
 }
 
-.badge-activity-rx .activity-dot { background: #fff; }
-.badge-activity-tx .activity-dot { background: #fff; }
-.badge-activity-recent .activity-dot { background: #0d6efd; }
-.badge-activity-idle .activity-dot { background: #6c757d; opacity: 0.4; }
+.badge-activity-rx .activity-dot { background: var(--bs-white); }
+.badge-activity-tx .activity-dot { background: var(--bs-white); }
+.badge-activity-recent .activity-dot { background: var(--cm-activity-recent-dot); }
+.badge-activity-idle .activity-dot { background: var(--bs-secondary); opacity: 0.4; }
 
 /* =========================================
    ChileMon — Badge EchoLink (modo)
 ========================================= */
 .bg-purple {
-    background-color: #6f42c1 !important;
-    color: #fff !important;
+    background-color: var(--bs-purple) !important;
+    color: var(--bs-white) !important;
 }
 
 /* =========================================
    ChileMon — PTT Widget (WebRTC Audio Bridge)
    ========================================= */
 
+/* PTT dock: a persistent control bar on the bottom edge. As a floating card
+   it covered right-aligned content (node filter, table actions, "Conectar"
+   on mobile). The bar has a fixed height and the page reserves it, so nothing
+   ever sits beneath it; long status text is truncated instead of wrapping. */
+:root { --cm-ptt-dock-height: 72px; }
+body:has(#ptt-widget) { padding-bottom: calc(var(--cm-ptt-dock-height) + 1rem); }
+
 .ptt-widget {
     position: fixed;
-    bottom: 80px;
-    right: 20px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--cm-ptt-dock-height);
     z-index: 1050;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    gap: 12px;
     background: rgba(4, 18, 85, 0.85);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 16px;
-    padding: 12px 14px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 0 16px;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
     transition: opacity 0.3s ease, transform 0.3s ease;
     user-select: none;
     -webkit-user-select: none;
@@ -882,9 +918,8 @@ body.has-relative-header {
     display: flex;
     align-items: center;
     gap: 6px;
-    width: 100%;
+    min-width: 0;
     justify-content: center;
-    margin-bottom: 2px;
 }
 
 /* Status indicator dot */
@@ -898,29 +933,29 @@ body.has-relative-header {
 }
 
 .ptt-status-connected {
-    background-color: #28a745;
+    background-color: var(--asl-green);
     box-shadow: 0 0 6px rgba(40, 167, 69, 0.6);
 }
 
 .ptt-status-disconnected {
-    background-color: #6c757d;
+    background-color: var(--bs-secondary);
     box-shadow: 0 0 4px rgba(108, 117, 125, 0.3);
 }
 
 .ptt-status-connecting {
-    background-color: #fd7e14;
+    background-color: var(--bs-orange);
     box-shadow: 0 0 8px rgba(253, 126, 20, 0.7);
     animation: pttPulse 0.8s ease-in-out infinite;
 }
 
 .ptt-status-transmitting {
-    background-color: #ffc107;
+    background-color: var(--asl-yellow);
     box-shadow: 0 0 8px rgba(255, 193, 7, 0.7);
     animation: pttPulse 0.8s ease-in-out infinite;
 }
 
 .ptt-status-error {
-    background-color: #dc3545;
+    background-color: var(--asl-red);
     box-shadow: 0 0 6px rgba(220, 53, 69, 0.6);
 }
 
@@ -932,15 +967,19 @@ body.has-relative-header {
 
 /* Status text */
 .ptt-status-text {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     color: rgba(255, 255, 255, 0.85);
     white-space: nowrap;
     letter-spacing: 0.3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 32vw;
 }
 
 /* Volume bar container */
 .ptt-volume-bar {
-    width: 100%;
+    width: 120px;
+    flex-shrink: 0;
     height: 4px;
     background: rgba(255, 255, 255, 0.12);
     border-radius: 2px;
@@ -956,7 +995,7 @@ body.has-relative-header {
 .ptt-volume-fill {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, #28a745, #ffc107, #dc3545);
+    background: linear-gradient(90deg, var(--asl-green), var(--asl-yellow), var(--asl-red));
     border-radius: 2px;
     transition: width 0.1s ease-out;
 }
@@ -967,7 +1006,7 @@ body.has-relative-header {
     height: 56px;
     border-radius: 50%;
     border: 2px solid rgba(255, 255, 255, 0.25);
-    background: radial-gradient(circle at 30% 30%, #2a3a7a, #0f1f4a);
+    background: radial-gradient(circle at 30% 30%, var(--cm-ptt-navy-1), var(--cm-ptt-navy-2));
     color: rgba(255, 255, 255, 0.7);
     font-size: 1.4rem;
     display: flex;
@@ -998,13 +1037,12 @@ body.has-relative-header {
 /* Connect button — shown before AudioContext unlock */
 .ptt-connect-btn {
     display: block;
-    width: 100%;
+    flex-shrink: 0;
     padding: 8px 12px;
-    margin-bottom: 8px;
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 8px;
-    background: linear-gradient(135deg, #1a7a4c, #0d5c33);
-    color: #fff;
+    background: linear-gradient(135deg, var(--cm-ptt-connect-1), var(--cm-ptt-connect-2));
+    color: var(--bs-white);
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.5px;
@@ -1014,7 +1052,7 @@ body.has-relative-header {
 }
 
 .ptt-connect-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, #22a060, #1a7a4c);
+    background: linear-gradient(135deg, var(--cm-ptt-connect-hover), var(--cm-ptt-connect-1));
     box-shadow: 0 0 10px rgba(26, 122, 76, 0.4);
 }
 
@@ -1025,9 +1063,9 @@ body.has-relative-header {
 
 /* PTT active (transmitting) state */
 .ptt-button.ptt-active {
-    background: radial-gradient(circle at 30% 30%, #dc3545, #8a1a1a);
-    border-color: #ff6b6b;
-    color: #fff;
+    background: radial-gradient(circle at 30% 30%, var(--cm-ptt-active-1), var(--cm-ptt-active-2));
+    border-color: var(--cm-ptt-active-border);
+    color: var(--bs-white);
     box-shadow: 0 0 20px rgba(220, 53, 69, 0.5);
     animation: pttButtonPulse 1s ease-in-out infinite;
 }
@@ -1040,16 +1078,16 @@ body.has-relative-header {
 
 /* PTT label text below button */
 .ptt-label {
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.5px;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.5);
+    color: rgba(255, 255, 255, 0.78);
     transition: color 0.2s ease;
 }
 
 .ptt-label-active {
-    color: #ffc107;
+    color: var(--asl-yellow);
 }
 
 /* =========================================
@@ -1057,10 +1095,12 @@ body.has-relative-header {
    ========================================= */
 @media (max-width: 576px) {
     .ptt-widget {
-        bottom: 16px;
-        right: 12px;
-        padding: 10px 12px;
-        border-radius: 14px;
+        gap: 8px;
+        padding: 0 10px;
+    }
+
+    .ptt-volume-bar {
+        width: 56px;
     }
 
     .ptt-button {
@@ -1070,7 +1110,7 @@ body.has-relative-header {
     }
 
     .ptt-status-text {
-        font-size: 0.65rem;
+        font-size: 0.75rem;
     }
 }
 
@@ -1082,7 +1122,7 @@ body.has-relative-header {
 
 .audio-visualizer-card {
     --viz-accent: 34, 211, 238;
-    background: #0b1117 !important;
+    background: var(--cm-viz-surface) !important;
     border: 1px solid rgba(96, 128, 148, 0.22) !important;
     border-radius: 10px;
     overflow: hidden;
@@ -1102,11 +1142,11 @@ body.has-relative-header {
     align-items: center;
     gap: 8px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #6f8794;
+    color: var(--cm-viz-text);
     white-space: nowrap;
 }
 
@@ -1140,14 +1180,14 @@ body.has-relative-header {
 .audio-visualizer-state {
     min-width: 66px;
     text-align: right;
-    color: #647681;
+    color: var(--cm-viz-label);
 }
 
-.audio-visualizer-state[data-state="noise"] { color: #cbb173; }
+.audio-visualizer-state[data-state="noise"] { color: var(--cm-viz-noise); }
 .audio-visualizer-state[data-state="voice"] { color: rgb(var(--viz-accent)); }
 
 .audio-visualizer-db {
-    color: #8ba2ae;
+    color: var(--cm-viz-text-strong);
     font-variant-numeric: tabular-nums;
 }
 
@@ -1160,7 +1200,7 @@ body.has-relative-header {
     background: repeating-linear-gradient(90deg,
                     rgba(255, 255, 255, 0.022) 0 1px,
                     transparent 1px 24px),
-                linear-gradient(180deg, #0d161d, #080d12);
+                linear-gradient(180deg, var(--cm-viz-screen-start), var(--cm-viz-screen-end));
 }
 
 .audio-visualizer-canvas {
@@ -1173,8 +1213,8 @@ body.has-relative-header {
 .audio-visualizer-footer {
     justify-content: space-between;
     padding: 2px 10px 5px;
-    font-size: 8px;
-    color: #5d7180;
+    font-size: 11px;
+    color: var(--cm-viz-label);
 }
 
 .audio-visualizer-legend {
@@ -1195,8 +1235,8 @@ body.has-relative-header {
     display: inline-block;
 }
 
-.audio-visualizer-legend-item.rx i { background: #22d3ee; }
-.audio-visualizer-legend-item.tx i { background: #f59e0b; }
+.audio-visualizer-legend-item.rx i { background: var(--cm-viz-rx); }
+.audio-visualizer-legend-item.tx i { background: var(--cm-viz-tx); }
 
 .audio-visualizer-scale {
     display: inline-flex;
@@ -1235,12 +1275,12 @@ body.has-relative-header {
 
     .audio-visualizer-header {
         padding: 3px 8px 2px;
-        font-size: 8px;
+        font-size: 11px;
     }
 
     .audio-visualizer-footer {
         padding: 1px 8px 3px;
-        font-size: 7px;
+        font-size: 11px;
     }
 
     .audio-visualizer-screen {
@@ -1267,8 +1307,8 @@ body.has-relative-header {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #0dcaf0;
-    border: 2px solid #0a0a0a;
+    background: var(--cm-slider-thumb);
+    border: 2px solid var(--cm-slider-thumb-border);
     box-shadow: 0 0 6px rgba(13, 202, 240, 0.4);
     cursor: pointer;
 }
@@ -1277,15 +1317,15 @@ body.has-relative-header {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #0dcaf0;
-    border: 2px solid #0a0a0a;
+    background: var(--cm-slider-thumb);
+    border: 2px solid var(--cm-slider-thumb-border);
     box-shadow: 0 0 6px rgba(13, 202, 240, 0.4);
     cursor: pointer;
 }
 
 #audioSettingsModal .modal-content {
-    background: #1a1a2e;
-    border: 1px solid #333;
+    background: var(--cm-audio-modal-bg);
+    border: 1px solid var(--cm-audio-modal-border);
 }
 
 /* =========================================
@@ -1300,16 +1340,16 @@ body.has-relative-header {
 
 .btn-update-available {
     animation: pulse-update 1.5s ease-in-out infinite;
-    background-color: #ffc107;
-    border-color: #ffc107;
-    color: #000;
+    background-color: var(--cm-update-bg);
+    border-color: var(--cm-update-bg);
+    color: var(--bs-black);
 }
 
 .btn-update-available:hover {
     animation: none;
-    background-color: #ffca2c;
-    border-color: #ffc720;
-    color: #000;
+    background-color: var(--cm-update-hover);
+    border-color: var(--cm-update-hover-border);
+    color: var(--bs-black);
 }
 
 /* Apariencia: el check solo se ve en la opción activa del dropdown */
@@ -1318,14 +1358,14 @@ body.has-relative-header {
 
 /* Dark mode adjustments */
 [data-bs-theme="dark"] .btn-update-available {
-    background-color: #ffc107;
-    border-color: #ffc107;
-    color: #000;
+    background-color: var(--cm-update-bg);
+    border-color: var(--cm-update-bg);
+    color: var(--bs-black);
 }
 
 [data-bs-theme="dark"] .btn-update-available:hover {
-    background-color: #ffcd39;
-    border-color: #ffc720;
+    background-color: var(--cm-update-dark-hover);
+    border-color: var(--cm-update-hover-border);
 }
 
 /* Update result alerts */
@@ -1341,3 +1381,162 @@ body.has-relative-header {
     max-height: 200px;
     overflow-y: auto;
 }
+/* Keyboard focus: one ring for every control, both themes (WCAG 2.4.7). */
+:root {
+    --cm-focus-ring: #0a58ca;
+}
+
+[data-bs-theme="dark"] {
+    --cm-focus-ring: #8ab4ff;
+}
+
+/* :root raises specificity to match Bootstrap's `.btn:focus-visible { outline: 0 }`;
+   this file loads later, so the ring wins on buttons too. */
+:root :focus-visible {
+    outline: 3px solid var(--cm-focus-ring);
+    outline-offset: 2px;
+}
+
+/* The header is navy in every theme: a light ring stays visible there. */
+.supermon-header {
+    --cm-focus-ring: #ffffff;
+}
+
+/* Contrast (WCAG 1.4.3): semantic colors used as text take Bootstrap's
+   per-theme emphasis tokens; borders and fills keep the original hue. */
+.btn-outline-primary { --bs-btn-color: var(--bs-primary-text-emphasis); }
+.btn-outline-info { --bs-btn-color: var(--bs-info-text-emphasis); }
+.btn-outline-warning { --bs-btn-color: var(--bs-warning-text-emphasis); }
+.btn-outline-success { --bs-btn-color: var(--bs-success-text-emphasis); }
+.btn-outline-secondary { --bs-btn-color: var(--bs-secondary-text-emphasis); }
+.btn-outline-danger { --bs-btn-color: var(--bs-danger-text-emphasis); }
+.text-info { color: var(--bs-info-text-emphasis) !important; }
+
+/* Bootstrap badges default to white text, unreadable on yellow and cyan. */
+.badge.bg-warning,
+.badge.bg-info { --bs-badge-color: #000; }
+
+
+.btn-connect { background: #1e7e34; }  /* white text 5.1:1 in every skin */
+.btn-connect:hover { background: #1c7430; }
+
+.badge-activity-idle { color: var(--bs-secondary-text-emphasis) !important; }
+
+/* Large temperature readout: amber that keeps 3:1 on light cards. */
+:root { --cm-temp-medium-text: #997404; }
+[data-bs-theme="dark"] { --cm-temp-medium-text: var(--asl-yellow); }
+.temp-display.temp-medium { color: var(--cm-temp-medium-text); }
+
+/* Dark surfaces (navy header, PTT dock, dark card headers, and the modals of
+   every skin except obsidian light) take Bootstrap's dark-theme emphasis
+   tints, so outline buttons and .text-info stay readable on them. */
+.supermon-header,
+.ptt-widget,
+.card-header.bg-dark,
+.modal-content {
+    --bs-primary-text-emphasis: #6ea8fe;
+    --bs-secondary-text-emphasis: #a7acb1;
+    --bs-success-text-emphasis: #75b798;
+    --bs-info-text-emphasis: #6edff6;
+    --bs-warning-text-emphasis: #ffda6a;
+    --bs-danger-text-emphasis: #ea868f;
+}
+
+/* Obsidian light is the one skin with a light modal surface. */
+[data-skin="obsidian"][data-bs-theme="light"] .modal-content {
+    --bs-primary-text-emphasis: #052c65;
+    --bs-secondary-text-emphasis: #2b2f32;
+    --bs-success-text-emphasis: #0a3622;
+    --bs-info-text-emphasis: #055160;
+    --bs-warning-text-emphasis: #664d03;
+    --bs-danger-text-emphasis: #58151c;
+}
+
+.quick-info-item .temp-low { color: var(--cm-temp-low-header); }
+
+
+/* Reduced motion: infinite scaling pulses stop; the state stays readable
+   through color (RX/TX badges, PTT status, update button), and the PTT
+   transmit glow becomes static. One-shot row tints are color-only and
+   remain as change feedback. */
+@media (prefers-reduced-motion: reduce) {
+    .pulse,
+    .badge-activity-rx,
+    .badge-activity-tx,
+    .ptt-status-connecting,
+    .ptt-status-transmitting,
+    .btn-update-available {
+        animation: none;
+    }
+
+    .ptt-button.ptt-active {
+        animation: none;
+        box-shadow: 0 0 26px rgba(220, 53, 69, 0.7);
+    }
+
+    .modal.fade .modal-dialog,
+    .modal-content {
+        transform: none;
+        transition: none;
+    }
+}
+
+/* Section accents live on the heading icon instead of a side stripe. */
+.control-panel h2 .bi { color: var(--asl-green); }
+.acceso-rapido h2 .bi { color: var(--asl-skyblue); }
+
+/* System info: the four readouts sit directly in their section card. */
+.system-stat .card-body { padding: 0.5rem 0.25rem; }
+
+/* Polish: readable RX badge (white on #28a745 was 3.1:1), code color that
+   clears 4.5:1 on light surfaces, and selection in the brand blue. */
+.badge-activity-rx { background-color: #1e7e34 !important; }  /* white text 5.1:1 in every skin */
+[data-bs-theme="light"] { --bs-code-color: #c2185b; }
+
+::selection { background-color: rgba(0, 57, 166, 0.28); }
+[data-bs-theme="dark"] ::selection { background-color: rgba(138, 180, 255, 0.35); }
+
+/* Recent-activity badge: theme-aware blue (#0d6efd on its tint was 3.5:1). */
+.badge-activity-recent { color: var(--bs-primary-text-emphasis) !important; }
+
+/* Headings on colored or dark surfaces follow that surface's text color, not
+   a skin's --bs-heading-color (obsidian forced dark text on the navy header and
+   the dark nodes header, and near-white text on cyan). */
+:is([class*="text-bg-"], .card-header.bg-dark, .supermon-header) :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) { color: inherit; }
+
+/* =========================================
+   P2 — component classes for former inline styles
+   ========================================= */
+
+/* JS-toggled visibility (fav pagination, geocoding spinner). Loaded after
+   Bootstrap, so it wins over .d-flex when both classes are present. */
+.is-hidden { display: none !important; }
+
+/* Dashboard: node filter input-group. */
+.node-filter-group { max-width: 250px; }
+
+/* Dashboard: fixed table column widths. */
+.th-w-180 { width: 180px; }
+.th-w-140 { width: 140px; }
+.th-w-120 { width: 120px; }
+.th-w-100 { width: 100px; }
+
+/* System-info progress bars. */
+.progress-thin { height: 6px; }
+
+/* Registration map container. */
+.reg-map {
+    height: 350px;
+    border-radius: 0.375rem;
+    border: 1px solid var(--bs-border-color);
+    z-index: 1;
+}
+
+/* Header flag thumbnail. */
+.header-flag {
+    border-radius: 3px;
+    border: 1px solid var(--cm-flag-border);
+}
+
+/* "AllStar Link" badge. */
+.badge-allstar { background-color: var(--cm-allstar); }

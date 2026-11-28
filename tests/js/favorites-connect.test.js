@@ -42,8 +42,14 @@ function makeContext(calls) {
     },
   };
 
+  const paginationClasses = new Set();
   const pagination = {
     style: { display: '' },
+    classList: {
+      add: (name) => paginationClasses.add(name),
+      remove: (name) => paginationClasses.delete(name),
+      contains: (name) => paginationClasses.has(name),
+    },
   };
 
   const document = {

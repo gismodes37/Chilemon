@@ -29,15 +29,19 @@ docker-compose restart
 
 ---
 
-## 2. Inicialización de la Base de Datos
-*Solo necesario la primera vez que levantas el contenedor o si borras la base de datos.*
+## 2. Primer Acceso
 
-**Crear las tablas SQLite:**
-```bash
-docker-compose exec chilemon php bin/install.php
-```
+Al arrancar, el contenedor aplica el schema SQLite y crea el usuario administrador automáticamente (solo si la base no tiene usuarios).
 
-**Crear el usuario administrador (admin):**
+- URL: http://localhost:8090
+- Usuario: `admin`
+- Contraseña: `admin1234`
+
+> **Solo para desarrollo:** Asterisk está simulado (`docker/asterisk-mock.sh`) y las credenciales de `docker-compose.yml` son valores de prueba. No uses esta configuración en un nodo real.
+
+> **Acceso solo local:** el puerto se publica en `127.0.0.1:8090`, por lo que el panel no es accesible desde otras máquinas de la red. Si necesitas abrirlo (por ejemplo, Docker en una VM remota), cambia el mapeo a `"8090:80"` en `docker-compose.yml` y cambia antes la contraseña del admin.
+
+**Crear usuarios adicionales (opcional):**
 ```bash
 docker-compose exec chilemon php bin/create-user.php
 ```
@@ -64,9 +68,9 @@ docker-compose exec chilemon bash
 
 ## 4. Resetear el Entorno (Peligro)
 
-Si algo se rompe y quieres empezar de cero (borra todo, incluyendo la base de datos creada):
+Si algo se rompe y quieres empezar de cero (borra todo: la base de datos, los logs y los respaldos guardados en los volúmenes `chilemon_data`, `chilemon_logs` y `chilemon_backups`):
 ```bash
 docker-compose down -v
 rm -f data/chilemon.sqlite
 ```
-Luego vuelve a levantar el entorno e inicializa la base de datos.
+Luego vuelve a levantar el entorno; la base de datos se inicializa sola.

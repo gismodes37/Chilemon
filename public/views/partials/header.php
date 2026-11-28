@@ -48,8 +48,7 @@ $headerStyle = $headerImgUrl
 
           <img src="<?= $flagUrl ?>" alt="Bandera de Chile"
                width="40" height="27"
-               class="align-middle"
-               style="border-radius:3px;border:1px solid #ddd;">
+               class="align-middle header-flag">
 
           <strong><?= APP_NAME ?></strong>
           <small class="opacity-75">v<?= APP_VERSION ?></small>
@@ -58,7 +57,7 @@ $headerStyle = $headerImgUrl
 
         <p class="mb-1 opacity-40">
           <i class="bi bi-wifi"></i> Dashboard para nodos
-          <span class="badge text-dark" style="background-color:#66A01B;">AllStar Link</span>
+          <span class="badge text-dark badge-allstar">AllStar Link</span>
           de Chile para el mundo.
         </p> 
 

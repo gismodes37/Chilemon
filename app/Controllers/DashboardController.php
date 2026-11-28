@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Database;
 use App\Helpers\System;
 use App\Services\AslRptService;
 use Throwable;
@@ -106,11 +107,17 @@ class DashboardController
             $estadisticas['total_nodos']    = count($nodos);
             $estadisticas['nodos_online']   = count($directNodes);
             $estadisticas['nodos_idle']     = 0;
-            $estadisticas['total_usuarios'] = 0;
 
         } catch (Throwable $e) {
             $dbError = 'Error al consultar Asterisk: ' . $e->getMessage();
             error_log('[DashboardController] AslRptService error: ' . $e->getMessage());
+        }
+
+        try {
+            $estadisticas['total_usuarios'] = (int) Database::getConnection()
+                ->query('SELECT COUNT(*) FROM users')->fetchColumn();
+        } catch (Throwable $e) {
+            error_log('[DashboardController] user count error: ' . $e->getMessage());
         }
 
         $systemInfo = System::getSystemInfo();
