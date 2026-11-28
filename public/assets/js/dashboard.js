@@ -1588,8 +1588,26 @@ function setupAudioSettings() {
     fillDeviceSelect(outputSelect, list.outputs, widget.audioOutputDevice || "");
   }
 
-  if (window.pttWidget) {
-    window.pttWidget.onAudioDevices = applyAudioDeviceList;
+  // scripts.php creates PTTWidget in a later DOMContentLoaded listener, so
+  // bind lazily and replay any list the widget received before we got here.
+  let deviceWidgetBound = false;
+  function bindAudioWidget() {
+    const widget = window.pttWidget;
+    if (!widget || typeof widget.setAudioDevices !== 'function') return false;
+    if (deviceWidgetBound) return true;
+    deviceWidgetBound = true;
+    widget.onAudioDevices = applyAudioDeviceList;
+    if (widget.audioDeviceList) applyAudioDeviceList(widget.audioDeviceList);
+    return true;
+  }
+
+  if (!bindAudioWidget()) {
+    let attempts = 0;
+    const retryBind = () => {
+      if (bindAudioWidget()) return;
+      if (attempts++ < 100) setTimeout(retryBind, 50);
+    };
+    setTimeout(retryBind, 0);
   }
 
   function persistAudioDevices() {
