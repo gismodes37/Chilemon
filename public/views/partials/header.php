@@ -119,7 +119,7 @@ $headerStyle = $headerImgUrl
             <?php if (\App\Auth\Auth::isAdmin()): ?>
             <button type="button"
                     id="update-status-badge"
-                    class="btn btn-sm btn-outline-info btn-sm py-1 px-3"
+                    class="btn btn-outline-info btn-sm py-1 px-3"
                     onclick="window.checkForUpdate(true)"
                     title="Verificar actualizaciones en GitHub">
               <i class="bi bi-check-circle" id="update-badge-icon"></i>
@@ -127,7 +127,7 @@ $headerStyle = $headerImgUrl
             </button>
             <?php endif; ?>
 
-            <button class="btn btn-sm btn-outline-warning btn-sm py-1 px-3"
+            <button class="btn btn-outline-warning btn-sm py-1 px-3"
                     data-bs-toggle="modal"
                     data-bs-target="#favoritesModal">
               <i class="bi bi-star"></i> Favoritos
@@ -137,7 +137,7 @@ $headerStyle = $headerImgUrl
           <div class="dropdown">
             <button type="button"
                     id="appearance-menu"
-                    class="btn btn-sm btn-outline-info btn-sm py-1 px-3 dropdown-toggle"
+                    class="btn btn-outline-info btn-sm py-1 px-3 dropdown-toggle"
                     data-bs-toggle="dropdown"
                     aria-expanded="false"
                     aria-label="Cambiar apariencia">
