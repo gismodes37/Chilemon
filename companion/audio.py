@@ -190,6 +190,7 @@ def lin2ulaw(pcm_data: bytes) -> bytes:
 
 
 class AudioEngine:
+    _device_lock_guard = threading.Lock()
     """Manages mic capture and speaker playback via sounddevice.
 
     Provides callbacks for:
@@ -332,8 +333,8 @@ class AudioEngine:
         PortAudio caches the device list at initialization. On Windows a device
         connected after the companion started never appears in
         ``query_devices()`` until PortAudio is terminated and initialized
-        again. This must not run during a call because it would close active
-        streams.
+        again. The caller holds ``_device_lock``, which ``start()`` and
+        ``stop()`` also take, so teardown can never overlap a stream operation.
         """
         if self._running or sd is None:
             return
@@ -365,7 +366,7 @@ class AudioEngine:
         }
         if sd is None:
             return empty
-        with self._device_lock:
+        with self._get_device_lock():
             self._refresh_audio_devices()
             try:
                 devices = list(sd.query_devices())
@@ -417,8 +418,23 @@ class AudioEngine:
 
     # -- Lifecycle --
 
+    def _get_device_lock(self) -> threading.Lock:
+        """Return the device lock, including for partially built test engines."""
+        lock = getattr(self, "_device_lock", None)
+        if lock is None:
+            with AudioEngine._device_lock_guard:
+                lock = getattr(self, "_device_lock", None)
+                if lock is None:
+                    lock = self._device_lock = threading.Lock()
+        return lock
+
     def start(self) -> None:
-        """Open audio streams and start capture/playback."""
+        """Open audio streams without overlapping a PortAudio refresh."""
+        with self._get_device_lock():
+            self._start_streams()
+
+    def _start_streams(self) -> None:
+        """Open audio streams; caller holds ``_device_lock``."""
         if sd is None:
             logger.warning("sounddevice not installed — audio disabled")
             self._running = False
@@ -499,7 +515,12 @@ class AudioEngine:
         self._reset_tx_state()
 
     def stop(self) -> None:
-        """Stop and close audio streams."""
+        """Close audio streams without overlapping a PortAudio refresh."""
+        with self._get_device_lock():
+            self._stop_streams()
+
+    def _stop_streams(self) -> None:
+        """Stop and close audio streams; caller holds ``_device_lock``."""
         if not self._running:
             return
         self._running = False
