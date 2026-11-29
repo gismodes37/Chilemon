@@ -311,9 +311,9 @@ $systemInfo = $systemInfo ?? [
         <div class="row align-items-center">
             <div class="col-md-4">
                 <h5 class="mb-2"><i class="bi bi-lightning-charge"></i> Conexión rápida</h5>
-                <div class="input-group">
+                <div class="input-group input-group-sm">
                     <span class="input-group-text"><i class="bi bi-hash"></i></span>
-                    <input type="text" id="node-number" class="form-control node-input" placeholder="Ej: 12345" maxlength="10">
+                    <input type="text" id="node-number" class="form-control form-control-sm node-input" placeholder="Ej: 12345" maxlength="10">
                     <button class="btn btn-outline-success btn-sm py-1 px-3" onclick="connectToNode()">
                         <i class="bi bi-telephone"></i> Conectar
                     </button>
