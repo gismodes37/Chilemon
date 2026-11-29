@@ -1330,6 +1330,7 @@ function downloadCompanion() {
         '  • guarda la config con la IP del Pi y el secreto IAX2\n' +
         '  • registra el inicio automático y arranca el Companion\n\n' +
         'Después en el dashboard apretá Connect y conectá un nodo para PTT.\n' +
+        'si demora boton Refrescar y conectar y en unos segurdos se establece la conexión\n' +
         'Requiere Python 3.11+ e internet en la PC.\n\n' +
         'Para detenerlo o desinstalarlo, usá los .bat en:\n' +
         '%USERPROFILE%\\.chilemon\\src\\companion\\'
