@@ -138,7 +138,7 @@ $systemInfo = $systemInfo ?? [
 
                 <!-- AllStarLink Dropdown Inicio -->
                 <div class="dropdown">
-                    <button class="btn btn-outline-custom btn-sm py-0 px-2 dropdown-toggle"
+                    <button class="btn btn-outline-custom btn-sm py-1 px-3 dropdown-toggle"
                             type="button"
                             data-bs-toggle="dropdown"
                             aria-expanded="false">
