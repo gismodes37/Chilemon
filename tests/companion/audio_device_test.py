@@ -225,14 +225,19 @@ def test_portaudio_refresh_never_overlaps_stream_open(monkeypatch) -> None:
     refresh_thread.start()
     assert fake.enter_evt.wait(2), "idle refresh did not reach PortAudio teardown"
     start_thread.start()
-    assert start_thread.is_alive(), "start must wait for the shared device lock"
+    # Observe overlap BEFORE releasing teardown; is_alive() alone is timing-dependent.
+    deadline = time.monotonic() + 0.3
+    while time.monotonic() < deadline and not fake.stream_events:
+        time.sleep(0.01)
+    overlap = any(crit > 0 for _, crit in fake.stream_events)
     fake.release_evt.set()
     refresh_thread.join(2)
     start_thread.join(2)
 
     assert not errors
     assert not refresh_thread.is_alive() and not start_thread.is_alive()
-    assert fake.stream_events and all(crit == 0 for _, crit in fake.stream_events)
+    assert len(fake.stream_events) == 2
+    assert not overlap, "stream opened during active teardown: %s" % fake.stream_events
 
 
 def test_probed_device_is_not_a_default_change() -> None:
