@@ -112,7 +112,7 @@ def test_auto_input_selection_skips_dead_default(monkeypatch) -> None:
 
 def test_auto_input_selection_keeps_live_default_over_noisy_camera(monkeypatch) -> None:
     """A quiet but live default must win over a louder room-noise microphone."""
-    fake = _ProbeSoundDevice({0: 1, 1: 900, 2: 300})
+    fake = _ProbeSoundDevice({0: 5, 1: 900, 2: 300})
     monkeypatch.setattr(audio, "sd", fake)
 
     assert AudioEngine()._pick_input_device() == 0
@@ -143,6 +143,20 @@ def test_dead_explicit_input_falls_back_to_a_live_mic(monkeypatch) -> None:
 
     assert AudioEngine(input_device="Generic Camera")._pick_input_device() == 1
     assert 2 in fake.probed and 1 in fake.probed
+
+
+def test_residual_noise_explicit_input_falls_back_to_a_live_mic(monkeypatch) -> None:
+    """A mic reading a fraction of an LSB is dead, not a live selection.
+
+    The Windows MME input for "Micrófono (High Definition Audio)" opens and
+    reads 0.5 LSB of residual noise while real mics read 9+ LSB. Treating that
+    noise as live keeps TX silent while the call state still says active.
+    """
+    fake = _ProbeSoundDevice({0: 1, 1: 10, 2: 0})
+    monkeypatch.setattr(audio, "sd", fake)
+
+    assert AudioEngine(input_device="System Capture")._pick_input_device() == 1
+    assert 0 in fake.probed and 1 in fake.probed
 
 
 def test_explicit_os_default_still_probes_for_a_live_mic(monkeypatch) -> None:

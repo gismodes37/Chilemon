@@ -70,7 +70,11 @@ ULAW_INPUT_SCALE = 1 / 32768.0  # s16 -> float for RMS
 # verified the same way: a digital-zero device, default or not, must not leave
 # TX and the visualizer silently dead. No device name or index is ever pinned.
 INPUT_PROBE_MS = 100
-DEAD_INPUT_RMS = 0.25  # LSB; keep the OS default unless it is effectively dead
+# A Windows MME input can open successfully while delivering only residual
+# noise (~0.5 LSB) instead of audio. That is dead for TX purposes: keeping it
+# sends silence with an active call. Real microphones read several LSB even at
+# a quiet speaking level, so 2 LSB separates a live mic from endpoint noise.
+DEAD_INPUT_RMS = 2.0  # LSB; a selected input must be clearly live to be kept
 MIN_LIVE_INPUT_RMS = 2.0  # LSB; a fallback candidate must be clearly live
 AUTO_DEVICE = ""  # "Automático": no explicit override, use the current detection
 
