@@ -314,7 +314,7 @@ $systemInfo = $systemInfo ?? [
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-hash"></i></span>
                     <input type="text" id="node-number" class="form-control node-input" placeholder="Ej: 12345" maxlength="10">
-                    <button class="btn btn-success" onclick="connectToNode()">
+                    <button class="btn btn-outline-success btn-sm py-1 px-3" onclick="connectToNode()">
                         <i class="bi bi-telephone"></i> Conectar
                     </button>
                 </div>
