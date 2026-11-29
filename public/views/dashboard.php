@@ -138,7 +138,7 @@ $systemInfo = $systemInfo ?? [
 
                 <!-- AllStarLink Dropdown Inicio -->
                 <div class="dropdown">
-                    <button class="btn btn-outline-custom dropdown-toggle"
+                    <button class="btn btn-outline-custom btn-sm py-0 px-2 dropdown-toggle"
                             type="button"
                             data-bs-toggle="dropdown"
                             aria-expanded="false">
@@ -189,6 +189,7 @@ $systemInfo = $systemInfo ?? [
                 </div>
                 <!-- AllStarLink Dropdown Fin -->
 
+
                     <!-- ChileMon Dropdown Inicio -->
                     <div class="dropdown">
                         <button class="btn btn-outline-warning dropdown-toggle"
@@ -225,6 +226,8 @@ $systemInfo = $systemInfo ?? [
                         </ul>
                     </div>
                     <!-- ChileMon Dropdown Fin -->
+
+
                     <button class="btn btn-outline-primary" onclick="window.open('https://github.com/gismodes37/Chilemon/blob/main/docs/soporte.md', '_blank')">
                         <i class="bi bi-globe"></i> Soporte
                     </button>
@@ -243,7 +246,7 @@ $systemInfo = $systemInfo ?? [
                         title="Configuración de audio">
                         <i class="bi bi-sliders"></i> Audio
                     </button>
-                    <button class="btn btn-outline-secondary" id="btn-companion-download"
+                    <button class="btn btn-outline-success" id="btn-companion-download"
                         onclick="downloadCompanion()"
                         title="Descargar instalador del Companion (audio nativo)">
                         <i class="bi bi-download"></i> Companion App
