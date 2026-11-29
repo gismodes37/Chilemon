@@ -354,7 +354,9 @@ class CompanionApp:
         await self._save_config(reachable, port)
         return True
 
-    def _on_volume(self, rx: float, tx: float, boost_db: float = 0.0) -> None:
+    def _on_volume(
+        self, rx: float, tx: float, boost_db: float = 0.0, replay: bool = False
+    ) -> None:
         """Apply the dashboard sliders to the live audio path.
 
         Windows endpoint volume is set first: an OS-muted microphone produces
@@ -362,8 +364,16 @@ class CompanionApp:
         is unavailable, software gain alone implements the full slider range.
         ``boost_db`` is added on top of the TX slider so a weak mic can reach
         usable levels beyond the linear 2x ceiling.
+
+        A ``replay`` is the saved slider values sent once when the dashboard
+        reconnects. It must not overwrite the operator's Windows volume — that
+        would key every new call at 100%. Only an explicit slider move touches
+        the OS endpoint; the replay still restores software gain and boost.
         """
-        os_controlled = windows_volume.set_levels(mic=tx, speaker=rx)
+        if replay:
+            os_controlled = False
+        else:
+            os_controlled = windows_volume.set_levels(mic=tx, speaker=rx)
         if os_controlled:
             # Up to 100% the OS level is the volume; above it, software gain
             # supplies the boost without double-attenuating the signal.

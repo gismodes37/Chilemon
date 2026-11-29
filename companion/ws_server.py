@@ -234,8 +234,14 @@ class WSServer:
             rx = _clamp_volume(payload.get("rx", 1.0))
             tx = _clamp_volume(payload.get("tx", 1.0))
             boost_db = _clamp_boost_db(payload.get("txBoostDb", 0.0))
+            replay = payload.get("replay") is True
             if self.on_volume:
-                self.on_volume(rx, tx, boost_db)
+                # The keyword is only sent for a replay so existing three
+                # argument callbacks keep working for ordinary slider moves.
+                if replay:
+                    self.on_volume(rx, tx, boost_db, replay=True)
+                else:
+                    self.on_volume(rx, tx, boost_db)
 
         elif msg_type == MSG_AUDIO_DEVICES:
             action = payload.get("action", "")

@@ -105,6 +105,22 @@ def test_volume_dB_boost_dispatch():
         assert calls[-1] == want
 
 
+def test_volume_replay_flag_is_forwarded():
+    """A replayed saved volume must reach the app as a replay, not a slider move."""
+    server = WSServer()
+    calls = []
+    server.on_volume = lambda rx, tx, boost, replay=False: calls.append(
+        (rx, tx, boost, replay)
+    )
+    asyncio.run(
+        server._handle_message(None, '{"type":"volume","rx":1.0,"replay":true}')
+    )
+    assert calls[-1] == (1.0, 1.0, 0.0, True)
+
+    asyncio.run(server._handle_message(None, '{"type":"volume","rx":0.5}'))
+    assert calls[-1] == (0.5, 1.0, 0.0, False)
+
+
 def test_windows_volume_noop_and_clamp(monkeypatch):
     monkeypatch.setattr(wv, "_controls", lambda: None)
     assert wv.set_levels(0.5, 0.5) is False
@@ -150,3 +166,35 @@ def test_on_volume_os_then_software(monkeypatch):
     m.CompanionApp._on_volume(App(), 0.5, 1.5, 0.0)
     assert gains[-1] == (0.5, 1.5)
     assert boosts[-1] == 0.0
+
+
+def test_on_volume_replay_does_not_touch_windows_levels(monkeypatch):
+    """Replaying saved settings on connect must leave the OS volume alone."""
+    os_calls = []
+    gains = []
+    boosts = []
+
+    class Audio:
+        def set_gain(self, rx, tx):
+            gains.append((rx, tx))
+
+        def set_tx_boost_db(self, boost_db):
+            boosts.append(boost_db)
+
+    class App:
+        audio = Audio()
+
+    monkeypatch.setattr(
+        m.windows_volume,
+        "set_levels",
+        lambda mic, speaker: os_calls.append((mic, speaker)) or True,
+    )
+
+    m.CompanionApp._on_volume(App(), 1.0, 0.85, 28.0, replay=True)
+    assert os_calls == [], "a replay must not force the speaker to 100%"
+    assert gains[-1] == (1.0, 0.85)
+    assert boosts[-1] == 28.0
+
+    # An explicit slider move still applies the OS endpoint level.
+    m.CompanionApp._on_volume(App(), 0.5, 0.85, 28.0)
+    assert os_calls == [(0.85, 0.5)]

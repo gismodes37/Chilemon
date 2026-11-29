@@ -91,7 +91,7 @@ El contexto `[radio-companion]` lo instala el propio instalador de la Pi y es id
 
 | Dirección | Transporte | Detalles |
 | --- | --- | --- |
-| Navegador → Companion | WS `/ws` | `ptt` (`key`/`unkey`), `dtmf`, `call` (`node` o `action:hangup`), `status`, `host` (`hostname` usado para llegar al panel), `volume` (`rx`/`tx`, 0..2, `txBoostDb` opcional), `audio_devices` (`action: list|select`, nombres `input`/`output`) |
+| Navegador → Companion | WS `/ws` | `ptt` (`key`/`unkey`), `dtmf`, `call` (`node` o `action:hangup`), `status`, `host` (`hostname` usado para llegar al panel), `volume` (`rx`/`tx`, 0..2, `txBoostDb` y `replay` opcionales), `audio_devices` (`action: list|select`, nombres `input`/`output`) |
 | Companion → navegador | WS `/ws` | `status`, `audio_level` (`rms`, cuatro bandas del espectro), `error`, `audio_device_list` (`inputs`/`outputs`, selección actual) |
 | Prueba de salud | HTTP `GET /health` | `{"status":"ok","peers":N}` |
 
@@ -131,7 +131,7 @@ Un periodo de gracia de 30 segundos evita un bucle de reinicios cuando el dispos
 
 ### Control de volumen desde el panel
 
-Los sliders RX/TX del modal **Audio** ahora envían un mensaje `volume` por el WebSocket local. Los valores son ganancias de `0` a `2` (`100%` = `1.0`). `PTTWidget` los guarda en `localStorage` y los reenvía en cada conexión, así que un companion iniciado después de cargar la página también los recibe.
+Los sliders RX/TX del modal **Audio** ahora envían un mensaje `volume` por el WebSocket local. Los valores son ganancias de `0` a `2` (`100%` = `1.0`). `PTTWidget` los guarda en `localStorage` y los reenvía una vez por carga de página, así que un companion iniciado después de cargar la página también los recibe. Un reenvío incluye `replay: true`: restaura la ganancia por software y el refuerzo, pero no toca el nivel del parlante de Windows, así que conectar un nodo nunca fuerza el volumen del sistema al 100%. Solo un movimiento explícito del slider cambia el endpoint del sistema.
 
 En Windows, el companion ajusta primero el nivel de los endpoints de micrófono y parlante mediante `pycaw` (`companion/windows_volume.py`). Esto importa porque un micrófono silenciado en el sistema entrega muestras todas en cero que ninguna ganancia por software puede amplificar. Por encima del 100%, el refuerzo extra se aplica sobre las muestras PCM antes de codificar a µ-law (TX) y antes de llenar el buffer de salida (RX). Exactamente en 100%, ambos callbacks conservan su ruta de bytes original: sin asignaciones ni remuestreo.
 

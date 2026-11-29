@@ -77,6 +77,11 @@ function main() {
   widget._openWebSocket();
   socket.onopen();
   assert.deepEqual(counts(sent), { volume: 1, select: 1, list: 1 });
+  assert.equal(
+    sent.find((msg) => msg.type === 'volume').replay,
+    true,
+    'the replayed saved volume must be marked so the OS level is not forced'
+  );
 
   // A node switch reconnects the same widget instance.
   widget._openWebSocket();
@@ -91,6 +96,11 @@ function main() {
   widget.setAudioDevices('', 'Speaker');
   const after = counts(sent);
   assert.equal(after.volume, 2, 'an explicit slider change must still send volume');
+  assert.equal(
+    sent.filter((msg) => msg.type === 'volume')[1].replay,
+    undefined,
+    'an explicit slider change must apply the OS level normally'
+  );
   assert.equal(after.select, 2, 'an explicit device change must still be sent');
   assert.equal(store.chilemon_rx_gain, '0.5');
 

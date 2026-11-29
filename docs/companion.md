@@ -91,7 +91,7 @@ The `[radio-companion]` context is installed by the Pi installer itself and is i
 
 | Direction | Transport | Details |
 | --- | --- | --- |
-| Browser → Companion | WS `/ws` | `ptt` (`key`/`unkey`), `dtmf`, `call` (`node` or `action:hangup`), `status`, `host` (`hostname` used to reach the dashboard), `volume` (`rx`/`tx`, 0..2, optional `txBoostDb`), `audio_devices` (`action: list|select`, `input`/`output` names) |
+| Browser → Companion | WS `/ws` | `ptt` (`key`/`unkey`), `dtmf`, `call` (`node` or `action:hangup`), `status`, `host` (`hostname` used to reach the dashboard), `volume` (`rx`/`tx`, 0..2, optional `txBoostDb` and `replay`), `audio_devices` (`action: list|select`, `input`/`output` names) |
 | Companion → browser | WS `/ws` | `status`, `audio_level` (`rms`, four spectrum bins), `error`, `audio_device_list` (`inputs`/`outputs`, current selection) |
 | Health probe | HTTP `GET /health` | `{"status":"ok","peers":N}` |
 
@@ -131,7 +131,7 @@ A 30-second cooldown prevents a restart loop when the device stays broken. This 
 
 ### Volume control from the dashboard
 
-The **Audio** modal's RX/TX sliders now send a `volume` message over the local WebSocket. Values are gains from `0` to `2` (`100%` = `1.0`). `PTTWidget` stores them in `localStorage` and replays them on every connect, so a companion started after the page load still receives them.
+The **Audio** modal's RX/TX sliders now send a `volume` message over the local WebSocket. Values are gains from `0` to `2` (`100%` = `1.0`). `PTTWidget` stores them in `localStorage` and replays them once per page load, so a companion started after the page load still receives them. A replay carries `replay: true`: it restores software gain and boost but leaves the Windows speaker level untouched, so connecting a node never forces the OS volume to 100%. Only an explicit slider move changes the OS endpoint.
 
 On Windows, the companion first sets the microphone and speaker endpoint levels through `pycaw` (`companion/windows_volume.py`). This matters because an OS-muted microphone produces all-zero samples that no software gain can amplify. Above 100%, the extra boost comes from guarded gain applied to the PCM samples before µ-law encoding (TX) and before filling the output buffer (RX). At exactly 100% both callbacks keep their original byte path — no allocation, no resampling.
 

@@ -162,7 +162,7 @@ class PTTWidget {
             // reconnects must leave live levels and streams alone.
             if (this._settingsDirty) {
                 this._settingsDirty = false;
-                this._sendVolume();
+                this._sendVolume(true);
                 this._sendAudioDeviceSelection();
             }
 
@@ -415,14 +415,18 @@ class PTTWidget {
         }
     }
 
-    _sendVolume() {
+    _sendVolume(replay = false) {
         if (!this.connected) return;
-        this._send({
+        const message = {
             type: 'volume',
             rx: this.rxGain,
             tx: this.txGain,
             txBoostDb: this.txBoostDb,
-        });
+        };
+        // Saved values replayed on connect must not force the OS speaker to
+        // 100%; only an explicit slider move is allowed to change it.
+        if (replay) message.replay = true;
+        this._send(message);
     }
 
     setRxGain(value) {
