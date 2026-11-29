@@ -323,7 +323,7 @@ $systemInfo = $systemInfo ?? [
 
             <div class="col-md-4">
                 <div class="d-grid gap-2">
-                    <button class="btn btn-outline-primary" id="btn-transmit"
+                    <button class="btn btn-outline-primary btn-sm py-1 px-3" id="btn-transmit"
                         onmousedown="window.pttWidget && window.pttWidget.keyPtt()"
                         onmouseup="window.pttWidget && window.pttWidget.unkeyPtt()"
                         onmouseleave="window.pttWidget && window.pttWidget.unkeyPtt()"
@@ -331,9 +331,9 @@ $systemInfo = $systemInfo ?? [
                         ontouchend="window.pttWidget && window.pttWidget.unkeyPtt()">
                         <i class="bi bi-mic"></i> Transmitir
                     </button>
-                    <button class="btn btn-outline-secondary">
+                    /*<button class="btn btn-outline-secondary">
                         <i class="bi bi-headphones"></i> Monitor
-                    </button>
+                    </button>*/
                 </div>
             </div>
 
