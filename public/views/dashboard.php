@@ -318,7 +318,7 @@ $systemInfo = $systemInfo ?? [
                         <i class="bi bi-telephone"></i> Conectar
                     </button>
                 </div>
-                <small class="text-muted">Ingresa número de nodo ASL</small>
+                <small class="text-muted">Ingresa tu número de nodo ASL</small>
             </div>
 
             <div class="col-md-4">
