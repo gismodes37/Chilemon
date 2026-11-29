@@ -331,9 +331,9 @@ $systemInfo = $systemInfo ?? [
                         ontouchend="window.pttWidget && window.pttWidget.unkeyPtt()">
                         <i class="bi bi-mic"></i> Transmitir
                     </button>
-                    /*<button class="btn btn-outline-secondary">
-                        <i class="bi bi-headphones"></i> Monitor
-                    </button>*/
+                    //<button class="btn btn-outline-secondary">
+                    //    <i class="bi bi-headphones"></i> Monitor
+                    //</button>
                 </div>
             </div>
 
