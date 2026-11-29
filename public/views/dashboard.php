@@ -100,7 +100,7 @@ $systemInfo = $systemInfo ?? [
     $_isRegistered = false;
     if ($_hasRegToken && $_hubUrlConfigured && defined('ASL_NODE') && ASL_NODE !== '') {
         $_checkUrl = rtrim(HUB_URL, '/') . '/api/map/check.php?node_id=' . urlencode((string)ASL_NODE);
-        $_ctx = stream_context_create(['http' => ['timeout' => 3, 'method' => 'GET']]);
+        $_ctx = stream_context_create(['http' => ['timeout' => 2, 'method' => 'GET']]);
         $_resp = @file_get_contents($_checkUrl, false, $_ctx);
         if ($_resp !== false) {
             $_data = json_decode($_resp, true);
@@ -110,7 +110,8 @@ $systemInfo = $systemInfo ?? [
         }
     }
 
-    $showRegBanner = $_hasRegToken && $_hubUrlConfigured && !$_isRegistered;
+    // A hub outage must not show the banner or make the operator retry a token.
+    $showRegBanner = $_hasRegToken && $_hubUrlConfigured && $_resp !== false && !$_isRegistered;
     ?>
     <?php if ($showRegBanner): ?>
     <div class="alert alert-info alert-dismissible fade show" id="reg-banner" role="alert">
@@ -1074,7 +1075,7 @@ $systemInfo = $systemInfo ?? [
                             </div>
                             <p class="text-muted small mb-0">
                                 <i class="bi bi-info-circle"></i>
-                                Los datos se enviarán al hub central de ChileMon. Un administrador revisará y aprobará tu registro.
+                                Los datos se enviarán al hub central de ChileMon y se publicarán automáticamente en el mapa comunitario. Podés actualizarlos registrándote nuevamente con el mismo token.
                             </p>
                         </div>
 
@@ -1154,19 +1155,20 @@ $systemInfo = $systemInfo ?? [
         regMap = L.map(mapEl, {
             center: [-33.45, -70.65],
             zoom: 5,
-            attributionControl: false,
+            attributionControl: true,
         });
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         }).addTo(regMap);
 
         // Fix map rendering after modal transition
         setTimeout(function () { regMap.invalidateSize(); }, 300);
 
         regMap.on('click', function (e) {
-            var lat = e.latlng.lat.toFixed(6);
-            var lng = e.latlng.lng.toFixed(6);
+            var lat = e.latlng.lat.toFixed(4);
+            var lng = e.latlng.lng.toFixed(4);
             document.getElementById('regLat').value = lat;
             document.getElementById('regLng').value = lng;
 
@@ -1176,8 +1178,8 @@ $systemInfo = $systemInfo ?? [
                 regMarker = L.marker(e.latlng, { draggable: true }).addTo(regMap);
                 regMarker.on('dragend', function () {
                     var pos = regMarker.getLatLng();
-                    document.getElementById('regLat').value = pos.lat.toFixed(6);
-                    document.getElementById('regLng').value = pos.lng.toFixed(6);
+                    document.getElementById('regLat').value = pos.lat.toFixed(4);
+                    document.getElementById('regLng').value = pos.lng.toFixed(4);
                 });
             }
         });
@@ -1200,8 +1202,8 @@ $systemInfo = $systemInfo ?? [
             regMarker = L.marker(ll, { draggable: true }).addTo(regMap);
             regMarker.on('dragend', function () {
                 var pos = regMarker.getLatLng();
-                document.getElementById('regLat').value = pos.lat.toFixed(6);
-                document.getElementById('regLng').value = pos.lng.toFixed(6);
+                document.getElementById('regLat').value = pos.lat.toFixed(4);
+                document.getElementById('regLng').value = pos.lng.toFixed(4);
             });
         }
         regMap.setView(ll, regMap.getZoom());
@@ -1224,15 +1226,15 @@ $systemInfo = $systemInfo ?? [
         regAddrStatus.innerHTML = '<span class="text-muted">Buscando dirección…</span>';
 
         fetch('https://nominatim.openstreetmap.org/search?format=json&q='
-            + encodeURIComponent(q) + '&limit=1&countrycodes=cl')
+            + encodeURIComponent(q) + '&limit=1')
         .then(function (r) { return r.json(); })
         .then(function (data) {
             regAddrSpin.style.display = 'none';
             if (data && data.length > 0) {
                 var lat = parseFloat(data[0].lat);
                 var lng = parseFloat(data[0].lon);
-                document.getElementById('regLat').value = lat.toFixed(6);
-                document.getElementById('regLng').value = lng.toFixed(6);
+                document.getElementById('regLat').value = lat.toFixed(4);
+                document.getElementById('regLng').value = lng.toFixed(4);
                 updateMarkerFromInputs();
                 if (regMap) regMap.setView([lat, lng], 16);
                 regAddrStatus.innerHTML = '<span class="text-success">✓ '
@@ -1250,7 +1252,7 @@ $systemInfo = $systemInfo ?? [
 
     regAddress.addEventListener('input', function () {
         clearTimeout(geocodeTimer);
-        geocodeTimer = setTimeout(geocodeAddress, 500);
+        geocodeTimer = setTimeout(geocodeAddress, 1000);
     });
     /* ---- End address geocoding ---- */
 
