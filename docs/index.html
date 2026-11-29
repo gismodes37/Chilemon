@@ -77,7 +77,7 @@
           <span class="brand-badge"><i class="bi bi-shield-lock"></i> Login seguro</span>
           <span class="brand-badge"><i class="bi bi-database"></i> SQLite</span>
           <span class="brand-badge"><i class="bi bi-terminal"></i> Instalador automático</span>
-          <span class="brand-badge"><i class="bi bi-tag"></i> v0.4.0</span>
+          <span class="brand-badge"><i class="bi bi-tag"></i> v0.4.9 en main</span>
         </div>
 
         <h1 class="display-5 fw-semibold mb-3">ChileMon</h1>
@@ -85,7 +85,7 @@
         <p class="lead opacity-90 mb-4">
           Dashboard moderno para nodos <strong>AllStarLink ASL3</strong> y <strong>EchoLink</strong>, inspirado en el concepto de Supermon,
           pero construido con una base más ordenada, segura, modular e instalable.
-          El release actual <strong>v0.4.0</strong> ya incluye <strong>PTT desde el navegador, puente WebRTC/IAX2, seguridad reforzada, mapa de instalaciones y Companion de Windows</strong>, con mejoras continuas en la rama <strong>main</strong>.
+          La versión actual en <strong>main</strong> es <strong>v0.4.9</strong> e incluye <strong>PTT desde el navegador, puente WebRTC/IAX2, seguridad reforzada, mapa de instalaciones, Companion de Windows y audio con detección automática de micrófono</strong>.
         </p>
 
         <div class="small opacity-75 mb-3">
@@ -107,7 +107,7 @@
 
         <div class="mt-4 small opacity-75">
           <i class="bi bi-info-circle"></i>
-          <strong>Avances en main:</strong> visualizador RX/TX mejorado (sensibilidad, 48 barras, color por intensidad), Companion de Windows con instalador dinámico y documentación de instalación alineada ES/EN para tutoriales.
+          <strong>Novedades de v0.4.9:</strong> selector de dispositivos de audio con detección en caliente, corrección del TX silencioso por micrófonos inactivos, control de volumen RX/TX con boost en dB y badge de actualizaciones sin forzar el volumen de Windows al conectar.
         </div>
       </div>
 
@@ -306,7 +306,7 @@
 
       <div class="alert alert-info mt-4">
         <i class="bi bi-lightbulb"></i>
-        <strong>Estado actual:</strong> release <strong>v0.4.0</strong> estable + avances activos en <strong>main</strong>. Ya disponible: PTT WebRTC, seguridad reforzada, roles/rate limiting/CSRF, panel admin, health check, mapa de instalaciones y Companion. <strong>En main ahora:</strong> visualizador RX/TX más sensible y legible. <strong>Próximo foco:</strong> pruebas de despliegue, TURN/STUN, HTTPS/WSS y hardening de producción.
+        <strong>Estado actual:</strong> <strong>v0.4.9</strong> en <code>main</code> (último release etiquetado: v0.4.0). Ya disponible: PTT WebRTC, seguridad reforzada, roles/rate limiting/CSRF, panel admin, health check, mapa de instalaciones, Companion con selector de audio y TX validado en un nodo real. <strong>Próximo foco:</strong> pruebas de despliegue, TURN/STUN, HTTPS/WSS y hardening de producción.
       </div>
     </div>
   </section>
@@ -361,7 +361,7 @@
     <div class="container">
       <div class="text-center mb-5">
         <h2 class="h1 section-title">Screenshots</h2>
-        <p class="text-secondary mb-0">Vistas actuales del login, dashboard y operación del release v0.4.0.</p>
+        <p class="text-secondary mb-0">Vistas actuales del login, dashboard y operación de v0.4.9.</p>
       </div>
 
       <div class="row g-4">
@@ -588,7 +588,7 @@
                 <li>Conectar/desconectar nodos, favoritos, actividad reciente, RX/TX y EchoLink.</li>
                 <li><strong>PTT WebRTC</strong> desde navegador con puente IAX2 compatible con ASL3.</li>
                 <li>Seguridad: CSRF, rate limiting, roles, node whitelist, credenciales fuera del código.</li>
-                <li>Panel admin, health check, mapa de instalaciones y Companion de Windows.</li>
+                <li>Panel admin, health check, mapa de instalaciones y Companion de Windows con selector de audio y control de volumen RX/TX.</li>
               </ul>
             </div>
           </div>
@@ -598,10 +598,10 @@
             <div class="card-body p-4">
               <h3 class="h5"><i class="bi bi-rocket-takeoff-fill text-primary"></i> Dónde vamos ahora</h3>
               <ul class="text-secondary mb-0">
-                <li><strong>En main:</strong> visualizador RX/TX mejorado (más sensibilidad, 48 barras, color por intensidad).</li>
-                <li>Mejorar experiencia Companion: diagnóstico, reconexión y claridad de estado.</li>
-                <li>Documentación de instalación alineada ES/EN para tutoriales y onboarding.</li>
-                <li>Validación en nodos reales antes de cerrar el próximo release.</li>
+                <li><strong>En main:</strong> audio con micrófono vivo detectado automáticamente y hot-plug de dispositivos.</li>
+                <li>Companion con volumen RX/TX, boost en dB y replay sin subir el volumen de Windows.</li>
+                <li>Badge de actualizaciones y desinstalador limpio del Companion en el dashboard.</li>
+                <li>Validación en nodos reales antes de cerrar el próximo release etiquetado.</li>
               </ul>
             </div>
           </div>
@@ -660,14 +660,14 @@
         <div class="col-lg-3">
           <div class="card h-100 shadow-sm border-primary">
             <div class="card-body p-4">
-              <h3 class="h5"><span class="badge text-bg-primary">v0.4.0</span> Release actual</h3>
-              <div class="small text-secondary mb-2"><i class="bi bi-calendar3"></i> Junio 2026 · Estable + mejoras en main</div>
+              <h3 class="h5"><span class="badge text-bg-primary">v0.4.9</span> Versión actual en main</h3>
+              <div class="small text-secondary mb-2"><i class="bi bi-calendar3"></i> Noviembre 2026 · Estable en main</div>
               <ul class="text-secondary mb-0">
-                <li><strong>PTT WebRTC</strong> + inversión IAX2/AMI</li>
+                <li><strong>PTT WebRTC</strong> + inversión IAX2/AMI y timestamps estables</li>
                 <li>Seguridad: CSRF, rate limiting, roles, SRI, whitelist</li>
-                <li>Panel admin y health check</li>
-                <li>Mapa de instalaciones + registro agente/hub</li>
-                <li>Companion Windows + visualizador RX/TX mejorado en main</li>
+                <li>Panel admin, health check y mapa de instalaciones</li>
+                <li>Companion Windows: selector de audio, volumen RX/TX y desinstalador</li>
+                <li>Base v0.4.0: PTT, seguridad reforzada y primer release estable</li>
               </ul>
             </div>
           </div>
@@ -926,7 +926,7 @@
       </div>
       <div class="text-secondary small">
         <div><i class="bi bi-github"></i> Repo: <a href="https://github.com/gismodes37/Chilemon" target="_blank" rel="noreferrer">gismodes37/Chilemon</a></div>
-        <div><i class="bi bi-tag"></i> Release actual: v0.4.0</div>
+        <div><i class="bi bi-tag"></i> Versión en main: v0.4.9</div>
         <!--div><i class="bi bi-graph-up"></i> Visitas: <span id="visit-counter">...</span></div-->
         <div><i class="bi bi-person-badge"></i> Autor: Guillermo Ismodes López (CA2IIG)</div>
       </div>

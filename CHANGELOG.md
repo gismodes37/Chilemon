@@ -10,6 +10,33 @@ https://semver.org/lang/es/
 
 ---
 
+# [0.4.9] - 2026-11-29
+
+## Audio del Companion y versión instalable en `main`
+
+Este apartado agrupa los avances publicados en `main` desde el release etiquetado v0.4.0. `main` es la rama que usa el instalador y el Companion de Windows, así que estos cambios ya llegan a una instalación nueva. El último release con tag sigue siendo v0.4.0.
+
+### Añadido
+- **Selector de dispositivos de audio** en el dashboard (entrada y salida), con inventario provisto por el Companion y opción `Automático` sin nombres de dispositivo fijos.
+- **Control de volumen RX/TX** con boost en dB, restauración de valores por defecto y tono de prueba.
+- **Detección de dispositivos en caliente**: el inventario de PortAudio se refresca solo con el bridge inactivo y bajo un lock compartido.
+- **Desinstalador limpio del Companion** en el modal de herramientas del dashboard.
+- **Badge de actualizaciones** documentado en la guía de soporte: avisa cuando hay commits nuevos en `main`.
+
+### Corregido
+- **TX silencioso por micrófono inactivo**: el dispositivo guardado se prueba al iniciar la llamada; si mide menos de 2 LSB se descarta y se elige un micrófono vivo. `DEAD_INPUT_RMS` subió de 0.25 a 2.0 LSB.
+- **Línea de tiempo IAX2**: los timestamps duplicados y los saltos tras silencio causaban descartes y resincronización en el jitter buffer de Asterisk; el bridge avanza por duración de payload y se sincroniza solo ante pausas reales.
+- **Volumen al conectar**: el replay de ajustes guardados ya no fuerza el endpoint de Windows al 100%; los mensajes WS de volumen incluyen un flag `replay`.
+- **Orden de inicialización** del selector de audio y carreras entre el refresh de PortAudio y los streams activos.
+- **Escalado µ-law** corregido byte a byte: el codec estaba cuatro veces fuera de escala.
+- **Timbre metálico con el volumen correcto**: el boost de 30 dB calibrado para el micrófono muerto recortaba la voz de un micrófono vivo; se recomienda 0 dB y subir de 2 en 2 dB.
+
+### Cambiado
+- `APP_VERSION` es la única fuente de la versión (`config/app.php`).
+- Documentación de instalación y soporte alineada en español e inglés.
+
+---
+
 # [0.4.0] - 2026-06-21
 
 ## ✨ WebRTC Audio Bridge + Seguridad v0.4.x
