@@ -172,3 +172,58 @@ def test_unchanged_device_selection_does_not_restart_streams() -> None:
     asyncio.run(app._on_audio_device_select("Mic", "Speaker"))
 
     assert app.audio.events == ["set:Mic:Speaker"]
+
+
+class _HotplugDevices(_FakeDevices):
+    """PortAudio snapshot that only sees a new device after reinitialization."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.terminated = 0
+        self.initialized = 0
+        self.devices = [
+            {"name": "Old Mic", "hostapi": 0, "default_samplerate": 44100.0,
+             "max_input_channels": 1, "max_output_channels": 0},
+        ]
+
+    def _terminate(self) -> None:
+        self.terminated += 1
+
+    def _initialize(self) -> None:
+        self.initialized += 1
+        if self.terminated and not any(
+            item["name"] == "New Headset" for item in self.devices
+        ):
+            self.devices.append(
+                {"name": "New Headset", "hostapi": 0, "default_samplerate": 48000.0,
+                 "max_input_channels": 2, "max_output_channels": 0}
+            )
+
+    def query_devices(self) -> list[dict]:
+        return [dict(item) for item in self.devices]
+
+
+def test_idle_device_list_refreshes_portaudio_snapshot(monkeypatch) -> None:
+    """A headset plugged in after startup must appear on the next list request."""
+    fake = _HotplugDevices()
+    monkeypatch.setattr(audio_mod, "sd", fake)
+    engine = audio_mod.AudioEngine()
+
+    listed = engine.available_devices()
+
+    assert fake.terminated == 1
+    assert fake.initialized == 1
+    assert [item["name"] for item in listed["inputs"]] == ["Old Mic", "New Headset"]
+
+
+def test_device_list_does_not_reinitialize_portaudio_during_a_call(monkeypatch) -> None:
+    """Refreshing the inventory must never cut a live audio stream."""
+    fake = _HotplugDevices()
+    monkeypatch.setattr(audio_mod, "sd", fake)
+    engine = audio_mod.AudioEngine()
+    engine._running = True
+
+    engine.available_devices()
+
+    assert fake.terminated == 0
+    assert fake.initialized == 0

@@ -126,13 +126,22 @@ def test_auto_input_selection_keeps_default_when_all_mics_are_dead(monkeypatch) 
     assert AudioEngine()._pick_input_device() == 0
 
 
-def test_configured_input_device_skips_auto_probe(monkeypatch) -> None:
-    """An explicit device is an override; the automatic probe must not run."""
+def test_live_explicit_input_is_kept(monkeypatch) -> None:
+    """A healthy explicit device stays selected; the probe only verifies it."""
     fake = _ProbeSoundDevice({0: 1, 1: 900, 2: 300})
     monkeypatch.setattr(audio, "sd", fake)
 
     assert AudioEngine(input_device="Generic Camera")._pick_input_device() == 2
-    assert fake.probed == []
+    assert fake.probed == [2]
+
+
+def test_dead_explicit_input_falls_back_to_a_live_mic(monkeypatch) -> None:
+    """A digital-zero explicit input must not leave TX and levels dead."""
+    fake = _ProbeSoundDevice({0: 0, 1: 900, 2: 0})
+    monkeypatch.setattr(audio, "sd", fake)
+
+    assert AudioEngine(input_device="Generic Camera")._pick_input_device() == 1
+    assert 2 in fake.probed and 1 in fake.probed
 
 
 def test_explicit_os_default_still_probes_for_a_live_mic(monkeypatch) -> None:

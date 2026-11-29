@@ -64,11 +64,11 @@ FRAMES_PER_BUFFER = 160  # 20 ms at 8000 Hz
 DTYPE = "int16"  # 16-bit PCM
 ULAW_INPUT_SCALE = 1 / 32768.0  # s16 -> float for RMS
 
-# Short automatic mic probe. The OS default is authoritative whenever it
-# produces signal, even if another input is louder (a camera mic picking up
-# room noise must not displace the active lapel mic). Only a nearly digital
-# zero default triggers a fallback probe across the same host API. No device
-# name or index is ever pinned.
+# Short mic probe at call start. The OS default stays authoritative whenever
+# it produces signal, even if another input is louder (a camera mic picking up
+# room noise must not displace the active lapel mic). An explicit selection is
+# verified the same way: a digital-zero device, default or not, must not leave
+# TX and the visualizer silently dead. No device name or index is ever pinned.
 INPUT_PROBE_MS = 100
 DEAD_INPUT_RMS = 0.25  # LSB; keep the OS default unless it is effectively dead
 MIN_LIVE_INPUT_RMS = 2.0  # LSB; a fallback candidate must be clearly live
@@ -244,6 +244,10 @@ class AudioEngine:
         self._lock = threading.Lock()
         self._rx_queue: list[bytes] = []
 
+        # Serializes PortAudio reinitialization used to refresh the hot-plug
+        # device snapshot without touching live streams.
+        self._device_lock = threading.Lock()
+
         # Jitter buffer for RX
         self._jitter_buffer = JitterBuffer(
             target_delay_ms=60,   # 60ms target delay
@@ -322,6 +326,29 @@ class AudioEngine:
         )
         return True
 
+    def _refresh_audio_devices(self) -> None:
+        """Refresh PortAudio's device snapshot; no-op while streams are open.
+
+        PortAudio caches the device list at initialization. On Windows a device
+        connected after the companion started never appears in
+        ``query_devices()`` until PortAudio is terminated and initialized
+        again. This must not run during a call because it would close active
+        streams.
+        """
+        if self._running or sd is None:
+            return
+        terminate = getattr(sd, "_terminate", None)
+        initialize = getattr(sd, "_initialize", None)
+        if not callable(terminate) or not callable(initialize):
+            return
+        try:
+            terminate()
+            initialize()
+        except Exception as exc:
+            logger.warning("Could not refresh PortAudio device list: %s", exc)
+            return
+        logger.debug("PortAudio device list refreshed")
+
     def available_devices(self) -> dict:
         """Return the PC's current input/output devices for the dashboard.
 
@@ -338,12 +365,14 @@ class AudioEngine:
         }
         if sd is None:
             return empty
-        try:
-            devices = list(sd.query_devices())
-            apis = sd.query_hostapis()
-        except Exception as exc:
-            logger.debug("Cannot enumerate audio devices: %s", exc)
-            return empty
+        with self._device_lock:
+            self._refresh_audio_devices()
+            try:
+                devices = list(sd.query_devices())
+                apis = sd.query_hostapis()
+            except Exception as exc:
+                logger.debug("Cannot enumerate audio devices: %s", exc)
+                return empty
 
         best: dict[tuple[str, str], dict] = {}
         order: dict[tuple[str, str], int] = {}
@@ -941,37 +970,31 @@ class AudioEngine:
             return f"id={index}"
 
     def _pick_input_device(self) -> int:
-        """Pick a live microphone automatically, with no pinned name or index.
+        """Pick a live microphone, verifying any explicit dashboard choice.
 
-        Windows can report a disconnected or muted capture device as the OS
-        default: PortAudio opens it without error but every sample is digital
-        zero. The default is probed first and kept whenever it has signal;
-        only a dead default triggers a probe of the other inputs on its host
-        API. An explicit ``input_device`` that resolves to a different device
-        stays an override; one that resolves to the OS default cannot rescue
-        a dead default and still gets the live probe.
+        Windows can report a disconnected or muted capture device as live: it
+        opens without error but every sample is digital zero. The OS default
+        stays authoritative whenever it has signal. An explicit input is
+        honored when its own probe has signal; a digital-zero explicit input
+        falls back to the next live mic on the same host API so TX and the
+        visualizer are not silently dead. No name or index is pinned in code.
         """
         os_default_id = self._resolve_device("", is_input=True, log=False)
         if sd is None:
             return os_default_id
+
+        preferred_id = os_default_id
         if self._input_device:
-            explicit_id = self._resolve_device(
+            preferred_id = self._resolve_device(
                 self._input_device, is_input=True, log=False
             )
-            if explicit_id != os_default_id:
-                return explicit_id
-            logger.debug(
-                "Explicit input %s resolves to the OS default; probing for a live mic",
-                self._input_device,
-            )
-        default_id = os_default_id
 
         try:
             devices = list(sd.query_devices())
-            hostapi = devices[default_id]["hostapi"]
+            hostapi = devices[preferred_id]["hostapi"]
         except Exception as exc:
             logger.debug("Cannot probe input devices: %s", exc)
-            return default_id
+            return preferred_id
 
         candidates = [
             index
@@ -979,13 +1002,15 @@ class AudioEngine:
             if dev.get("hostapi") == hostapi
             and dev.get("max_input_channels", 0) > 0
         ]
-        if default_id not in candidates:
-            candidates.insert(0, default_id)
+        ordered = [preferred_id]
+        if os_default_id != preferred_id:
+            ordered.append(os_default_id)
+        ordered.extend(index for index in candidates if index not in ordered)
 
-        best_id = default_id
+        best_id = preferred_id
         best_rms = -1.0
         readings: dict[int, float] = {}
-        for index in candidates:
+        for index in ordered:
             try:
                 frames = sd.rec(
                     int(RATE * INPUT_PROBE_MS / 1000),
@@ -1009,25 +1034,34 @@ class AudioEngine:
                 )
                 continue
             readings[index] = rms
-            if index == default_id:
-                if rms >= DEAD_INPUT_RMS:
-                    logger.debug(
-                        "Keeping live OS default input %s (probe RMS %.1f)",
-                        self._describe_device(default_id),
-                        rms,
+            if index == preferred_id and rms >= DEAD_INPUT_RMS:
+                logger.debug(
+                    "Keeping live selected input %s (probe RMS %.1f)",
+                    self._describe_device(preferred_id),
+                    rms,
+                )
+                return preferred_id
+            if index == os_default_id and rms >= DEAD_INPUT_RMS:
+                if preferred_id != os_default_id:
+                    logger.info(
+                        "Selected input %s is dead (probe RMS %.1f); "
+                        "falling back to live OS default %s",
+                        self._describe_device(preferred_id),
+                        readings.get(preferred_id, -1.0),
+                        self._describe_device(os_default_id),
                     )
-                    return default_id
-                continue
+                return os_default_id
             if rms >= MIN_LIVE_INPUT_RMS and rms > best_rms:
                 best_id, best_rms = index, rms
 
-        if best_id != default_id:
+        if best_id != preferred_id:
             logger.info(
-                "Auto-selected input %s (probe RMS %.1f; default %s measured %.1f)",
+                "Selected input %s is dead (probe RMS %.1f); "
+                "auto-selected live input %s (probe RMS %.1f)",
+                self._describe_device(preferred_id),
+                readings.get(preferred_id, -1.0),
                 self._describe_device(best_id),
                 best_rms,
-                self._describe_device(default_id),
-                readings.get(default_id, -1.0),
             )
         else:
             logger.debug("Input probe readings: %s", readings)
