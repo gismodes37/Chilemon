@@ -228,16 +228,16 @@ $systemInfo = $systemInfo ?? [
                     <!-- ChileMon Dropdown Fin -->
 
 
-                    <button class="btn btn-outline-primary btn-sm py-1 px-3" onclick="window.open('https://github.com/gismodes37/Chilemon/blob/main/docs/soporte.md', '_blank')">
+                    <button class="btn btn-outline-primary" btn-sm py-1 px-3 onclick="window.open('https://github.com/gismodes37/Chilemon/blob/main/docs/soporte.md', '_blank')">
                         <i class="bi bi-globe"></i> Soporte
                     </button>
-                    <button class="btn btn-outline-primary btn-sm py-1 px-3" onclick="window.open('https://www.qsl.net/ca2iig/', '_blank')">
+                    <button class="btn btn-outline-primary" btn-sm py-1 px-3 onclick="window.open('https://www.qsl.net/ca2iig/', '_blank')">
                         <i class="bi bi-globe"></i> Web Site Desarrollador
                     </button>
 
                     <?php if (defined('HUB_URL') && HUB_URL !== ''): ?>
                     <?php $mapUrl = HUB_MODE ? rtrim(BASE_URL, '/') . '/map.php' : rtrim(HUB_URL, '/') . '/map.php'; ?>
-                    <button class="btn btn-outline-success btn-sm py-1 px-3 " onclick="window.open('<?= $mapUrl ?>', '<?= HUB_MODE ? '_self' : '_blank' ?>')">
+                    <button class="btn btn-outline-success" btn-sm py-1 px-3  onclick="window.open('<?= $mapUrl ?>', '<?= HUB_MODE ? '_self' : '_blank' ?>')">
                         <i class="bi bi-map"></i> ChileMon Map
                     </button>
                     
