@@ -356,6 +356,8 @@ sudo bash install/install_chilemon.sh
 ```
 > El instalador detecta automáticamente si es una instalación nueva o una actualización. En modo UPDATE solo agrega lo faltante, no sobrescribe tu configuración existente.
 
+Pero en la actual version Chilemon cuenta con actualizaciones automaticas, un boton en el dashboard te avisa si esta disponible.
+
 **¿El PTT no conecta después de una actualización?**  
 Si el botón PTT se queda en rojo, probablemente el proxy WebSocket de Apache se generó con la ruta incorrecta. Revisa que `/etc/apache2/conf-available/chilemon-websocket.conf` use `/chilemon/ws` (no `/ws`). Si está mal, corrige y recarga Apache: `sudo systemctl reload apache2`; luego F5 en el dashboard.
 
