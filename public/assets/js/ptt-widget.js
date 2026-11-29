@@ -60,6 +60,11 @@ class PTTWidget {
         this.audioOutputDevice = this._readDevice(AUDIO_OUTPUT_DEVICE_KEY);
         this.audioDeviceList = { inputs: [], outputs: [] };
         this.onAudioDevices = null;
+        // Saved volume and device choice are sent once, and again only when a
+        // slider or selector changed while the companion was offline. Plain
+        // reconnects (node switches) must not reset the operator's manual
+        // level or restart the audio streams.
+        this._settingsDirty = true;
 
         // DOM references
         this.widget = null;
@@ -152,13 +157,17 @@ class PTTWidget {
                 }
             }
 
-            // Replay saved volume settings after every (re)connect: the
-            // companion may have been started after the page was loaded.
-            this._sendVolume();
+            // Send saved settings only while they are pending: on first open,
+            // or after a change made while the companion was offline. Later
+            // reconnects must leave live levels and streams alone.
+            if (this._settingsDirty) {
+                this._settingsDirty = false;
+                this._sendVolume();
+                this._sendAudioDeviceSelection();
+            }
 
-            // Replay the saved device choice and refresh the live list after
-            // every reconnect; device names come from the companion PC.
-            this._sendAudioDeviceSelection();
+            // The device inventory is live, so it is safe to refresh on every
+            // reconnect; device names come from the companion PC.
             this.refreshAudioDevices();
 
             // Keep the button available so the user can force a reconnect
@@ -420,21 +429,24 @@ class PTTWidget {
         const gain = this._clampGain(value);
         this.rxGain = gain;
         this._persistGain('chilemon_rx_gain', gain);
-        this._sendVolume();
+        if (this.connected) this._sendVolume();
+        else this._settingsDirty = true;
     }
 
     setTxGain(value) {
         const gain = this._clampGain(value);
         this.txGain = gain;
         this._persistGain('chilemon_tx_gain', gain);
-        this._sendVolume();
+        if (this.connected) this._sendVolume();
+        else this._settingsDirty = true;
     }
 
     setTxBoostDb(value) {
         const boost = this._clampBoost(value);
         this.txBoostDb = boost;
         this._persistGain('chilemon_tx_boost_db', boost);
-        this._sendVolume();
+        if (this.connected) this._sendVolume();
+        else this._settingsDirty = true;
     }
 
     _readBoost(key) {
@@ -516,7 +528,8 @@ class PTTWidget {
         this.audioOutputDevice = this._cleanDevice(output);
         this._persistDevice(AUDIO_INPUT_DEVICE_KEY, this.audioInputDevice);
         this._persistDevice(AUDIO_OUTPUT_DEVICE_KEY, this.audioOutputDevice);
-        this._sendAudioDeviceSelection();
+        if (this.connected) this._sendAudioDeviceSelection();
+        else this._settingsDirty = true;
     }
 
     // ---------------------------------------------------------------

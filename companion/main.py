@@ -383,9 +383,10 @@ class CompanionApp:
         return await asyncio.to_thread(self.audio.available_devices)
 
     def _apply_audio_devices(self, input_device: str, output_device: str) -> None:
-        """Store a device choice and refresh streams only when they are open."""
+        """Store a device choice and restart streams only when it changed."""
         was_running = self.audio.is_running
-        self.audio.set_devices(input_device, output_device)
+        if not self.audio.set_devices(input_device, output_device):
+            return
         if was_running:
             self.audio.stop()
             self.audio.start()

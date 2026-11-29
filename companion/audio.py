@@ -293,20 +293,34 @@ class AudioEngine:
             value = 0.0
         self._tx_boost_db = max(-30.0, min(60.0, value))
 
-    def set_devices(self, input_device: str = "", output_device: str = "") -> None:
+    def set_devices(self, input_device: str = "", output_device: str = "") -> bool:
         """Remember explicit device names for the next stream start.
 
         The dashboard selector sends live names, never indices. An empty name
         means "Automático" and restores the existing default/probe behavior.
-        The caller decides whether a running call needs a stream restart.
+        Returns True only when the choice actually changed, so a reconnect
+        replaying the same selection cannot restart a healthy stream.
         """
-        self._input_device = _clean_device_name(input_device)
-        self._output_device = _clean_device_name(output_device)
+        input_name = _clean_device_name(input_device)
+        output_name = _clean_device_name(output_device)
+        changed = (
+            input_name != self._input_device or output_name != self._output_device
+        )
+        self._input_device = input_name
+        self._output_device = output_name
+        if not changed:
+            logger.debug(
+                "Audio device selection unchanged: input=%s output=%s",
+                input_name or "Automático",
+                output_name or "Automático",
+            )
+            return False
         logger.info(
             "Audio devices selected from dashboard: input=%s output=%s",
-            self._input_device or "Automático",
-            self._output_device or "Automático",
+            input_name or "Automático",
+            output_name or "Automático",
         )
+        return True
 
     def available_devices(self) -> dict:
         """Return the PC's current input/output devices for the dashboard.
@@ -933,14 +947,24 @@ class AudioEngine:
         default: PortAudio opens it without error but every sample is digital
         zero. The default is probed first and kept whenever it has signal;
         only a dead default triggers a probe of the other inputs on its host
-        API. An explicit ``input_device`` setting stays an override and skips
-        the probe.
+        API. An explicit ``input_device`` that resolves to a different device
+        stays an override; one that resolves to the OS default cannot rescue
+        a dead default and still gets the live probe.
         """
-        default_id = self._resolve_device(
-            self._input_device, is_input=True, log=False
-        )
-        if self._input_device or sd is None:
-            return default_id
+        os_default_id = self._resolve_device("", is_input=True, log=False)
+        if sd is None:
+            return os_default_id
+        if self._input_device:
+            explicit_id = self._resolve_device(
+                self._input_device, is_input=True, log=False
+            )
+            if explicit_id != os_default_id:
+                return explicit_id
+            logger.debug(
+                "Explicit input %s resolves to the OS default; probing for a live mic",
+                self._input_device,
+            )
+        default_id = os_default_id
 
         try:
             devices = list(sd.query_devices())

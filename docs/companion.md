@@ -141,7 +141,7 @@ On Windows, the companion first sets the microphone and speaker endpoint levels 
 
 The **Audio** modal also offers input and output dropdowns. The companion enumerates the Windows PC's live devices and sends a `audio_device_list` message with `inputs` and `outputs` (`name` plus a human-readable `label`). The dashboard never hardcodes device names or indices. Duplicate names across host APIs are collapsed in favour of the richer variant; the companion still resolves the chosen name dynamically on the next stream start.
 
-Choosing **Automático** sends an empty name and restores the existing OS-default/probe detection. Any other choice stores the live device name in browser `localStorage`, replays it on every WebSocket connect, and is applied by the companion under the audio-operation lock. Streams are restarted only when they are already open; changing a device while idle only affects the next call. No `config.toml` file is edited by this flow.
+Choosing **Automático** sends an empty name and restores the existing OS-default/probe detection. Any other choice stores the live device name in browser `localStorage` and is applied by the companion under the audio-operation lock. Saved settings are sent once per page load and only resent when changed while the companion is offline, so reconnecting to another node never resets the RX level or restarts healthy streams. An explicit input that resolves to the OS default still gets the live probe, because a default that opens but reads digital zero cannot transmit. Streams are restarted only when the choice actually changes and they are already open; changing a device while idle only affects the next call. No `config.toml` file is edited by this flow.
 
 ### Mic rest mode
 

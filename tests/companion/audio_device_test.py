@@ -135,6 +135,15 @@ def test_configured_input_device_skips_auto_probe(monkeypatch) -> None:
     assert fake.probed == []
 
 
+def test_explicit_os_default_still_probes_for_a_live_mic(monkeypatch) -> None:
+    """Selecting the dead OS default by name must not disable the live probe."""
+    fake = _ProbeSoundDevice({0: 0, 1: 900, 2: 300})
+    monkeypatch.setattr(audio, "sd", fake)
+
+    assert AudioEngine(input_device="System Capture")._pick_input_device() == 1
+    assert 0 in fake.probed and 1 in fake.probed
+
+
 def test_probed_device_is_not_a_default_change() -> None:
     """Choosing a live mic must not look like the OS default changed."""
     engine = _engine()

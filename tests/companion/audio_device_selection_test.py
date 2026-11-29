@@ -91,12 +91,13 @@ def test_audio_engine_enumerates_once_per_name_and_sets_explicit_devices(monkeyp
     assert "WASAPI" in listed["inputs"][0]["label"]
     assert listed["input"] == "" and listed["output"] == ""
 
-    engine.set_devices(" Mic ", "Speaker")
+    assert engine.set_devices(" Mic ", "Speaker") is True
+    assert engine.set_devices("Mic", "Speaker") is False
     assert engine._input_device == "Mic"
     assert engine._output_device == "Speaker"
     assert engine.available_devices()["input"] == "Mic"
 
-    engine.set_devices("", "")
+    assert engine.set_devices("", "") is True
     assert engine._input_device == "" and engine._output_device == ""
 
 
@@ -104,13 +105,19 @@ class _FakeAudioEngine:
     def __init__(self, running: bool) -> None:
         self._running = running
         self.events: list[str] = []
+        self.devices: tuple[str, str] | None = None
 
     @property
     def is_running(self) -> bool:
         return self._running
 
-    def set_devices(self, input_device: str, output_device: str) -> None:
+    def set_devices(self, input_device: str, output_device: str) -> bool:
         self.events.append(f"set:{input_device}:{output_device}")
+        choice = (input_device, output_device)
+        if choice == self.devices:
+            return False
+        self.devices = choice
+        return True
 
     def stop(self) -> None:
         self.events.append("stop")
@@ -152,3 +159,16 @@ def test_device_selection_restarts_only_active_streams() -> None:
 
         assert app.audio.events == want
         assert app.ws_server.broadcasts[0]["input"] == "Mic"
+
+
+def test_unchanged_device_selection_does_not_restart_streams() -> None:
+    app = object.__new__(main_mod.CompanionApp)
+    app.audio = _FakeAudioEngine(True)
+    app.ws_server = _BroadcastWS()
+
+    asyncio.run(app._on_audio_device_select("Mic", "Speaker"))
+    app.audio.events.clear()
+
+    asyncio.run(app._on_audio_device_select("Mic", "Speaker"))
+
+    assert app.audio.events == ["set:Mic:Speaker"]
