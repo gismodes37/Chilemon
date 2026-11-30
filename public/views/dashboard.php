@@ -545,7 +545,7 @@ $systemInfo = $systemInfo ?? [
 
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-sm small mb-0">
+                <table class="table table-sm supermon-table mb-0">
                     <thead class="table-light">
                         <tr>
                             <th style="width: 180px;">Fecha</th>
