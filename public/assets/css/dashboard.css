@@ -257,6 +257,13 @@
             border-bottom: 2px solid var(--bs-border-color);
             font-weight: 600;
         }
+
+        .supermon-table2 th {
+            background: var(--bs-secondary-bg);
+            color: #6c757d;
+            border-bottom: 2px solid var(--bs-border-color);
+            font-weight: 600;
+        }
         
         .status-online {
             color: var(--asl-green);
