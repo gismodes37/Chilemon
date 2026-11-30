@@ -43,6 +43,11 @@ def test_map_action_still_opens_new_tab_with_standard_size() -> None:
     assert "'_blank'" in actions
 
 
+def test_both_quick_actions_share_exact_button_classes() -> None:
+    actions = _quick_actions()
+    assert actions.count('class="btn btn-outline-success btn-sm py-1 px-3"') == 2
+
+
 def test_fresh_install_defaults_to_the_public_hub() -> None:
     assert "DEFAULT_HUB_URL" in APP_CONFIG
     assert PUBLIC_HUB_URL in APP_CONFIG
