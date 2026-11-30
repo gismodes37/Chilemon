@@ -229,7 +229,8 @@ El dashboard es el corazón visual de ChileMon. Se accede vía
 | **Estadísticas** | Métricas de tráfico, usuarios activos, tiempo enlace |
 | **Actividad reciente** | Log de eventos (conexiones, desconexiones) |
 | **Nodos favoritos** | Lista personalizable de nodos favoritos |
-| **Botón ChileMon Map** | Acceso directo al mapa comunitario |
+| **Botón ChileMon Map** | Abre el mapa comunitario en una pestaña nueva |
+| **Botón Registrar en el mapa** | Abre el modal de registro con dirección y coordenadas |
 | **Widget PTT** | Botón flotante para Push-to-Talk desde el navegador |
 | **Banner de registro** | Invitación a registrarse en el mapa comunitario |
 

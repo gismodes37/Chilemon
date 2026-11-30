@@ -1,0 +1,53 @@
+"""Static contract for the community-map quick actions.
+
+The dashboard has no runnable PHP in this environment, so the quick-access
+buttons are pinned here. A fresh install must expose both actions even when
+config/local.php does not define hub_url.
+"""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DASHBOARD = (ROOT / "public" / "views" / "dashboard.php").read_text(
+    encoding="utf-8", errors="replace"
+)
+INSTALLER = (ROOT / "install" / "install_chilemon.sh").read_text(
+    encoding="utf-8", errors="replace"
+)
+APP_CONFIG = (ROOT / "config" / "app.php").read_text(
+    encoding="utf-8", errors="replace"
+)
+
+QUICK_ACTIONS_START = '<div class="d-flex flex-wrap justify-content-center gap-2">'
+QUICK_ACTIONS_END = "</div>\n            </div>\n        </div>\n    </div>"
+PUBLIC_HUB_URL = "https://chilemon-map.lab-stg.com"
+SHARED_BUTTON_CLASSES = "btn btn-outline-success btn-sm py-1 px-3"
+
+
+def _quick_actions() -> str:
+    section = DASHBOARD.split('<h5 class="mb-3"><i class="bi bi-grid-3x3-gap"></i> Accesos rápidos</h5>', 1)[1]
+    return section.split(QUICK_ACTIONS_END, 1)[0]
+
+
+def test_registration_action_opens_modal_with_standard_size() -> None:
+    actions = _quick_actions()
+    assert 'data-bs-target="#regModal"' in actions, "registration modal action missing from quick access"
+    assert "Registrar en el mapa" in actions
+    assert f'class="{SHARED_BUTTON_CLASSES}"' in actions
+
+
+def test_map_action_still_opens_new_tab_with_standard_size() -> None:
+    actions = _quick_actions()
+    assert "ChileMon Map" in actions
+    assert "window.open(" in actions
+    assert "'_blank'" in actions
+
+
+def test_fresh_install_defaults_to_the_public_hub() -> None:
+    assert "DEFAULT_HUB_URL" in APP_CONFIG
+    assert PUBLIC_HUB_URL in APP_CONFIG
+    assert '?: DEFAULT_HUB_URL' in APP_CONFIG.replace("\n", "").replace("  ", " ") or (
+        "DEFAULT_HUB_URL" in APP_CONFIG.split("if (!defined('HUB_URL'))", 1)[1]
+    )
+    assert PUBLIC_HUB_URL in INSTALLER
+    assert "hub_url=\"${hub_url:-$DEFAULT_HUB_URL}\"" in INSTALLER

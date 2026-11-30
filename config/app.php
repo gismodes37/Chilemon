@@ -375,12 +375,14 @@ if (!defined('HUB_MODE')) {
     );
 }
 
+if (!defined('DEFAULT_HUB_URL')) {
+    define('DEFAULT_HUB_URL', 'https://chilemon-map.lab-stg.com');
+}
+
 if (!defined('HUB_URL')) {
-    define(
-        'HUB_URL',
-        (string) (
-            getenv('CHILEMON_HUB_URL')
-                ?: ($localConfig['hub_url'] ?? '')
-        )
+    $configuredHubUrl = (string) (
+        getenv('CHILEMON_HUB_URL')
+            ?: ($localConfig['hub_url'] ?? '')
     );
+    define('HUB_URL', $configuredHubUrl !== '' ? $configuredHubUrl : DEFAULT_HUB_URL);
 }

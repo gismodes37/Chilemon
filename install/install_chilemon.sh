@@ -35,6 +35,7 @@ INSTALL_RPT_DOCS="$REPO_DIR/install/asterisk/rpt.conf"
 INSTALL_EXTENSIONS_COMPANION="$REPO_DIR/install/asterisk/extensions-companion.conf"
 ASTERISK_EXTENSIONS_CONF="/etc/asterisk/extensions.conf"
 DEFAULT_NODE_PROTO="https"
+DEFAULT_HUB_URL="https://chilemon-map.lab-stg.com"
 ASL3_MODULES_ADDED=0
 ASTERISK_RESTART_NEEDED=0
 INSTALL_MODE="new"
@@ -1446,10 +1447,11 @@ main() {
         header_tagline="${header_tagline:-Nodo local ChileMon}"
 
         echo
-        echo "--- Mapa comunitario ChileMon (opcional) ---"
-        echo "Si tienes un hub central, puedes registrar este nodo en el mapa comunitario."
-        echo "Ejemplo: http://192.168.0.111"
-        read -r -p "URL del hub ChileMon (dejar vacío para omitir): " hub_url
+        echo "--- Mapa comunitario ChileMon ---"
+        echo "El registro en el mapa comunitario usa el hub público de ChileMon."
+        echo "Presiona Enter para usar ${DEFAULT_HUB_URL}."
+        read -r -p "URL del hub ChileMon [${DEFAULT_HUB_URL}]: " hub_url
+        hub_url="${hub_url:-$DEFAULT_HUB_URL}"
         echo
 
         ami_host="$(detect_ami_host)"
