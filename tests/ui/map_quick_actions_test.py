@@ -45,7 +45,10 @@ def test_map_action_still_opens_new_tab_with_standard_size() -> None:
 
 def test_both_quick_actions_share_exact_button_classes() -> None:
     actions = _quick_actions()
-    assert actions.count('class="btn btn-outline-success btn-sm py-1 px-3"') == 2
+    expected = 'class="btn btn-outline-success btn-sm py-1 px-3"'
+    for label in ("ChileMon Map", "Registrar en el mapa"):
+        button = actions.split(label, 1)[0].rsplit("<button", 1)[1]
+        assert expected in button, label + " does not use the shared button size"
 
 
 def test_fresh_install_defaults_to_the_public_hub() -> None:
