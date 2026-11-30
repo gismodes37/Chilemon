@@ -385,6 +385,7 @@ write_local_config() {
     local ami_pass="$7"
     local ami_timeout="$8"
     local hub_url="$9"
+    local registration_token="${10}"
 
     mkdir -p "$(dirname "$LOCAL_CONFIG")"
     backup_if_exists "$LOCAL_CONFIG"
@@ -405,6 +406,7 @@ write_local_config() {
     local safe_ami_host safe_ami_user safe_ami_pass
     local safe_repo_dir safe_db_path safe_wrapper_path
     local safe_hub_url safe_iax_companion_secret safe_iax_phone_pass safe_webrtc_secret
+    local safe_registration_token
 
     safe_iax_companion_secret="$(escape_php_string "$iax_companion_secret")"
     safe_iax_phone_pass="$(escape_php_string "$IAX_PHONE_SECRET_VAL")"
@@ -419,6 +421,7 @@ write_local_config() {
     safe_db_path="$(escape_php_string "${DATA_DIR}/chilemon.sqlite")"
     safe_wrapper_path="$(escape_php_string "$WRAPPER_PATH")"
     safe_hub_url="$(escape_php_string "$hub_url")"
+    safe_registration_token="$(escape_php_string "$registration_token")"
 
     cat > "$LOCAL_CONFIG" <<PHP
 <?php
@@ -459,6 +462,10 @@ return [
     // el dashboard mostrará un banner para registrar este nodo
     // en el mapa comunitario (https://github.com/gismodes37/Chilemon-Hub).
     'hub_url' => '${safe_hub_url}',
+
+    // Token de registro del mapa comunitario, entregado por el administrador
+    // del hub. Si se deja vacío, el modal permite ingresarlo manualmente.
+    'registration_token' => '${safe_registration_token}',
 
     // IAX2 companion peer secret. Generated at install time and shared with
     // the dashboard's config.toml download and /etc/asterisk/iax.conf.
@@ -1424,6 +1431,7 @@ main() {
     local ami_pass=""
     local ami_timeout="$DEFAULT_AMI_TIMEOUT"
     local hub_url=""
+    local registration_token=""
 
     if [[ "$INSTALL_MODE" == "new" ]]; then
         # ----------------------------------------------------------
@@ -1452,6 +1460,11 @@ main() {
         echo "Presiona Enter para usar ${DEFAULT_HUB_URL}."
         read -r -p "URL del hub ChileMon [${DEFAULT_HUB_URL}]: " hub_url
         hub_url="${hub_url:-$DEFAULT_HUB_URL}"
+
+        echo "Si el administrador del hub te entregó un token de registro, ingresalo"
+        echo "para que el nodo aparezca en el mapa. Podés dejarlo vacío y cargarlo"
+        echo "después desde el botón 'Registrar en el mapa'."
+        read -r -p "Token de registro del hub (opcional): " registration_token
         echo
 
         ami_host="$(detect_ami_host)"
@@ -1533,7 +1546,8 @@ main() {
             "$ami_user" \
             "$ami_pass" \
             "$ami_timeout" \
-            "$hub_url"
+            "$hub_url" \
+            "$registration_token"
     fi
 
     step "7" "Configurando módulos de Asterisk para ASL3"

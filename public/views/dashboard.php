@@ -1042,7 +1042,15 @@ $systemInfo = $systemInfo ?? [
             <div class="modal-body">
                 <form id="regForm">
                     <input type="hidden" name="csrf_token" id="regCsrfToken" value="">
-                    <input type="hidden" name="registration_token" value="<?= htmlspecialchars($_regLocal['registration_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                    <?php if (empty($_regLocal['registration_token'])): ?>
+                        <div class="mb-3">
+                            <label class="form-label">Token de registro del hub</label>
+                            <input type="text" class="form-control" name="registration_token" id="regManualToken" required placeholder="Entregado por el administrador del hub" autocomplete="off">
+                            <div class="form-text">Pedilo al administrador del hub para publicar tu nodo en el mapa.</div>
+                        </div>
+                    <?php else: ?>
+                        <input type="hidden" name="registration_token" value="<?= htmlspecialchars($_regLocal['registration_token'], ENT_QUOTES, 'UTF-8') ?>">
+                    <?php endif; ?>
                     <input type="hidden" name="node_id" value="<?= defined('ASL_NODE') ? htmlspecialchars((string)ASL_NODE, ENT_QUOTES, 'UTF-8') : '' ?>">
 
                     <div class="row">
