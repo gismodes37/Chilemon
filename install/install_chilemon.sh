@@ -1461,10 +1461,8 @@ main() {
         read -r -p "URL del hub ChileMon [${DEFAULT_HUB_URL}]: " hub_url
         hub_url="${hub_url:-$DEFAULT_HUB_URL}"
 
-        echo "Si el administrador del hub te entregó un token de registro, ingresalo"
-        echo "para que el nodo aparezca en el mapa. Podés dejarlo vacío y cargarlo"
-        echo "después desde el botón 'Registrar en el mapa'."
-        read -r -p "Token de registro del hub (opcional): " registration_token
+        echo "El token de registro se genera automáticamente al registrarse"
+        echo "desde el botón 'Registrar en el mapa' del dashboard."
         echo
 
         ami_host="$(detect_ami_host)"

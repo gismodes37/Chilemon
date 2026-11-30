@@ -53,11 +53,14 @@ def test_fresh_install_defaults_to_the_public_hub() -> None:
     assert "hub_url=\"${hub_url:-$DEFAULT_HUB_URL}\"" in INSTALLER
 
 
-def test_fresh_install_can_provision_a_registration_token() -> None:
-    assert "Token de registro del hub" in INSTALLER
+def test_fresh_install_does_not_ask_for_a_token() -> None:
+    assert "Token de registro del hub (opcional)" not in INSTALLER
     assert "'registration_token' => '${safe_registration_token}'" in INSTALLER
 
 
-def test_modal_accepts_a_token_when_not_preconfigured() -> None:
-    assert "empty($_regLocal['registration_token'])" in DASHBOARD
-    assert 'name="registration_token" id="regManualToken"' in DASHBOARD
+def test_modal_reuses_issued_token_and_links_to_the_map() -> None:
+    assert 'name="registration_token" id="regTokenInput"' in DASHBOARD
+    assert "chilemon_reg_token_" in DASHBOARD
+    assert "result.data.registration_token" in DASHBOARD
+    assert "Ver en el mapa" in DASHBOARD
+    assert "link.target = '_blank'" in DASHBOARD

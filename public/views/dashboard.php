@@ -1042,15 +1042,7 @@ $systemInfo = $systemInfo ?? [
             <div class="modal-body">
                 <form id="regForm">
                     <input type="hidden" name="csrf_token" id="regCsrfToken" value="">
-                    <?php if (empty($_regLocal['registration_token'])): ?>
-                        <div class="mb-3">
-                            <label class="form-label">Token de registro del hub</label>
-                            <input type="text" class="form-control" name="registration_token" id="regManualToken" required placeholder="Entregado por el administrador del hub" autocomplete="off">
-                            <div class="form-text">Pedilo al administrador del hub para publicar tu nodo en el mapa.</div>
-                        </div>
-                    <?php else: ?>
-                        <input type="hidden" name="registration_token" value="<?= htmlspecialchars($_regLocal['registration_token'], ENT_QUOTES, 'UTF-8') ?>">
-                    <?php endif; ?>
+                    <input type="hidden" name="registration_token" id="regTokenInput" value="<?= htmlspecialchars($_regLocal['registration_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="node_id" value="<?= defined('ASL_NODE') ? htmlspecialchars((string)ASL_NODE, ENT_QUOTES, 'UTF-8') : '' ?>">
 
                     <div class="row">
@@ -1157,6 +1149,16 @@ $systemInfo = $systemInfo ?? [
     var registerUrl = '<?= HUB_MODE
         ? rtrim(BASE_URL, '/') . '/api/map/register.php'
         : rtrim(HUB_URL, '/') . '/api/map/register.php' ?>';
+    var mapUrl = '<?= HUB_MODE
+        ? rtrim(BASE_URL, '/') . '/map.php'
+        : rtrim(HUB_URL, '/') . '/map.php' ?>';
+
+    var tokenInput = document.getElementById('regTokenInput');
+    var nodeInput = form.querySelector('input[name="node_id"]');
+    var tokenKey = 'chilemon_reg_token_' + (nodeInput ? nodeInput.value : '');
+    if (tokenInput && tokenInput.value === '') {
+        tokenInput.value = localStorage.getItem(tokenKey) || '';
+    }
 
     var regMap = null;
     var regMarker = null;
@@ -1306,11 +1308,21 @@ $systemInfo = $systemInfo ?? [
         })
         .then(function (result) {
             if (result.data.ok) {
+                var issuedToken = result.data.registration_token || '';
+                if (issuedToken !== '') {
+                    localStorage.setItem(tokenKey, issuedToken);
+                    if (tokenInput) {
+                        tokenInput.value = issuedToken;
+                    }
+                }
                 feedback.className = 'alert alert-success mt-3';
-                feedback.textContent = '✅ Registro enviado correctamente. Recargando…';
-                setTimeout(function () {
-                    window.location.reload();
-                }, 1500);
+                feedback.textContent = '✅ Registro publicado. ';
+                var link = document.createElement('a');
+                link.href = mapUrl;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = 'Ver en el mapa';
+                feedback.appendChild(link);
             } else {
                 feedback.className = 'alert alert-danger mt-3';
                 feedback.textContent = '❌ ' + (result.data.error || 'Error desconocido');
