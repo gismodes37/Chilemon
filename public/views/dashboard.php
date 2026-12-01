@@ -255,7 +255,7 @@ $systemInfo = $systemInfo ?? [
                         </button>
                         <button class="btn btn-outline-info btn-sm py-1 px-3"
                             onclick="window.open('<?= htmlspecialchars($mapUrl, ENT_QUOTES, 'UTF-8') ?>', '<?= HUB_MODE ? '_self' : '_blank' ?>')">
-                            <i class="bi bi-map"></i> 2.-ChileMon Map
+                            <i class="bi bi-map"></i> 2.- ChileMon Map
                         </button>
                         
                     <?php endif; ?>
@@ -264,7 +264,7 @@ $systemInfo = $systemInfo ?? [
                         id="btn-companion-download"
                         onclick="downloadCompanion()"
                         title="Descargar instalador del Companion (audio nativo)">
-                        <i class="bi bi-download"></i> 3.-Companion App
+                        <i class="bi bi-download"></i> 3.- Companion App
                     </button>
                                         
                     <button class="btn btn-outline-info btn-sm py-1 px-3"
