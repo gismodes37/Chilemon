@@ -21,8 +21,8 @@ sudo apt install -y git
 Este paso clona la versión estable y ejecuta el instalador de una sola vez:
 
 ```bash
-# Entrar a /opt, clonar la versión estable e instalar
-sudo git clone -b v0.1.0 https://github.com/gismodes37/Chilemon.git /opt/chilemon
+# Entrar a /opt, clonar la rama instalable (main) e instalar
+sudo git clone https://github.com/gismodes37/Chilemon.git /opt/chilemon
 cd /opt/chilemon && sudo bash install/install_chilemon.sh
 ```
 

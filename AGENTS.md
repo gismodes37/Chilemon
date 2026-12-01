@@ -44,9 +44,12 @@ BASE_PATH   → Calculado dinámicamente (soporta subdirectorio /chilemon)
 
 ### Installation (ASL3)
 ```bash
-sudo git clone -b v0.1.0 https://github.com/gismodes37/Chilemon.git /opt/chilemon
+sudo git clone https://github.com/gismodes37/Chilemon.git /opt/chilemon
 cd /opt/chilemon && sudo bash install/install_chilemon.sh
 ```
+
+`main` es la rama instalable; el instalador imprime al final la URL de acceso
+y los comandos para crear o recuperar el usuario web.
 
 ### Development (Windows)
 - Ejecutar desde XAMPP/Apache

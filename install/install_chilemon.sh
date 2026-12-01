@@ -1143,6 +1143,19 @@ print_final_banner() {
     echo " sudo -u www-data sudo -n ${WRAPPER_PATH} nodes ${local_node}"
     echo -e "${C_CYAN}----------------------------------------------------------------${C_RESET}"
     echo
+    echo -e "${C_WHITE}¿Olvidó su usuario o quiere cambiarlo?${C_RESET}"
+    echo -e "${C_WHITE}Ejecute desde la carpeta del proyecto (${REPO_DIR}):${C_RESET}"
+    echo
+    echo "  Crear usuario : sudo -u www-data php ${REPO_DIR}/bin/create-user.php"
+    echo "  Cambiar clave : sudo -u www-data php ${REPO_DIR}/bin/reset-password.php"
+    echo "  Rol admin     : sudo -u www-data php ${REPO_DIR}/bin/set-admin.php <usuario>"
+    echo
+    echo -e " ${C_GREEN}Base de datos  :${C_RESET} ${DATA_DIR}/chilemon.sqlite"
+    echo -e " ${C_GREEN}Logs           :${C_RESET} ${LOG_DIR}"
+    echo -e " ${C_GREEN}Actualizar     :${C_RESET} desde el dashboard (badge de actualización)"
+    echo
+    echo -e "${C_CYAN}----------------------------------------------------------------${C_RESET}"
+    echo
     echo -e "${C_YELLOW} Gracias por usar ChileMon 🇨🇱${C_RESET}"
     echo -e "${C_CYAN}================================================================${C_RESET}"
 }

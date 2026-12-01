@@ -14,7 +14,7 @@ Instalar ChileMon sobre Debian/ASL3 con Apache, PHP y SQLite, dejando el nodo lo
 ## Flujo recomendado
 1. Ejecutar el comando de instalación automática:
    ```bash
-   sudo git clone -b v0.1.0 https://github.com/gismodes37/Chilemon.git /opt/chilemon
+   sudo git clone https://github.com/gismodes37/Chilemon.git /opt/chilemon
    cd /opt/chilemon && sudo bash install/install_chilemon.sh
    ```
 2. Ingresar nodo local y host del servidor cuando se solicite.
