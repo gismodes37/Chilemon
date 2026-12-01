@@ -246,17 +246,18 @@ $systemInfo = $systemInfo ?? [
                             ? rtrim(BASE_URL, '/') . '/map.php'
                             : rtrim(HUB_URL, '/') . '/map.php';
                         ?>
-                        <button class="btn btn-outline-success btn-sm py-1 px-3"
-                            onclick="window.open('<?= htmlspecialchars($mapUrl, ENT_QUOTES, 'UTF-8') ?>', '<?= HUB_MODE ? '_self' : '_blank' ?>')">
-                            <i class="bi bi-map"></i> ChileMon Map
-                        </button>
-                        <button class="btn btn-outline-success btn-sm py-1 px-3"
+                        <button class="btn btn-outline-info btn-sm py-1 px-3"
                             type="button"
                             data-bs-toggle="modal"
                             data-bs-target="#regModal"
                             title="Registrar este nodo en el mapa comunitario">
                             <i class="bi bi-geo-alt"></i> Registrar en el mapa
                         </button>
+                        <button class="btn btn-outline-info btn-sm py-1 px-3"
+                            onclick="window.open('<?= htmlspecialchars($mapUrl, ENT_QUOTES, 'UTF-8') ?>', '<?= HUB_MODE ? '_self' : '_blank' ?>')">
+                            <i class="bi bi-map"></i> ChileMon Map
+                        </button>
+                        
                     <?php endif; ?>
 
                     <button class="btn btn-outline-info btn-sm py-1 px-3"
@@ -265,7 +266,7 @@ $systemInfo = $systemInfo ?? [
                         <i class="bi bi-sliders"></i> Audio
                     </button>
 
-                    <button class="btn btn-outline-success btn-sm py-1 px-3"
+                    <button class="btn btn-outline-info btn-sm py-1 px-3"
                         id="btn-companion-download"
                         onclick="downloadCompanion()"
                         title="Descargar instalador del Companion (audio nativo)">
