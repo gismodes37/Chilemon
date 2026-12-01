@@ -24,6 +24,17 @@ t('geocoding waits until a country is selected', () => {
   assert.ok(html.includes('Elegí un país'));
 });
 
+t('country list is global, not latin-america only', () => {
+  const start = html.indexOf('id="regCountry"');
+  const end = html.indexOf('</select>', start);
+  const block = html.slice(start, end);
+  const options = block.match(/<option /g) || [];
+  assert.ok(options.length >= 200, 'expected a global country list, got ' + options.length + ' options');
+  for (const code of ['us', 'de', 'fr', 'gb', 'ca', 'jp', 'au', 'za']) {
+    assert.ok(block.includes('value="' + code + '"'), 'missing country code: ' + code);
+  }
+});
+
 t('submit rejects a missing country selection', () => {
   assert.ok(html.includes('Seleccioná el país de origen'));
 });
