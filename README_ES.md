@@ -79,7 +79,7 @@ ChileMon actualmente incluye:
 - **Inversión de Dirección IAX2** — Bridge como servidor IAX2 para compatibilidad ASL3
 - **🗺️ Mapa de instalaciones** — Mapa comunitario opt-in que muestra todos los nodos ChileMon (Leaflet + OpenStreetMap)
 - **Selector de mapa interactivo** — Clic para fijar coordenadas en el modal de registro con marcador arrastrable
-- **Geocodificación de dirección** — Escribí una dirección y el mapa se posiciona automáticamente vía Nominatim (OpenStreetMap)
+- **Geocodificación de dirección** — Escribí una dirección y el mapa se posiciona automáticamente vía Nominatim (OpenStreetMap), limitado al país de origen elegido
 - **Registro cross-origin** — Los nodos agente se registran en el hub sin sesión previa
 - **Apariencia seleccionable** — Skins `clasico` y `obsidian` con modos claro y oscuro guardados en la cookie `chilemon_theme`
 

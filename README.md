@@ -78,7 +78,7 @@ ChileMon currently includes:
 - **Bridge IAX2 Direction Reversal** — Robust IAX2 server mode for ASL3 compatibility
 - **🗺️ Installation Map** — Opt-in community map showing all ChileMon nodes (Leaflet + OpenStreetMap)
 - **Interactive Map Picker** — Click-to-set coordinates in registration modal with draggable marker
-- **Address Geocoding** — Type an address and the map auto-positions via Nominatim (OpenStreetMap)
+- **Address Geocoding** — Type an address and the map auto-positions via Nominatim (OpenStreetMap), restricted to the selected country of origin
 - **Cross-Origin Registration** — Agent nodes register on the hub without pre-existing session
 
 ---

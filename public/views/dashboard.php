@@ -1061,6 +1061,45 @@ $systemInfo = $systemInfo ?? [
                                 <input type="text" class="form-control" name="region" maxlength="100" placeholder="Ej: Coquimbo">
                             </div>
                             <div class="mb-3">
+                                <label class="form-label">País de origen</label>
+                                <select class="form-select" name="country" id="regCountry" required>
+                                    <option value="" selected disabled>Seleccioná un país</option>
+                                    <option value="ar">Argentina</option>
+                                    <option value="bs">Bahamas</option>
+                                    <option value="bb">Barbados</option>
+                                    <option value="bz">Belice</option>
+                                    <option value="bo">Bolivia</option>
+                                    <option value="br">Brasil</option>
+                                    <option value="cl">Chile</option>
+                                    <option value="co">Colombia</option>
+                                    <option value="cr">Costa Rica</option>
+                                    <option value="cu">Cuba</option>
+                                    <option value="dm">Dominica</option>
+                                    <option value="ec">Ecuador</option>
+                                    <option value="sv">El Salvador</option>
+                                    <option value="gd">Granada</option>
+                                    <option value="gt">Guatemala</option>
+                                    <option value="gy">Guyana</option>
+                                    <option value="ht">Haití</option>
+                                    <option value="hn">Honduras</option>
+                                    <option value="jm">Jamaica</option>
+                                    <option value="mx">México</option>
+                                    <option value="ni">Nicaragua</option>
+                                    <option value="pa">Panamá</option>
+                                    <option value="py">Paraguay</option>
+                                    <option value="pe">Perú</option>
+                                    <option value="pr">Puerto Rico</option>
+                                    <option value="do">República Dominicana</option>
+                                    <option value="kn">San Cristóbal y Nieves</option>
+                                    <option value="lc">Santa Lucía</option>
+                                    <option value="sr">Surinam</option>
+                                    <option value="tt">Trinidad y Tobago</option>
+                                    <option value="uy">Uruguay</option>
+                                    <option value="ve">Venezuela</option>
+                                </select>
+                                <div class="form-text">La búsqueda de direcciones se limitará a este país.</div>
+                            </div>
+                            <div class="mb-3">
                                 <label class="form-label">Dirección exacta</label>
                                 <div class="input-group">
                                     <input type="text" class="form-control" id="regAddress" placeholder="Ej: Av. Principal 123" autocomplete="off">
@@ -1234,6 +1273,12 @@ $systemInfo = $systemInfo ?? [
 
     function geocodeAddress() {
         var q = regAddress.value.trim();
+        var country = document.getElementById('regCountry').value;
+        if (country === '') {
+            regAddrSpin.style.display = 'none';
+            regAddrStatus.innerHTML = '<span class="text-muted">Elegí un país para buscar la dirección.</span>';
+            return;
+        }
         if (q.length < 4) {
             regAddrStatus.textContent = '';
             return;
@@ -1243,7 +1288,7 @@ $systemInfo = $systemInfo ?? [
         regAddrStatus.innerHTML = '<span class="text-muted">Buscando dirección…</span>';
 
         fetch('https://nominatim.openstreetmap.org/search?format=json&q='
-            + encodeURIComponent(q) + '&limit=1')
+            + encodeURIComponent(q) + '&countrycodes=' + encodeURIComponent(country) + '&limit=1')
         .then(function (r) { return r.json(); })
         .then(function (data) {
             regAddrSpin.style.display = 'none';
@@ -1271,6 +1316,12 @@ $systemInfo = $systemInfo ?? [
         clearTimeout(geocodeTimer);
         geocodeTimer = setTimeout(geocodeAddress, 1000);
     });
+
+    // Re-run the restricted search when the country of origin changes
+    document.getElementById('regCountry').addEventListener('change', function () {
+        clearTimeout(geocodeTimer);
+        geocodeTimer = setTimeout(geocodeAddress, 300);
+    });
     /* ---- End address geocoding ---- */
 
     // Populate CSRF token when modal opens
@@ -1291,6 +1342,11 @@ $systemInfo = $systemInfo ?? [
     document.getElementById('regLng').addEventListener('input', updateMarkerFromInputs);
 
     submitBtn.addEventListener('click', function () {
+        if (document.getElementById('regCountry').value === '') {
+            feedback.className = 'alert alert-danger mt-3';
+            feedback.textContent = '❌ Seleccioná el país de origen.';
+            return;
+        }
         var formData = new FormData(form);
 
         submitBtn.disabled = true;

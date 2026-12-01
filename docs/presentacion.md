@@ -647,7 +647,7 @@ El mapa público se sirve en `http://<hub>/map.php`:
 - **Auto-zoom**: ajusta para mostrar todos los nodos
 - **Sin autenticación**: acceso público
 - **Geocoding**: el modal de registro busca direcciones automáticamente
-  vía Nominatim (OpenStreetMap), filtrado a Chile
+  vía Nominatim (OpenStreetMap), limitado al país de origen elegido
 
 ### API del Hub
 
