@@ -31,7 +31,7 @@ use App\Core\NodeLogger;
 $recentEvents = [];
 
 try {
-    $recentEvents = NodeLogger::latest(10);
+    $recentEvents = NodeLogger::latest(5);
     if (!is_array($recentEvents)) {
         $recentEvents = [];
     }
@@ -545,8 +545,8 @@ $systemInfo = $systemInfo ?? [
 
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-sm supermon-table mb-0">
-                    <thead class="table-light">
+                <table class="table table-hover supermon-table mb-0">
+                    <thead>
                         <tr>
                             <th style="width: 180px;">Fecha</th>
                             <th style="width: 100px;">Nodo</th>
