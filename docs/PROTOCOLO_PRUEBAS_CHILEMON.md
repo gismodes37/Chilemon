@@ -49,12 +49,14 @@ Una instalación NUEVA genera un `iax_companion_secret` nuevo y lo escribe en `c
 1. Ejecutar **una sola vez** el comando oficial publicado en `README.md` / `README_ES.md`:
 
    ```
-   curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh'
+   curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; read _'
    ```
 
 2. Si se corta la conexión SSH, reanudar con `tmux attach -t chilemon`. No volver a lanzar el comando a medias.
 
-3. Al terminar, verificar sin imprimir secretos:
+3. El panel **no se cierra solo**: al terminar el instalador queda abierto con el resumen final. Anotar la dirección y el usuario web, y recién entonces presionar `Enter`. Si el panel se cierra sin mostrar el resumen, la prueba falló.
+
+4. Al terminar, verificar sin imprimir secretos:
 
    ```
    ls -l /opt/chilemon/config/local.php
@@ -65,7 +67,7 @@ Una instalación NUEVA genera un `iax_companion_secret` nuevo y lo escribe en `c
 
    Esperado: archivo presente con permisos `root:www-data 0640`; los dos `grep` devuelven al menos `1`; el commit coincide con la punta de `main`.
 
-4. Anotar el commit y la hora de fin de instalación.
+5. Anotar el commit y la hora de fin de instalación.
 
 ## Fase 2 — Instalación limpia del Companion
 

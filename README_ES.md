@@ -255,10 +255,12 @@ ChileMon se instala directamente en un nodo **ASL3**. Se recomienda un sistema b
 Copiá y pegá este comando en la Pi. Instala `tmux` y `git`, descarga el repositorio en `/opt/chilemon` y ejecuta el instalador en un terminal interactivo que sobrevive a una desconexión SSH:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh'
+curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; read _'
 ```
 
 > Si se cae la conexión SSH, volvé a conectarte y ejecutá `tmux attach -t chilemon` para retomar el instalador.
+>
+> Cuando el instalador termina, el panel **queda abierto** para que puedas leer el resumen final (dirección, usuario web, comandos de recuperación). Anotá o copiá ese resumen y después presioná `Enter` para cerrar el panel. Sin esa pausa, tmux se cierra junto con el instalador y el resumen desaparece con él.
 
 Alternativa manual (solo si `git` ya está instalado):
 
@@ -335,7 +337,7 @@ sudo bash install
 
 #### 3.4 Instalar ChileMon
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh'
+curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; read _'
 ```
 > El instalador detecta automáticamente modo NUEVO vs ACTUALIZACIÓN. En modo NUEVO pide el número de nodo y la clave AMI, y genera todos los secretos WebRTC.
 
