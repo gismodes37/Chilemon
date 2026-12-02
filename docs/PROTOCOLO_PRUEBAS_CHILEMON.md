@@ -54,7 +54,7 @@ Una instalación NUEVA genera un `iax_companion_secret` nuevo y lo escribe en `c
 
 2. Si se corta la conexión SSH, reanudar con `tmux attach -t chilemon`. Si el panel queda negro, `Ctrl+B` y después `r` para forzar el redibujado, o `Ctrl+B` `[` para ver el contenido en modo copia (`q` para salir). Verificar que el proceso sigue vivo con `pgrep -af install_chilemon`. No volver a lanzar el comando a medias: `-A` se engancha a la sesión existente.
 
-3. El panel **no se cierra solo**: al terminar el instalador queda abierto con el resumen final. Para desplazarse usá `Ctrl+B` y después `[` (flechas o `PgUp`, `q` para salir). Anotar la dirección y el usuario web, y recién entonces presionar `Enter`.
+3. El panel **no se cierra solo**: al terminar el instalador queda abierto con el resumen final. Anotar la dirección y el usuario web, y recién entonces presionar `Enter`. Para desplazarse usá la rueda del mouse (el instalador activa `mouse on` en `tmux`) o `Ctrl+B` y después `[` con flechas o `PgUp` (`q` para salir).
 
 4. El resumen completo tiene que estar también en disco, sin colores:
 

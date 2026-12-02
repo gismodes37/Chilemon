@@ -270,7 +270,7 @@ curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bo
 > 4. Do **not** re-run the one-liner while the session exists: `-A` would attach to that same session instead of starting a new install. Close it first with `tmux kill-session -t chilemon` if you really want to start over.
 > 5. Do **not** press `Enter` blindly: the installer asks `[s/N]` questions whose default is `N` (cancel).
 >
-> When the installer finishes, the panel **stays open** so you can read the final summary (address, web user, recovery commands). To scroll inside the panel use `Ctrl+B` then `[` (arrows or `PgUp` to move, `q` to exit); the mouse wheel and the arrow keys do not scroll there, because `tmux` owns the screen. When you are done, press `Enter` to close the panel.
+> When the installer finishes, the panel **stays open** so you can read the final summary (address, web user, recovery commands). The installer enables `tmux` mouse support, so the **mouse wheel scrolls the panel** directly. If the wheel does nothing, use `Ctrl+B` then `[` and scroll with the arrow keys or `PgUp`; `q` returns to the panel. When you are done, press `Enter` to close the panel.
 >
 > The full summary is also written to **`/opt/chilemon/logs/install-summary.txt`**, so you can recover it later with `sudo cat /opt/chilemon/logs/install-summary.txt` even if the panel closed or the SSH session dropped.
 

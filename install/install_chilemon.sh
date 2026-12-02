@@ -1155,6 +1155,9 @@ print_final_banner() {
     echo -e " ${C_GREEN}Resumen        :${C_RESET} ${LOG_DIR}/install-summary.txt"
     echo -e " ${C_GREEN}Actualizar     :${C_RESET} desde el dashboard (badge de actualización)"
     echo
+    echo -e "${C_WHITE}Para revisar este resumen scrolleá con la rueda del mouse,"
+    echo -e "o con Ctrl+B y luego [ (la tecla q vuelve al panel).${C_RESET}"
+    echo
     echo -e "${C_CYAN}----------------------------------------------------------------${C_RESET}"
     echo
     echo -e "${C_YELLOW} Gracias por usar ChileMon 🇨🇱${C_RESET}"
@@ -1404,6 +1407,13 @@ configure_git_permissions() {
 main() {
     require_root
 
+    # Dentro de un panel tmux, el scroll de la salida requiere modo copia
+    # (Ctrl+B [). Con el mouse habilitado la rueda scrollea directamente, que es
+    # lo que un operador espera al terminar de leer el resumen.
+    if [[ -n "${TMUX:-}" ]] && command -v tmux >/dev/null 2>&1; then
+        tmux set-option -g mouse on 2>/dev/null || true
+    fi
+
     clear_screen
     echo "ChileMon - Instalador automático"
     echo "--------------------------------"
@@ -1419,7 +1429,7 @@ main() {
         echo "[UPDATE] Este modo SOLO instala dependencias faltantes."
         echo "[UPDATE] NO se sobrescribirán configuraciones existentes."
         echo
-        read -r -p "¿Desea continuar con la actualización? [s/N]: " confirm
+        read -r -e -p "¿Desea continuar con la actualización? [s/N]: " confirm
         [[ "$confirm" =~ ^[sS]$ ]] || { echo "Instalación cancelada."; exit 0; }
     else
         INSTALL_MODE="new"
@@ -1427,7 +1437,7 @@ main() {
         echo "[NUEVA] No se detectó configuración previa. Se realizará una instalación completa."
         echo "Este script no elimina el proyecto existente."
         echo
-        read -r -p "¿Desea continuar con la instalación? [s/N]: " confirm
+        read -r -e -p "¿Desea continuar con la instalación? [s/N]: " confirm
         [[ "$confirm" =~ ^[sS]$ ]] || { echo "Instalación cancelada."; exit 0; }
     fi
 
@@ -1472,25 +1482,25 @@ main() {
         step "3" "Detectando datos del nodo y solicitando confirmación"
 
         while [[ -z "$local_node" ]]; do
-            read -r -p "Ingrese su N° de nodo ASL local: " local_node
+            read -r -e -p "Ingrese su N° de nodo ASL local: " local_node
             [[ "$local_node" =~ ^[0-9]+$ ]] || { echo "Debe ingresar solo números."; local_node=""; }
         done
 
         detected_server_host="$(detect_server_host)"
 
-        read -r -p "Nombre DNS o IP del servidor [${detected_server_host}]: " server_host
+        read -r -e -p "Nombre DNS o IP del servidor [${detected_server_host}]: " server_host
         server_host="${server_host:-$detected_server_host}"
 
         web_proto="$(detect_web_proto)"
 
-        read -r -p "Ingrese texto descriptivo del nodo [Nodo local ChileMon]: " header_tagline
+        read -r -e -p "Ingrese texto descriptivo del nodo [Nodo local ChileMon]: " header_tagline
         header_tagline="${header_tagline:-Nodo local ChileMon}"
 
         echo
         echo "--- Mapa comunitario ChileMon ---"
         echo "El registro en el mapa comunitario usa el hub público de ChileMon."
         echo "Presiona Enter para usar ${DEFAULT_HUB_URL}."
-        read -r -p "URL del hub ChileMon [${DEFAULT_HUB_URL}]: " hub_url
+        read -r -e -p "URL del hub ChileMon [${DEFAULT_HUB_URL}]: " hub_url
         hub_url="${hub_url:-$DEFAULT_HUB_URL}"
 
         echo "El token de registro se genera automáticamente al registrarse"

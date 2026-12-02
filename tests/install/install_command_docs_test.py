@@ -25,6 +25,10 @@ SUMMARY_DOCS = (
     ROOT / "docs" / "PROTOCOLO_PRUEBAS_CHILEMON.md",
 )
 INSTALLER = ROOT / "install" / "install_chilemon.sh"
+WHEEL_DOCS = (
+    ROOT / "README.md",
+    ROOT / "README_ES.md",
+)
 
 
 def test_all_official_docs_publish_the_tmux_install_command():
@@ -68,3 +72,58 @@ def test_docs_explain_how_to_recover_the_summary_after_the_panel_closes():
     for doc in SUMMARY_DOCS:
         text = doc.read_text(encoding="utf-8", errors="replace")
         assert SUMMARY_PATH in text, doc
+
+
+def _prompt_lines():
+    """Every `read -r ... -p "..."` prompt in the installer."""
+    text = INSTALLER.read_text(encoding="utf-8", errors="replace")
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("read -r") and '-p "' in stripped:
+            yield stripped
+
+
+def test_installer_prompts_enable_readline_so_arrows_edit_the_text():
+    # Without `-e`, bash reads in canonical mode: an arrow key is inserted as a
+    # literal escape sequence (^[[D) instead of moving the cursor, so the
+    # operator cannot go back and fix a typo in the descriptive text.
+    editable = [line for line in _prompt_lines() if "-s" not in line.split('-p "')[0]]
+    assert editable, INSTALLER
+    for line in editable:
+        assert "read -r -e -p" in line, line
+
+
+def test_installer_keeps_the_password_prompt_silent():
+    # `-e` (readline) must not creep into the AMI password prompt: it would echo
+    # the secret while the operator types it.
+    silent = [line for line in _prompt_lines() if "-s" in line.split('-p "')[0]]
+    assert silent, INSTALLER
+    for line in silent:
+        flags = line.split('-p "')[0]
+        assert "-e" not in flags.split(), line
+
+
+def test_installer_enables_tmux_mouse_scrolling():
+    # `tmux` owns the screen, so without mouse support the wheel sends escape
+    # sequences to whatever is reading input and the finished panel looks frozen.
+    script = INSTALLER.read_text(encoding="utf-8", errors="replace")
+    guard = (
+        'if [[ -n "${TMUX:-}" ]] && command -v tmux >/dev/null 2>&1; then\n'
+        "        tmux set-option -g mouse on"
+    )
+    assert guard in script, INSTALLER
+    # ... and the banner tells the operator how to scroll before Enter closes it.
+    assert "rueda del mouse" in script, INSTALLER
+
+
+def test_docs_no_longer_claim_the_mouse_wheel_cannot_scroll():
+    for doc in WHEEL_DOCS:
+        text = doc.read_text(encoding="utf-8", errors="replace")
+        assert "mouse wheel and the arrow keys do not scroll" not in text, doc
+        assert "rueda del mouse y las flechas no scrollean" not in text, doc
+
+
+def test_docs_describe_the_mouse_wheel_as_scrolling_the_panel():
+    for doc in WHEEL_DOCS:
+        text = doc.read_text(encoding="utf-8", errors="replace")
+        assert ("mouse wheel scrolls" in text) or ("rueda del mouse scrollea" in text), doc
