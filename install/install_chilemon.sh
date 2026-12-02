@@ -1152,6 +1152,7 @@ print_final_banner() {
     echo
     echo -e " ${C_GREEN}Base de datos  :${C_RESET} ${DATA_DIR}/chilemon.sqlite"
     echo -e " ${C_GREEN}Logs           :${C_RESET} ${LOG_DIR}"
+    echo -e " ${C_GREEN}Resumen        :${C_RESET} ${LOG_DIR}/install-summary.txt"
     echo -e " ${C_GREEN}Actualizar     :${C_RESET} desde el dashboard (badge de actualización)"
     echo
     echo -e "${C_CYAN}----------------------------------------------------------------${C_RESET}"
@@ -1169,15 +1170,33 @@ validate_installation() {
     local web_proto="$5"
     local web_pass="${6:-}"
 
-    echo
-    echo "Resumen técnico"
-    echo "---------------"
-    echo "Modo     : ${INSTALL_MODE}"
-    echo "Proyecto : $REPO_DIR"
-    echo "Wrapper  : $WRAPPER_PATH"
-    echo "Config   : $LOCAL_CONFIG"
+    # El instalador suele correr dentro de un panel tmux, que destruye su
+    # pantalla al cerrarse: lo que no quedó en disco se pierde para siempre.
+    # El resumen se imprime y además se guarda sin colores para poder releerlo.
+    local summary_file="${LOG_DIR}/install-summary.txt"
+    local banner
 
-    print_final_banner "$local_node" "$server_host" "$ami_user" "$web_user" "$web_proto" "$web_pass"
+    banner="$(
+        echo
+        echo "Resumen técnico"
+        echo "---------------"
+        echo "Modo     : ${INSTALL_MODE}"
+        echo "Proyecto : $REPO_DIR"
+        echo "Wrapper  : $WRAPPER_PATH"
+        echo "Config   : $LOCAL_CONFIG"
+
+        print_final_banner "$local_node" "$server_host" "$ami_user" "$web_user" "$web_proto" "$web_pass"
+    )"
+
+    printf '%s\n' "$banner"
+
+    if printf '%s\n' "$banner" | sed -E 's/\x1B\[[0-9;]*[mK]//g' > "$summary_file" 2>/dev/null; then
+        chown root:www-data "$summary_file" 2>/dev/null || true
+        chmod 640 "$summary_file" 2>/dev/null || true
+        ok "Resumen guardado en $summary_file"
+    else
+        warn "No se pudo guardar el resumen en $summary_file"
+    fi
 }
 
 

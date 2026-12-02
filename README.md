@@ -259,12 +259,14 @@ ChileMon installs directly on an **ASL3** node. A Debian-based system is recomme
 Copy and paste this command on the Pi. It installs `tmux` and `git`, downloads the repository into `/opt/chilemon` and runs the installer in an interactive terminal that survives an SSH disconnect:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; read _'
+curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
 ```
 
 > If the SSH connection drops, reconnect and run `tmux attach -t chilemon` to return to the installer.
 >
-> When the installer finishes, the panel **stays open** so you can read the final summary (address, web user, recovery commands). Write down or copy that summary, then press `Enter` to close the panel. Without this hold, tmux closes with the installer and the summary disappears with it.
+> When the installer finishes, the panel **stays open** so you can read the final summary (address, web user, recovery commands). To scroll inside the panel use `Ctrl+B` then `[` (arrows or `PgUp` to move, `q` to exit); the mouse wheel and the arrow keys do not scroll there, because `tmux` owns the screen. When you are done, press `Enter` to close the panel.
+>
+> The full summary is also written to **`/opt/chilemon/logs/install-summary.txt`**, so you can recover it later with `sudo cat /opt/chilemon/logs/install-summary.txt` even if the panel closed or the SSH session dropped.
 
 Manual alternative (only if `git` is already installed):
 
@@ -345,7 +347,7 @@ sudo bash install
 
 #### 3.4 Install ChileMon
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; read _'
+curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
 ```
 > The installer detects NEW vs UPDATE mode automatically. In NEW mode it asks for the node number and AMI password and generates all WebRTC secrets.
 

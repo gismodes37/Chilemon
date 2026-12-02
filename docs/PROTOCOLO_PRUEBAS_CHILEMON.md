@@ -49,14 +49,22 @@ Una instalación NUEVA genera un `iax_companion_secret` nuevo y lo escribe en `c
 1. Ejecutar **una sola vez** el comando oficial publicado en `README.md` / `README_ES.md`:
 
    ```
-   curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; read _'
+   curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
    ```
 
 2. Si se corta la conexión SSH, reanudar con `tmux attach -t chilemon`. No volver a lanzar el comando a medias.
 
-3. El panel **no se cierra solo**: al terminar el instalador queda abierto con el resumen final. Anotar la dirección y el usuario web, y recién entonces presionar `Enter`. Si el panel se cierra sin mostrar el resumen, la prueba falló.
+3. El panel **no se cierra solo**: al terminar el instalador queda abierto con el resumen final. Para desplazarse usá `Ctrl+B` y después `[` (flechas o `PgUp`, `q` para salir). Anotar la dirección y el usuario web, y recién entonces presionar `Enter`.
 
-4. Al terminar, verificar sin imprimir secretos:
+4. El resumen completo tiene que estar también en disco, sin colores:
+
+   ```
+   sudo cat /opt/chilemon/logs/install-summary.txt
+   ```
+
+   Esperado: el mismo contenido del banner (versión, commit, nodo, dirección, usuario web). Si el archivo no existe, la prueba falló aunque el banner se haya visto.
+
+5. Al terminar, verificar sin imprimir secretos:
 
    ```
    ls -l /opt/chilemon/config/local.php
