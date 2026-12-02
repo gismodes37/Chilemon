@@ -1148,7 +1148,9 @@ print_final_banner() {
     echo -e "${C_CYAN}================================================================${C_RESET}"
     echo -e "${C_WHITE} ACCESO A CHILEMON${C_RESET}"
     echo -e "${C_CYAN}================================================================${C_RESET}"
-    echo -e " ${C_GREEN}Abrir en el navegador:${C_RESET} ${web_proto}://${server_host}/chilemon"
+    echo -e " ${C_GREEN}Abra esta dirección en el navegador:${C_RESET}"
+    echo "${web_proto}://${server_host}/chilemon"
+    echo
     echo -e " ${C_GREEN}Usuario web         :${C_RESET} ${web_user}"
     if [[ -n "$web_pass" ]]; then
         echo -e " ${C_GREEN}Contraseña web      :${C_RESET} ${web_pass}"
