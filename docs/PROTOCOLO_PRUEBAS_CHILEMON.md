@@ -52,7 +52,7 @@ Una instalación NUEVA genera un `iax_companion_secret` nuevo y lo escribe en `c
    curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
    ```
 
-2. Si se corta la conexión SSH, reanudar con `tmux attach -t chilemon`. No volver a lanzar el comando a medias.
+2. Si se corta la conexión SSH, reanudar con `tmux attach -t chilemon`. Si el panel queda negro, `Ctrl+B` y después `r` para forzar el redibujado, o `Ctrl+B` `[` para ver el contenido en modo copia (`q` para salir). Verificar que el proceso sigue vivo con `pgrep -af install_chilemon`. No volver a lanzar el comando a medias: `-A` se engancha a la sesión existente.
 
 3. El panel **no se cierra solo**: al terminar el instalador queda abierto con el resumen final. Para desplazarse usá `Ctrl+B` y después `[` (flechas o `PgUp`, `q` para salir). Anotar la dirección y el usuario web, y recién entonces presionar `Enter`.
 

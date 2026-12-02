@@ -262,7 +262,13 @@ Copy and paste this command on the Pi. It installs `tmux` and `git`, downloads t
 curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
 ```
 
-> If the SSH connection drops, reconnect and run `tmux attach -t chilemon` to return to the installer.
+> **Did the SSH connection drop during the install?** Nothing is lost: the installer keeps running inside `tmux`.
+>
+> 1. Reconnect over SSH and run `tmux attach -t chilemon`.
+> 2. If the panel goes **black**, press `Ctrl+B` then `r` to force a redraw. If it is still black, press `Ctrl+B` then `[` to enter copy mode — the output is there, arrows or `PgUp` scroll it, `q` returns to the panel.
+> 3. Confirm the installer is still alive with `pgrep -af install_chilemon`.
+> 4. Do **not** re-run the one-liner while the session exists: `-A` would attach to that same session instead of starting a new install. Close it first with `tmux kill-session -t chilemon` if you really want to start over.
+> 5. Do **not** press `Enter` blindly: the installer asks `[s/N]` questions whose default is `N` (cancel).
 >
 > When the installer finishes, the panel **stays open** so you can read the final summary (address, web user, recovery commands). To scroll inside the panel use `Ctrl+B` then `[` (arrows or `PgUp` to move, `q` to exit); the mouse wheel and the arrow keys do not scroll there, because `tmux` owns the screen. When you are done, press `Enter` to close the panel.
 >
