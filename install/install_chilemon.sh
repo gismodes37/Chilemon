@@ -1115,24 +1115,12 @@ print_final_banner() {
     echo -e " ${C_GREEN}Versión ChileMon :${C_RESET} ${app_version} (commit ${commit})"
     echo -e " ${C_GREEN}Modo            :${C_RESET} ${INSTALL_MODE}"
     echo
-    echo -e "${C_WHITE}Tome nota de los siguientes datos importantes:${C_RESET}"
+    echo -e "${C_WHITE}Referencia:${C_RESET}"
     echo
-    echo -e " ${C_GREEN}Nodo ASL local :${C_RESET} ${local_node}"
-    echo -e " ${C_GREEN}Usuario AMI    :${C_RESET} ${ami_user}"
-    echo
-    echo -e " ${C_GREEN}Dirección nodo :${C_RESET} ${web_proto}://${server_host}"
-    echo -e " ${C_GREEN}Acceso ChileMon:${C_RESET} ${web_proto}://${server_host}/chilemon"
-    echo
-    echo -e "${C_WHITE}Copiá y pegá esta dirección en el navegador:${C_RESET}"
-    echo "${web_proto}://${server_host}/chilemon"
-    echo
-    echo -e " ${C_GREEN}Usuario web    :${C_RESET} ${web_user}"
-    if [[ -n "$web_pass" ]]; then
-        echo -e " ${C_GREEN}Contraseña web :${C_RESET} ${web_pass}"
-        echo -e " ${C_YELLOW}Guarde esta contraseña: no se muestra nuevamente.${C_RESET}"
-    fi
     echo -e " ${C_GREEN}Módulos ASL3   :${C_RESET} ${ASL3_MODULES_ADDED:-0} load => agregados"
     echo -e " ${C_GREEN}WebRTC bridge  :${C_RESET} Si (PTT desde el navegador)"
+    echo -e " ${C_GREEN}Base de datos  :${C_RESET} ${DATA_DIR}/chilemon.sqlite"
+    echo -e " ${C_GREEN}Logs           :${C_RESET} ${LOG_DIR}"
     echo
     echo -e "${C_WHITE}Probar puente WebRTC:${C_RESET}"
     echo "  curl http://localhost:${WEBRTC_PORT:-9091}/health"
@@ -1150,17 +1138,29 @@ print_final_banner() {
     echo "  Cambiar clave : sudo -u www-data php ${REPO_DIR}/bin/reset-password.php"
     echo "  Rol admin     : sudo -u www-data php ${REPO_DIR}/bin/set-admin.php <usuario>"
     echo
-    echo -e " ${C_GREEN}Base de datos  :${C_RESET} ${DATA_DIR}/chilemon.sqlite"
-    echo -e " ${C_GREEN}Logs           :${C_RESET} ${LOG_DIR}"
-    echo -e " ${C_GREEN}Resumen        :${C_RESET} ${LOG_DIR}/install-summary.txt"
-    echo -e " ${C_GREEN}Actualizar     :${C_RESET} desde el dashboard (badge de actualización)"
-    echo
-    echo -e "${C_WHITE}Para revisar este resumen scrolleá con la rueda del mouse,"
-    echo -e "o con Ctrl+B y luego [ (la tecla q vuelve al panel).${C_RESET}"
-    echo
-    echo -e "${C_CYAN}----------------------------------------------------------------${C_RESET}"
-    echo
+    echo -e "${C_CYAN}================================================================${C_RESET}"
     echo -e "${C_YELLOW} Gracias por usar ChileMon 🇨🇱${C_RESET}"
+    echo
+
+    # El panel tmux no scrollea la salida anterior: lo único que el operador ve
+    # sin hacer nada es el final. Por eso los datos de acceso van AL FINAL y en
+    # un bloque que entra en una pantalla; arriba se perderían para siempre.
+    echo -e "${C_CYAN}================================================================${C_RESET}"
+    echo -e "${C_WHITE} ACCESO A CHILEMON${C_RESET}"
+    echo -e "${C_CYAN}================================================================${C_RESET}"
+    echo -e " ${C_GREEN}Abrir en el navegador:${C_RESET} ${web_proto}://${server_host}/chilemon"
+    echo -e " ${C_GREEN}Usuario web         :${C_RESET} ${web_user}"
+    if [[ -n "$web_pass" ]]; then
+        echo -e " ${C_GREEN}Contraseña web      :${C_RESET} ${web_pass}"
+        echo -e " ${C_YELLOW}Guárdela ahora: no se vuelve a mostrar.${C_RESET}"
+    fi
+    echo -e " ${C_GREEN}Nodo ASL local      :${C_RESET} ${local_node}"
+    echo -e " ${C_GREEN}Usuario AMI         :${C_RESET} ${ami_user}"
+    echo
+    echo -e " ${C_GREEN}Resumen en disco    :${C_RESET} ${LOG_DIR}/install-summary.txt"
+    echo -e " ${C_GREEN}Para leerlo         :${C_RESET} sudo cat ${LOG_DIR}/install-summary.txt"
+    echo -e " ${C_GREEN}Actualizar          :${C_RESET} desde el dashboard (badge de actualización)"
+    echo
     echo -e "${C_CYAN}================================================================${C_RESET}"
 }
 

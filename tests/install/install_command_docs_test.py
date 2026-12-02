@@ -112,8 +112,31 @@ def test_installer_enables_tmux_mouse_scrolling():
         "        tmux set-option -g mouse on"
     )
     assert guard in script, INSTALLER
-    # ... and the banner tells the operator how to scroll before Enter closes it.
-    assert "rueda del mouse" in script, INSTALLER
+
+
+def _installer_function(name):
+    lines = INSTALLER.read_text(encoding="utf-8", errors="replace").splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith(f"{name}() {{"))
+    end = next(i for i in range(start + 1, len(lines)) if lines[i] == "}")
+    return lines[start : end + 1]
+
+
+def test_final_banner_ends_with_the_access_data():
+    # The panel is frozen and does not scroll, so only the last screen is
+    # readable. The data the operator needs (address, web user, password) must be
+    # the LAST thing printed, not the decorative header at the top.
+    body = _installer_function("print_final_banner")
+    joined = "\n".join(body)
+    assert "ACCESO A CHILEMON" in joined, INSTALLER
+    assert joined.index("Gracias por usar") < joined.index("ACCESO A CHILEMON"), INSTALLER
+    tail = "\n".join(body[-25:])
+    for needed in (
+        "${web_proto}://${server_host}/chilemon",
+        "Usuario web",
+        "Contraseña web",
+        "install-summary.txt",
+    ):
+        assert needed in tail, needed
 
 
 def test_docs_no_longer_claim_the_mouse_wheel_cannot_scroll():
