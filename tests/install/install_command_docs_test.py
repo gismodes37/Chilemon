@@ -93,25 +93,41 @@ def test_installer_prompts_enable_readline_so_arrows_edit_the_text():
         assert "read -r -e -p" in line, line
 
 
-def test_installer_keeps_the_password_prompt_silent():
-    # `-e` (readline) must not creep into the AMI password prompt: it would echo
-    # the secret while the operator types it.
-    silent = [line for line in _prompt_lines() if "-s" in line.split('-p "')[0]]
-    assert silent, INSTALLER
-    for line in silent:
-        flags = line.split('-p "')[0]
-        assert "-e" not in flags.split(), line
-
-
-def test_installer_enables_tmux_mouse_scrolling():
-    # `tmux` owns the screen, so without mouse support the wheel sends escape
-    # sequences to whatever is reading input and the finished panel looks frozen.
+def test_installer_has_no_unattended_password_prompt():
+    # El instalador nuevo no pide la clave AMI por teclado: la lee de
+    # /etc/asterisk/manager.conf mediante detect_ami_secret. No hay prompt
+    # `-s` que pueda ecolear el secreto.
     script = INSTALLER.read_text(encoding="utf-8", errors="replace")
-    guard = (
-        'if [[ -n "${TMUX:-}" ]] && command -v tmux >/dev/null 2>&1; then\n'
-        "        tmux set-option -g mouse on"
-    )
-    assert guard in script, INSTALLER
+    # Buscar cualquier prompt de clave que tenga -s (silent); debería haber ninguno.
+    import re
+    prompt_lines = [l for l in script.splitlines() if re.match(r'.*-s.*-p', l)]
+    assert not prompt_lines, INSTALLER
+
+
+def test_installer_uses_node_detection_for_ami():
+    # Las credenciales AMI vienen del manager.conf, no del operador.
+    script = INSTALLER.read_text(encoding="utf-8", errors="replace")
+    assert "detect_ami_secret" in script, INSTALLER
+
+
+def test_installer_has_no_tmux_and_no_prompts():
+    # El instalador nuevo no usa tmux ni hace preguntas: detecta todo del nodo.
+    script = INSTALLER.read_text(encoding="utf-8", errors="replace")
+    # No debe haber referencias a tmux en el nuevo instalador
+    assert "${TMUX}" not in script, INSTALLER
+    # No debe haber prompts `read -r -p` (con o sin -e)
+    import re
+    prompt_lines = [l for l in script.splitlines() if re.match(r'^\s*read -r\s', l)]
+    assert not any('-p "' in p for p in prompt_lines), INSTALLER
+    # Debe tener funciones de detección de nodo
+    assert "detect_local_node" in script, INSTALLER
+    assert "detect_ami_secret" in script, INSTALLER
+
+
+def test_installer_uses_node_detection_for_ami():
+    # Las credenciales AMI vienen del manager.conf, no del operador.
+    script = INSTALLER.read_text(encoding="utf-8", errors="replace")
+    assert "detect_ami_secret" in script, INSTALLER
 
 
 def _installer_function(name):

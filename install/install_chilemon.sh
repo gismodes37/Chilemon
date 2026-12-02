@@ -12,6 +12,11 @@
 
 set -Eeuo pipefail
 
+# Sin terminal interactivo no debe aparecer ningún diálogo de debconf a mitad
+# de la instalación: todo lo que se pregunta se resuelve con los valores por
+# defecto del paquete.
+export DEBIAN_FRONTEND=noninteractive
+
 # ------------------------------------------------------------------------------
 # Variables generales del instalador.
 # ------------------------------------------------------------------------------
@@ -75,6 +80,67 @@ DEFAULT_AMI_PORT="5038"
 DEFAULT_AMI_USER="admin"
 DEFAULT_AMI_TIMEOUT="3"
 
+# Overrides explícitos por línea de comandos. El instalador no pregunta nada:
+# detecta lo que necesita del propio nodo y sólo falla cuando no puede.
+ARG_NODE=""
+ARG_HOST=""
+ARG_TAGLINE=""
+ARG_HUB_URL=""
+ARG_AMI_PASS=""
+
+usage() {
+    cat <<'EOF'
+ChileMon - instalador no interactivo
+
+Uso:
+  sudo bash install/install_chilemon.sh [opciones]
+
+El instalador no hace preguntas: detecta el nodo ASL, el servidor y las
+credenciales AMI desde el propio nodo. Las opciones sólo hacen falta cuando la
+detección automática no encuentra el valor.
+
+Opciones:
+  --node N          N° de nodo ASL local      (por defecto: /etc/asterisk/rpt.conf)
+  --ami-pass CLAVE  Clave AMI                 (por defecto: /etc/asterisk/manager.conf)
+                    Ojo: la clave queda visible en la lista de procesos mientras corre.
+  --host HOST       Nombre DNS o IP del servidor (por defecto: IP de la LAN)
+  --tagline TEXTO   Texto descriptivo del nodo
+  --hub-url URL     URL del hub del mapa comunitario
+  -h, --help        Muestra esta ayuda
+
+Salida:
+  /opt/chilemon/logs/install-summary.txt   resumen completo, sin colores
+EOF
+}
+
+parse_args() {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --node|--host|--tagline|--hub-url|--ami-pass)
+                if [[ -z "${2:-}" ]]; then
+                    die "La opción $1 necesita un valor."
+                fi
+                case "$1" in
+                    --node) ARG_NODE="$2" ;;
+                    --host) ARG_HOST="$2" ;;
+                    --tagline) ARG_TAGLINE="$2" ;;
+                    --hub-url) ARG_HUB_URL="$2" ;;
+                    --ami-pass) ARG_AMI_PASS="$2" ;;
+                esac
+                shift 2
+                ;;
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            *)
+                die "Opción desconocida: $1 (use --help)"
+                ;;
+        esac
+    done
+}
+
+
 # ------------------------------------------------------------------------------
 # Manejo centralizado de errores para mostrar mensajes claros al usuario final.
 # ------------------------------------------------------------------------------
@@ -111,6 +177,11 @@ ok() {
 
 warn() {
     echo "[WARN] $1"
+}
+
+die() {
+    echo "[ERROR] $1" >&2
+    exit 1
 }
 
 clear_screen() {
@@ -336,6 +407,48 @@ ensure_webrtc_secrets_in_config() {
         chown root:www-data "$LOCAL_CONFIG"
         chmod 640 "$LOCAL_CONFIG"
     fi
+}
+
+detect_local_node() {
+    local detected=""
+
+    # En rpt.conf cada nodo es una sección numérica: [494781].
+    if [[ -f "$ASTERISK_RPT_CONF" ]]; then
+        detected="$(grep -oE '^\[[0-9]+\]' "$ASTERISK_RPT_CONF" 2>/dev/null \
+            | head -n1 | tr -d '[]' || true)"
+    fi
+
+    printf '%s' "${detected:-}"
+}
+
+detect_ami_secret() {
+    local user="${1:-}"
+    local detected=""
+
+    [[ -n "$user" && -f "$MANAGER_CONF" ]] || { printf ''; return 0; }
+
+    # Asterisk guarda la clave AMI en texto plano dentro de la sección del
+    # usuario: [admin] ... secret = xxxx. Como root es legible, así que no hay
+    # motivo para pedírsela al operador.
+    detected="$(awk -v want="$user" '
+        /^\[/ {
+            section=$0
+            gsub(/^\[/, "", section)
+            gsub(/\]$/, "", section)
+            inside = (section == want)
+            next
+        }
+        inside && /^[[:space:]]*secret[[:space:]]*=/ {
+            line=$0
+            sub(/^[^=]*=[[:space:]]*/, "", line)
+            sub(/[[:space:]]*;.*/, "", line)
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+            print line
+            exit
+        }
+    ' "$MANAGER_CONF" 2>/dev/null || true)"
+
+    printf '%s' "$detected"
 }
 
 detect_lan_cidr() {
@@ -1407,14 +1520,8 @@ configure_git_permissions() {
 
 
 main() {
+    parse_args "$@"
     require_root
-
-    # Dentro de un panel tmux, el scroll de la salida requiere modo copia
-    # (Ctrl+B [). Con el mouse habilitado la rueda scrollea directamente, que es
-    # lo que un operador espera al terminar de leer el resumen.
-    if [[ -n "${TMUX:-}" ]] && command -v tmux >/dev/null 2>&1; then
-        tmux set-option -g mouse on 2>/dev/null || true
-    fi
 
     clear_screen
     echo "ChileMon - Instalador automático"
@@ -1431,16 +1538,12 @@ main() {
         echo "[UPDATE] Este modo SOLO instala dependencias faltantes."
         echo "[UPDATE] NO se sobrescribirán configuraciones existentes."
         echo
-        read -r -e -p "¿Desea continuar con la actualización? [s/N]: " confirm
-        [[ "$confirm" =~ ^[sS]$ ]] || { echo "Instalación cancelada."; exit 0; }
     else
         INSTALL_MODE="new"
         echo
         echo "[NUEVA] No se detectó configuración previa. Se realizará una instalación completa."
         echo "Este script no elimina el proyecto existente."
         echo
-        read -r -e -p "¿Desea continuar con la instalación? [s/N]: " confirm
-        [[ "$confirm" =~ ^[sS]$ ]] || { echo "Instalación cancelada."; exit 0; }
     fi
 
         step "1" "Validando estructura del repositorio"
@@ -1479,62 +1582,37 @@ main() {
 
     if [[ "$INSTALL_MODE" == "new" ]]; then
         # ----------------------------------------------------------
-        # NEW INSTALLATION — interactive prompts
+        # NEW INSTALLATION — detección, sin preguntas
         # ----------------------------------------------------------
-        step "3" "Detectando datos del nodo y solicitando confirmación"
+        step "3" "Detectando datos del nodo"
 
-        while [[ -z "$local_node" ]]; do
-            read -r -e -p "Ingrese su N° de nodo ASL local: " local_node
-            [[ "$local_node" =~ ^[0-9]+$ ]] || { echo "Debe ingresar solo números."; local_node=""; }
-        done
+        local_node="${ARG_NODE:-$(detect_local_node)}"
+        if [[ -z "$local_node" ]]; then
+            die "No se pudo detectar el N° de nodo ASL en ${ASTERISK_RPT_CONF}. Use --node 494781."
+        fi
+        [[ "$local_node" =~ ^[0-9]+$ ]] || die "El N° de nodo debe ser numérico: '$local_node'"
 
-        detected_server_host="$(detect_server_host)"
-
-        read -r -e -p "Nombre DNS o IP del servidor [${detected_server_host}]: " server_host
-        server_host="${server_host:-$detected_server_host}"
-
+        server_host="${ARG_HOST:-$(detect_server_host)}"
         web_proto="$(detect_web_proto)"
-
-        read -r -e -p "Ingrese texto descriptivo del nodo [Nodo local ChileMon]: " header_tagline
-        header_tagline="${header_tagline:-Nodo local ChileMon}"
-
-        echo
-        echo "--- Mapa comunitario ChileMon ---"
-        echo "El registro en el mapa comunitario usa el hub público de ChileMon."
-        echo "Presiona Enter para usar ${DEFAULT_HUB_URL}."
-        read -r -e -p "URL del hub ChileMon [${DEFAULT_HUB_URL}]: " hub_url
-        hub_url="${hub_url:-$DEFAULT_HUB_URL}"
-
-        echo "El token de registro se genera automáticamente al registrarse"
-        echo "desde el botón 'Registrar en el mapa' del dashboard."
-        echo
+        header_tagline="${ARG_TAGLINE:-Nodo local ChileMon}"
+        hub_url="${ARG_HUB_URL:-$DEFAULT_HUB_URL}"
 
         ami_host="$(detect_ami_host)"
         ami_port="$(detect_ami_port)"
         ami_user="$(detect_ami_user)"
+        ami_pass="${ARG_AMI_PASS:-$(detect_ami_secret "$ami_user")}"
+        if [[ -z "$ami_pass" ]]; then
+            die "No se pudo leer la clave AMI de ${MANAGER_CONF} (sección [${ami_user}]). Use --ami-pass 'CLAVE'."
+        fi
 
+        info "Configuración detectada:"
+        info "  Nodo ASL : ${local_node}"
+        info "  Servidor : ${server_host}"
+        info "  AMI      : ${ami_user}@${ami_host}:${ami_port}"
+        info "  Tagline  : ${header_tagline}"
+        info "  Hub mapa : ${hub_url}"
         echo
-        info "Se detectó la siguiente configuración AMI:"
-        info "  Host    : ${ami_host}"
-        info "  Puerto  : ${ami_port}"
-        info "  Usuario : ${ami_user}"
-        info "  Timeout : ${ami_timeout} segundos"
-        echo
-
-        echo "Ingrese la clave AMI configurada en /etc/asterisk/manager.conf."
-        echo "El usuario AMI corresponde al nombre del bloque detectado, "
-        echo "por ejemplo: [admin] => usuario admin."
-        while [[ -z "$ami_pass" ]]; do
-            read -r -s -p "Ingrese clave AMI (obligatorio): " ami_pass
-            echo ""
-            if [[ -z "$ami_pass" ]]; then
-                echo "[ERROR] La clave AMI es obligatoria. Revisa /etc/asterisk/manager.conf"
-            fi
-        done
-
-        ok "Nodo local capturado: $local_node"
-        ok "Servidor detectado/configurado: $server_host"
-        ok "Usuario AMI detectado: $ami_user"
+        ok "Datos del nodo detectados sin preguntas"
 
     else
         # ----------------------------------------------------------
