@@ -271,6 +271,37 @@ En una instalación **NUEVA** el instalador hace unas pocas preguntas, cada una 
 >
 > El registro completo de una instalación terminada siempre queda en disco, sin colores de terminal, en `/opt/chilemon/logs/install-summary.txt` — leelo cuando quieras con `sudo cat /opt/chilemon/logs/install-summary.txt`. El **último bloque que imprime el instalador son los datos de acceso** (dirección, usuario web, contraseña generada), así que también es lo que ves apenas te reconectás.
 
+**Banderas opcionales** — pisá cualquier valor detectado en vez de responder las preguntas (cada bandera que no pases conserva su valor detectado):
+
+```bash
+sudo bash /tmp/bootstrap.sh \
+  --node 494781 \
+  --host 192.168.1.100 \
+  --tagline "Mi oficina" \
+  --hub-url https://mi-mapa.com
+```
+
+**Lo que el instalador imprime al final.** Una instalación terminada cierra con este bloque — los datos de acceso sobreviven a un panel que no tiene scroll:
+
+```
+================================================================
+ ACCESO A CHILEMON
+================================================================
+ Abra esta dirección en el navegador:
+ http://192.168.1.100/chilemon
+
+ Usuario web         : admin
+ Contraseña web      : S3cret-Pass-123
+ Guárdela ahora: no se vuelve a mostrar.
+ Nodo ASL local      : 494781
+ Usuario AMI         : admin
+
+ Resumen en disco    : /opt/chilemon/logs/install-summary.txt
+ Para leerlo         : sudo cat /opt/chilemon/logs/install-summary.txt
+ Actualizar          : desde el dashboard (badge de actualización)
+================================================================
+```
+
 Alternativa manual (solo si `git` ya está instalado):
 
 ```bash

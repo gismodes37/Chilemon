@@ -275,6 +275,37 @@ In a **NEW** installation the installer asks a few questions, each one **pre-fil
 >
 > The complete record of a finished run is always on disk, without terminal colors, at `/opt/chilemon/logs/install-summary.txt` — read it any time with `sudo cat /opt/chilemon/logs/install-summary.txt`. The **last block printed by the installer is the access data** (address, web user, generated password), so it is also what you see right after reconnecting.
 
+**Optional flags** — override any detected default instead of being prompted (each omitted flag keeps its detected value):
+
+```bash
+sudo bash /tmp/bootstrap.sh \
+  --node 494781 \
+  --host 192.168.1.100 \
+  --tagline "Mi oficina" \
+  --hub-url https://mi-mapa.com
+```
+
+**What the installer prints last.** A finished run ends with this block — the access data survives a panel that does not scroll:
+
+```
+================================================================
+ ACCESO A CHILEMON
+================================================================
+ Abra esta dirección en el navegador:
+ http://192.168.1.100/chilemon
+
+ Usuario web         : admin
+ Contraseña web      : S3cret-Pass-123
+ Guárdela ahora: no se vuelve a mostrar.
+ Nodo ASL local      : 494781
+ Usuario AMI         : admin
+
+ Resumen en disco    : /opt/chilemon/logs/install-summary.txt
+ Para leerlo         : sudo cat /opt/chilemon/logs/install-summary.txt
+ Actualizar          : desde el dashboard (badge de actualización)
+================================================================
+```
+
 Manual alternative (only if `git` is already installed):
 
 ```bash

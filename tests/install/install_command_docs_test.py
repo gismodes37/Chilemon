@@ -60,6 +60,27 @@ def test_docs_explain_how_to_recover_after_an_ssh_drop():
         assert SUMMARY_PATH in text, doc
 
 
+OVERRIDE_FLAGS = ("--node", "--host", "--tagline", "--hub-url")
+
+
+def test_docs_publish_the_override_flags():
+    # The flags are the documented way to run the installer without prompts
+    # (or to override any detected default); every official doc that publishes
+    # the command must also publish how to override its values.
+    for doc in DOCS:
+        text = doc.read_text(encoding="utf-8", errors="replace")
+        for flag in OVERRIDE_FLAGS:
+            assert flag in text, f"{doc}: missing {flag}"
+
+
+def test_readmes_show_the_final_access_block():
+    # The operator only sees the end of the output after an SSH drop, so the
+    # READMEs must show the block the installer prints last, by its real name.
+    for doc in (ROOT / "README.md", ROOT / "README_ES.md"):
+        text = doc.read_text(encoding="utf-8", errors="replace")
+        assert "ACCESO A CHILEMON" in text, doc
+
+
 def test_installer_persists_the_summary_outside_the_terminal():
     script = INSTALLER.read_text(encoding="utf-8", errors="replace")
     assert "install-summary.txt" in script, INSTALLER
