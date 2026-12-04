@@ -58,7 +58,9 @@ def test_fresh_install_defaults_to_the_public_hub() -> None:
         "DEFAULT_HUB_URL" in APP_CONFIG.split("if (!defined('HUB_URL'))", 1)[1]
     )
     assert PUBLIC_HUB_URL in INSTALLER
-    assert "hub_url=\"${hub_url:-$DEFAULT_HUB_URL}\"" in INSTALLER
+    # Fresh install: the hub prompt is pre-filled with the public default, so
+    # pressing Enter keeps the public hub.
+    assert 'read_with_default "URL del hub del mapa comunitario: " "$DEFAULT_HUB_URL"' in INSTALLER
 
 
 def test_fresh_install_does_not_ask_for_a_token() -> None:
