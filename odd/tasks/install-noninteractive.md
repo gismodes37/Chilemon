@@ -1,17 +1,24 @@
-# Installer without tmux, without questions
+# Installer without tmux, with friendly prompts
 
 Branch: `main` — Delivery: work-unit commits, one slice per task.
 Test runner: `python -m pytest tests -q` (contract tests only; real validation on a Pi).
 
-Goal: the installation stops asking questions and stops depending on `tmux`.
-Everything it needs is on the node already; the record of the run lives on disk.
+Goal: the installation stops depending on `tmux` and keeps the operator in control:
+auto-detected defaults, optional prompts (Enter accepts the default), and a record of
+the run that lives on disk.
 
 ## Specs
 
-**S1 — Zero questions.** The installer must never call `read`. Every value it needs is
-detected from the node or has a default. If a required value cannot be detected, it fails
-with an actionable message naming the flag that supplies it.
-User: "no esta siendo amigable la parte mas importante que es la instalacion".
+**S1 — Prompts with defaults, never a blind script.** In NEW mode the installer asks for
+the values the operator may want to customize — header tagline, access URL (server
+host), and the web user/password (via `bin/install.php`) — each pre-filled with an
+auto-detected default: press Enter to accept, type to override. The node number prompt
+is pre-filled from detection. AMI credentials are auto-detected with NO prompt (reading
+`/etc/asterisk/manager.conf`), which the operator explicitly approved. Flags
+(`--node/--host/--tagline/--hub-url`) override the prompts for unattended runs; with no
+TTY the prompts return their defaults.
+User: "las preguntas que hacia eran las mas indicadas... no podemos quitarle los
+derechos de decidir a los usuarios".
 
 **S2 — No tmux.** No `tmux new-session`, no alternate screen, no `read _` hold, no
 `Ctrl+B [`. The install command must not mention tmux anywhere.
@@ -23,9 +30,12 @@ User: "ya perdimos mucho tiempo luchando con tmux".
 User: "toda la informacion relevante que se le quiere entregar al nuevo usuario se pierde
 en una pantalla congelada sin scroling, solo se alcanzan a ver las ultimas lineas".
 
-**S4 — Survives an SSH drop.** The documented command runs the install as a transient
-systemd unit with output appended to a log file, so a dropped connection does not kill it
-and the operator reattaches by reading the log. Not by reattaching a terminal multiplexer.
+**S4 — An SSH drop must not lose the run.** The install runs in the foreground over
+plain SSH. If the connection drops, the operator reconnects and re-runs the same
+one-liner: the installer is an idempotent step sequence that auto-detects NEW vs
+UPDATE, so re-running resumes safely. The completed run's record is always recoverable
+from `/opt/chilemon/logs/install-summary.txt`. Recovery is documented in every official
+doc — not by reattaching a terminal multiplexer.
 
 **S5 — Detection, not guessing.** Local node from `/etc/asterisk/rpt.conf` (`[494781]`),
 AMI secret from the matching section of `/etc/asterisk/manager.conf` (`secret = ...`),
@@ -34,21 +44,21 @@ from their existing defaults. Explicit flags override detection.
 
 **S6 — A is not thrown away when B lands.** B replaces the installer with a Go binary and
 absorbs the `chilemon-rpt` updater. A must keep the installer as an ordered, idempotent
-sequence of steps with no terminal interaction, so B can port the steps rather than
-re-invent the ASL3 knowledge.
+sequence of steps whose prompts are thin wrappers over detected defaults, so B can port
+the steps rather than re-invent the ASL3 knowledge.
 
 **S7 — Documentation tells the truth.** Every official doc publishes the command that
-actually works; no doc keeps tmux instructions. Contract tests pin the command, the
-absence of prompts, and the absence of tmux.
+actually works; no doc keeps tmux instructions. Contract tests pin the plain one-line
+command, the prompts-with-defaults behavior, and the absence of tmux.
 
 ## Tasks
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S1, S5 | inline | pending | — |
-| T2 | S2, S4 | inline | pending | — |
-| T3 | S3 | inline | pending | — |
-| T4 | S7 | inline | pending | — |
+| T1 | S1, S5 | inline | done | `e597734` |
+| T2 | S2, S4 | inline | done | `e597734` |
+| T3 | S3 | inline | done | `e597734` |
+| T4 | S7 | inline | done | `1cb0aa5` |
 | T5 | all | validation on Pi | pending | — |
 
 ## Log
@@ -75,3 +85,30 @@ absence of prompts, and the absence of tmux.
 `detect_ami_user`, `detect_ami_host`, `detect_ami_port` already read; the node is in
 `rpt.conf`; the AMI secret is plaintext in `manager.conf`. `tmux` exists only to hold an
 interactive TTY alive and later to keep the banner on screen.
+
+**L4 — user decision (verbatim), reopens S1/S4/S7.** The zero-questions design is
+reverted: prompts stay, with auto-detected defaults.
+
+> las preguntas que hacia eran las mas indicadas... no podemos quitarle los derechos de
+> decidir a los usuarios
+
+> me refiero a las instrucciones de instalacion, actualizalas en el repo
+
+Decisions recorded: prompts with defaults (Enter = default, typed value wins) for node,
+server host, tagline, hub URL; web user/password still chosen by the operator through
+`bin/install.php`; AMI secret auto-detected with no prompt (explicitly approved); flags
+still override for unattended runs. Root cause of the 26 test failures found: `242caf1`
+replaced the full 1719-line installer with a 616-line rewrite full of stubs; base
+`223df4a` restored wholesale, prompt layer re-applied on top.
+
+**L5 — evidence.** `e597734` (installer + contract tests), `1cb0aa5` (published docs).
+`read_with_default` uses `read -r -e -p` and returns the default when stdin is not a
+TTY, so unattended runs cannot hang. The four NEW-mode prompts carry their detected
+defaults (`rpt.conf` node, `detect_server_host`, `Nodo local ChileMon`,
+`DEFAULT_HUB_URL`); AMI stays prompt-free via `detect_ami_secret`. Docs publish
+`curl ... bootstrap.sh -o /tmp/bootstrap.sh && sudo bash /tmp/bootstrap.sh` with the
+reconnect-and-rerun recovery and the `install-summary.txt` path. Suite at close:
+360 passed, 1 skipped, 5 failed — all five pre-existing on the base
+(`webrtc_secrets_test` ×2 from `write_local_config` reading `${10}` under `set -u`
+while the test passes 9 args; `activity_limit_test` ×1; dashboard button-class pins
+×2), none introduced here. T5 (real run on a Pi) is still pending.
