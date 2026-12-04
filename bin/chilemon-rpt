@@ -93,8 +93,26 @@ case "$CMD" in
         git clean -fd 2>/dev/null
         git pull origin main 2>&1
         PULL_RC=$?
-        git stash pop 2>/dev/null
+        POP_OUT=$(git stash pop 2>&1)
+        POP_RC=$?
         echo "STASHED:$PULL_RC"
+
+        # Un conflicto en stash pop deja marcadores `<<<<<<<` en el worktree.
+        # PHP los lee como Parse error y corta la pagina a mitad del <body>:
+        # pantalla negra con el tema oscuro. Fallar aqui en vez de reportar
+        # exito sobre un arbol roto; el modal de actualizacion muestra los
+        # archivos afectados en lugar de reiniciar servicios.
+        if [ "$POP_RC" -ne 0 ]; then
+            CONFLICTS=$(git diff --name-only --diff-filter=U 2>/dev/null)
+            if [ -n "$CONFLICTS" ]; then
+                printf '%s\n' "$POP_OUT"
+                echo "CONFLICT: stash pop dejo marcadores de conflicto en:"
+                printf '%s\n' "$CONFLICTS" | sed 's/^/CONFLICT:   /'
+                echo "CONFLICT: resuelva con 'sudo git checkout origin/main -- <archivo>' y despues 'sudo git stash drop'."
+                exit 1
+            fi
+        fi
+
         exit "$PULL_RC"
         ;;
 
