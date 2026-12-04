@@ -5,9 +5,9 @@ declare(strict_types=1);
 // header.php (public/views/partials)
 
 // --- Bandera ---
-$flagPath = dirname(__DIR__, 2) . '/assets/img/Flag_of_chile.png';
+$flagPath = dirname(__DIR__, 2) . '/assets/img/Flag_of_Chile.svg';
 $flagUrl  = file_exists($flagPath)
-  ? rtrim(BASE_URL, '/') . '/assets/img/Flag_of_chile.png'
+  ? rtrim(BASE_URL, '/') . '/assets/img/Flag_of_Chile.svg'
   : 'https://flagcdn.com/w40/cl.png';
 
 // --- Imagen de cabecera personalizable ---
