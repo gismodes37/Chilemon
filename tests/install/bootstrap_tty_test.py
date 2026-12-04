@@ -66,6 +66,7 @@ def _harness(tmp_path: Path) -> tuple[Path, Path]:
                 "set -Eeuo pipefail",
                 f'if [[ -t 0 ]]; then echo tty > "{captured_posix}"; else echo notty > "{captured_posix}"; fi',
                 f'readlink /proc/self/fd/0 >> "{captured_posix}"',
+                f'echo "$@" >> "{captured_posix}"',
             ]
         )
         + "\n",
@@ -76,9 +77,11 @@ def _harness(tmp_path: Path) -> tuple[Path, Path]:
     return bootstrap, capture
 
 
-def _run_piped(bootstrap: Path) -> subprocess.CompletedProcess[str]:
+def _run_piped(
+    bootstrap: Path, args: tuple[str, ...] = ()
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["bash", _posix(bootstrap)],
+        ["bash", _posix(bootstrap), *args],
         cwd=ROOT,
         input="",  # stdin is a pipe at EOF, exactly like `curl ... | sudo bash`
         capture_output=True,
@@ -96,6 +99,20 @@ def test_piped_bootstrap_hands_the_terminal_to_the_installer(tmp_path: Path) -> 
     observed = capture.read_text(encoding="utf-8").strip().splitlines()
     assert observed[0] == "tty", f"installer saw non-TTY stdin: {observed}"
     assert "pipe:" not in observed[1], f"installer still has the pipe: {observed}"
+
+
+def test_bootstrap_forwards_flags_to_the_installer(tmp_path: Path) -> None:
+    """`sudo bash /tmp/bootstrap.sh --node 494781` must reach the installer.
+
+    The documented unattended entry point is bootstrap; flags dropped here
+    would silently fall back to the prompts/defaults.
+    """
+    bootstrap, capture = _harness(tmp_path)
+    result = _run_piped(bootstrap, ("--node", "494781", "--tagline", "Mi oficina"))
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = capture.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) >= 3, lines
+    assert lines[2] == "--node 494781 --tagline Mi oficina", lines
 
 
 def test_bootstrap_keeps_the_direct_stdin_path() -> None:
