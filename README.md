@@ -256,23 +256,24 @@ ChileMon installs directly on an **ASL3** node. A Debian-based system is recomme
 
 ### 📦 One-command install (Recommended)
 
-Copy and paste this command on the Pi. It installs `tmux` and `git`, downloads the repository into `/opt/chilemon` and runs the installer in an interactive terminal that survives an SSH disconnect:
+Copy and paste this command on the Pi. It downloads the repository into `/opt/chilemon` and runs the installer directly in your SSH session:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
+curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo bash /tmp/bootstrap.sh
 ```
 
-> **Did the SSH connection drop during the install?** Nothing is lost: the installer keeps running inside `tmux`.
+In a **NEW** installation the installer asks a few questions, each one **pre-filled with an auto-detected default**: press `Enter` to accept it, or type your own value.
+
+- **Node number** — detected from `/etc/asterisk/rpt.conf`.
+- **Server (access URL)** — detected from the hostname; change it if you open the dashboard from another name or IP.
+- **Header text** — the short description shown in the dashboard header.
+- **Community map hub URL** — press `Enter` to keep the default if you don't have a Hub.
+- **Web user and password** — chosen by you in step 14 (`bin/install.php`).
+- The **AMI credentials are never asked for**: the installer reads them from `/etc/asterisk/manager.conf`.
+
+> **Did the SSH connection drop during the install?** Reconnect and run the same command again. The installer is an idempotent step sequence that detects NEW vs UPDATE by itself, so re-running it resumes safely instead of starting over.
 >
-> 1. Reconnect over SSH and run `tmux attach -t chilemon`.
-> 2. If the panel goes **black**, press `Ctrl+B` then `r` to force a redraw. If it is still black, press `Ctrl+B` then `[` to enter copy mode — the output is there, arrows or `PgUp` scroll it, `q` returns to the panel.
-> 3. Confirm the installer is still alive with `pgrep -af install_chilemon`.
-> 4. Do **not** re-run the one-liner while the session exists: `-A` would attach to that same session instead of starting a new install. Close it first with `tmux kill-session -t chilemon` if you really want to start over.
-> 5. Do **not** press `Enter` blindly: the installer asks `[s/N]` questions whose default is `N` (cancel).
->
-> When the installer finishes, the panel **stays open** so you can read the final summary. The **last block on screen is the access data** (address, web user, generated password), because the panel does not scroll and anything printed above scrolls out of view. The complete record stays on disk at `/opt/chilemon/logs/install-summary.txt`, readable after the panel closes with `sudo cat /opt/chilemon/logs/install-summary.txt`. The installer enables `tmux` mouse support, so the **mouse wheel scrolls the panel**; if it does nothing, `Ctrl+B` then `[` scrolls with the arrow keys or `PgUp` and `q` returns. Press `Enter` to close the panel when you are done.
->
-> The full summary is also written to **`/opt/chilemon/logs/install-summary.txt`**, so you can recover it later with `sudo cat /opt/chilemon/logs/install-summary.txt` even if the panel closed or the SSH session dropped.
+> The complete record of a finished run is always on disk, without terminal colors, at `/opt/chilemon/logs/install-summary.txt` — read it any time with `sudo cat /opt/chilemon/logs/install-summary.txt`. The **last block printed by the installer is the access data** (address, web user, generated password), so it is also what you see right after reconnecting.
 
 Manual alternative (only if `git` is already installed):
 
@@ -284,7 +285,7 @@ cd /opt/chilemon && sudo bash install/install_chilemon.sh
 The installer runs **14 steps**:
 1. Validate repository structure
 2. Install base dependencies (git, Apache, PHP with SQLite/curl/mbstring, Python 3, sudo)
-3. Ask for node data (NEW) or read existing config (UPDATE)
+3. Ask for node data with detected defaults (NEW) or read existing config (UPDATE)
 4. Prepare directories and permissions
 5. Harden repository permissions for dashboard updates
 6. Generate local config (NEW) or preserve existing (UPDATE)
@@ -297,7 +298,7 @@ The installer runs **14 steps**:
 13. **Install the WebRTC Audio Bridge** (browser PTT — aiohttp, aiortc, websockets, systemd service)
 14. Create the admin user (NEW) or run installation verification (UPDATE)
 
-> ⚠️ **NEW installation**: Have your ASL **node number** and **AMI password** ready. The AMI password is the `secret=` value of the `[admin]` block in `/etc/asterisk/manager.conf`. The installer already detects the AMI host, port and user, so it only asks you for the password. It also asks for the server IP/hostname (pre-filled), a short description for your node, and an optional community-map hub URL — press Enter to accept the default or skip.
+> ⚠️ **NEW installation**: The installer auto-detects the node number from `/etc/asterisk/rpt.conf` and the AMI credentials from `/etc/asterisk/manager.conf` — it never asks for the AMI password. It then asks four questions, each pre-filled with its detected default: node number, server (access URL), header text and the community-map hub URL. Press `Enter` to accept a default or type to override it. The web user and password are chosen by you in step 14.
 
 > 💡 **UPDATE (existing system)**: If `config/local.php` already exists, the installer skips the prompts, preserves your configuration and only adds what is missing.
 
@@ -353,9 +354,9 @@ sudo bash install
 
 #### 3.4 Install ChileMon
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
+curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo bash /tmp/bootstrap.sh
 ```
-> The installer detects NEW vs UPDATE mode automatically. In NEW mode it asks for the node number and AMI password and generates all WebRTC secrets.
+> The installer detects NEW vs UPDATE mode automatically. In NEW mode it asks for the node number, server, header text and map hub URL — each one pre-filled with its detected default, so `Enter` accepts it. AMI credentials are detected from `/etc/asterisk/manager.conf` and never asked for. If the SSH connection drops, reconnect and run the same command again: the installer resumes safely.
 
 #### 3.5 Access the Dashboard
 Open `http://<your-vm-ip>/chilemon` — browser PTT included 🇨🇱

@@ -49,12 +49,12 @@ Una instalación NUEVA genera un `iax_companion_secret` nuevo y lo escribe en `c
 1. Ejecutar **una sola vez** el comando oficial publicado en `README.md` / `README_ES.md`:
 
    ```
-   curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
+   curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo bash /tmp/bootstrap.sh
    ```
 
-2. Si se corta la conexión SSH, reanudar con `tmux attach -t chilemon`. Si el panel queda negro, `Ctrl+B` y después `r` para forzar el redibujado, o `Ctrl+B` `[` para ver el contenido en modo copia (`q` para salir). Verificar que el proceso sigue vivo con `pgrep -af install_chilemon`. No volver a lanzar el comando a medias: `-A` se engancha a la sesión existente.
+2. En modo NUEVO el instalador hace preguntas con el valor detectado ya cargado: número de nodo, servidor (URL de acceso), texto del encabezado y URL del hub del mapa. `Enter` acepta el valor detectado y escribir otro lo reemplaza. Anotar qué respuestas se dieron. Las credenciales AMI **no se preguntan**: se leen de `/etc/asterisk/manager.conf`.
 
-3. El panel **no se cierra solo**: al terminar el instalador queda abierto con el resumen final. El **último bloque es el de acceso** (dirección, usuario web, contraseña): el panel no scrollea, así que lo importante va al final por diseño. Anotar esos datos y recién entonces presionar `Enter`. Para desplazarse usá la rueda del mouse (el instalador activa `mouse on` en `tmux`) o `Ctrl+B` y después `[` con flechas o `PgUp` (`q` para salir). Si el panel ya se cerró, el registro completo está en `/opt/chilemon/logs/install-summary.txt`.
+3. Si se corta la conexión SSH, reconectar y volver a ejecutar el **mismo comando**: el instalador es una secuencia de pasos idempotente que detecta solo NUEVO vs ACTUALIZACIÓN, así que continúa en vez de romper la instalación. Al terminar, el **último bloque impreso es el de acceso** (dirección, usuario web, contraseña), que es lo que se ve apenas se reconecta.
 
 4. El resumen completo tiene que estar también en disco, sin colores:
 

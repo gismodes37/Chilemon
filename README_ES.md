@@ -252,23 +252,24 @@ ChileMon se instala directamente en un nodo **ASL3**. Se recomienda un sistema b
 
 ### 📦 Instalación con un solo comando (Recomendada)
 
-Copiá y pegá este comando en la Pi. Instala `tmux` y `git`, descarga el repositorio en `/opt/chilemon` y ejecuta el instalador en un terminal interactivo que sobrevive a una desconexión SSH:
+Copiá y pegá este comando en la Pi. Descarga el repositorio en `/opt/chilemon` y ejecuta el instalador directamente en tu sesión SSH:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
+curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo bash /tmp/bootstrap.sh
 ```
 
-> **¿Se cortó la conexión SSH durante la instalación?** No se pierde nada: el instalador sigue corriendo dentro de `tmux`.
+En una instalación **NUEVA** el instalador hace unas pocas preguntas, cada una **prellenada con su valor detectado automáticamente**: presioná `Enter` para aceptarlo o escribí el tuyo.
+
+- **N° de nodo** — detectado en `/etc/asterisk/rpt.conf`.
+- **Servidor (URL de acceso)** — detectado desde el hostname; cambialo si abrís el dashboard desde otro nombre o IP.
+- **Texto del encabezado** — la descripción corta que se muestra en el header del dashboard.
+- **URL del hub del mapa comunitario** — presioná `Enter` para mantener el valor por defecto si no tenés un Hub.
+- **Usuario y contraseña web** — los elegís vos en el paso 14 (`bin/install.php`).
+- Las **credenciales AMI nunca se preguntan**: el instalador las lee de `/etc/asterisk/manager.conf`.
+
+> **¿Se cortó la conexión SSH durante la instalación?** Reconectate y volvé a ejecutar el mismo comando. El instalador es una secuencia de pasos idempotente que detecta solo si es NUEVO o ACTUALIZACIÓN, así que relanzarlo continúa en vez de empezar de cero.
 >
-> 1. Reconectate por SSH y ejecutá `tmux attach -t chilemon`.
-> 2. Si el panel queda **negro**, presioná `Ctrl+B` y después `r` para forzar el redibujado. Si sigue negro, presioná `Ctrl+B` y después `[` para entrar en modo copia — la salida está ahí, con flechas o `PgUp` la recorrés y con `q` volvés al panel.
-> 3. Confirmá que el instalador sigue vivo con `pgrep -af install_chilemon`.
-> 4. **No** relances el comando si la sesión sigue existiendo: `-A` se engancharía a esa misma sesión en vez de iniciar una instalación nueva. Si realmente querés empezar de cero, cerrála antes con `tmux kill-session -t chilemon`.
-> 5. **No** presiones `Enter` a ciegas: el instalador hace preguntas `[s/N]` cuyo valor por defecto es `N` (cancelar).
->
-> Cuando el instalador termina, el panel **queda abierto** para que puedas leer el resumen final. El **último bloque en pantalla son los datos de acceso** (dirección, usuario web, contraseña generada), porque el panel no scrollea y lo que se imprime arriba sale de vista. El registro completo queda en disco en `/opt/chilemon/logs/install-summary.txt`, que podés leer después de cerrar el panel con `sudo cat /opt/chilemon/logs/install-summary.txt`. El instalador activa el soporte de mouse de `tmux`, así que la **rueda del mouse scrollea el panel**; si no hace nada, `Ctrl+B` y después `[` scrollea con las flechas o `PgUp`, y `q` vuelve. Presioná `Enter` para cerrar el panel cuando termines.
->
-> El resumen completo también queda guardado en **`/opt/chilemon/logs/install-summary.txt`**, así que podés recuperarlo después con `sudo cat /opt/chilemon/logs/install-summary.txt` aunque el panel se haya cerrado o se haya cortado el SSH.
+> El registro completo de una instalación terminada siempre queda en disco, sin colores de terminal, en `/opt/chilemon/logs/install-summary.txt` — leelo cuando quieras con `sudo cat /opt/chilemon/logs/install-summary.txt`. El **último bloque que imprime el instalador son los datos de acceso** (dirección, usuario web, contraseña generada), así que también es lo que ves apenas te reconectás.
 
 Alternativa manual (solo si `git` ya está instalado):
 
@@ -280,7 +281,7 @@ cd /opt/chilemon && sudo bash install/install_chilemon.sh
 El instalador ejecuta **14 pasos**:
 1. Validar estructura del repositorio
 2. Instalar dependencias base (git, Apache, PHP con SQLite/curl/mbstring, Python 3, sudo)
-3. Pedir los datos del nodo (NUEVO) o leer la configuración existente (ACTUALIZACIÓN)
+3. Pedir los datos del nodo con sus valores detectados (NUEVO) o leer la configuración existente (ACTUALIZACIÓN)
 4. Preparar carpetas y permisos
 5. Endurecer los permisos del repositorio para actualizaciones desde el dashboard
 6. Generar la configuración local (NUEVO) o preservar la existente (ACTUALIZACIÓN)
@@ -293,7 +294,7 @@ El instalador ejecuta **14 pasos**:
 13. **Instalar el puente WebRTC** (PTT desde el navegador — aiohttp, aiortc, websockets, servicio systemd)
 14. Crear el usuario administrador (NUEVO) o ejecutar la verificación (ACTUALIZACIÓN)
 
-> ⚠️ **Instalación NUEVA**: Ten a mano tu **número de nodo** ASL y la **clave AMI**. La clave AMI es el valor `secret=` del bloque `[admin]` en `/etc/asterisk/manager.conf`. El instalador ya detecta el host, puerto y usuario AMI, así que solo te pide la clave. También pregunta por la IP/host del servidor (ya prellenada), una descripción corta para tu nodo y una URL opcional del hub del mapa comunitario — presioná Enter para aceptar el valor por defecto u omitir.
+> ⚠️ **Instalación NUEVA**: El instalador detecta solo el número de nodo en `/etc/asterisk/rpt.conf` y las credenciales AMI en `/etc/asterisk/manager.conf` — nunca te pide la clave AMI. Después hace cuatro preguntas, cada una prellenada con su valor detectado: número de nodo, servidor (URL de acceso), texto del encabezado y URL del hub del mapa. Presioná `Enter` para aceptar un valor o escribilo para cambiarlo. El usuario y la contraseña web los elegís vos en el paso 14.
 
 > 💡 **ACTUALIZACIÓN (sistema existente)**: Si ya existe `config/local.php`, el instalador omite las preguntas, preserva tu configuración y solo agrega lo que falta.
 
@@ -345,9 +346,9 @@ sudo bash install
 
 #### 3.4 Instalar ChileMon
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo apt-get update -qq && sudo apt-get install -y -qq tmux && tmux new-session -A -s chilemon 'sudo bash /tmp/bootstrap.sh; echo; printf "Press Enter to close this panel... "; stty -echo; read _; stty echo'
+curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bootstrap.sh -o /tmp/bootstrap.sh && sudo bash /tmp/bootstrap.sh
 ```
-> El instalador detecta automáticamente modo NUEVO vs ACTUALIZACIÓN. En modo NUEVO pide el número de nodo y la clave AMI, y genera todos los secretos WebRTC.
+> El instalador detecta automáticamente modo NUEVO vs ACTUALIZACIÓN. En modo NUEVO pide número de nodo, servidor, texto del encabezado y URL del hub del mapa — cada uno prellenado con su valor detectado, así que `Enter` lo acepta. Las credenciales AMI se detectan en `/etc/asterisk/manager.conf` y nunca se piden. Si se corta la SSH, reconectá y volvé a ejecutar el mismo comando: el instalador continúa sin romper nada.
 
 #### 3.5 Acceder al Dashboard
 Abrí `http://<ip-de-tu-vm>/chilemon` — PTT desde el navegador incluido 🇨🇱
