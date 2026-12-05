@@ -64,6 +64,7 @@ class UninstallPlan:
     app_dir: Path
     paths: set[Path] = field(default_factory=set)
     staging_dirs: list[Path] = field(default_factory=list)
+    repo_paths: list[Path] = field(default_factory=list)
     keep_config: bool = False
 
     def describe(self) -> list[str]:
@@ -72,11 +73,48 @@ class UninstallPlan:
             lines.append(f"  remove  {path}")
         for path in self.staging_dirs:
             lines.append(f"  remove  {path}")
-        lines.append(f"  autostart  task '{TASK_NAME}', HKCU Run value and Startup shortcut")
+        lines.append(f"  autostart  task '{TASK_NAME}', HKCU Run values, Startup shortcut")
         lines.append(f"  firewall   rule '{FIREWALL_RULE}' (administrator only)")
+        if self.repo_paths:
+            lines.append("  report     repository companion code (NOT removed — run 'git pull' or delete manually):")
+            for path in self.repo_paths:
+                lines.append(f"             {path}")
         if self.keep_config:
             lines.append("  keep     config.toml and logs (--keep-config)")
         return lines
+
+
+def _find_repo_companion_paths() -> list[Path]:
+    """Find companion code living in git repositories (not under ~/.chilemon).
+
+    These are reported but never deleted: the repository may contain
+    uncommitted work, and deleting it would surprise developers who cloned
+    ChileMon for local development.
+    """
+    if os.name != "nt":
+        return []
+    found: list[Path] = []
+    # Check common locations where a repo might live.
+    search_roots = [
+        Path.home() / "chilemon",
+        Path.home() / "Chilemon",
+        Path.home() / "Projects" / "chilemon",
+        Path.home() / "Projects" / "Chilemon",
+        Path.home() / "dev" / "chilemon",
+        Path.home() / "dev" / "Chilemon",
+        Path("C:\\www\\chilemon"),
+        Path("C:\\chilemon"),
+        Path("D:\\chilemon"),
+    ]
+    for root in search_roots:
+        if not root.is_dir():
+            continue
+        # Check if this looks like a ChileMon repo (has companion/ and .git).
+        companion_dir = root / "companion"
+        git_dir = root / ".git"
+        if companion_dir.is_dir() and git_dir.exists():
+            found.append(companion_dir)
+    return found
 
 
 def build_plan(home: Path, *, temp: Path | None = None, keep_config: bool = False) -> UninstallPlan:
@@ -99,6 +137,9 @@ def build_plan(home: Path, *, temp: Path | None = None, keep_config: bool = Fals
                 (path for path in temp_dir.glob(f"{STAGING_PREFIX}*") if path.is_dir()),
                 key=str,
             )
+
+    # Detect repository companion code (reported, not deleted).
+    plan.repo_paths = _find_repo_companion_paths()
     return plan
 
 
@@ -202,9 +243,63 @@ def _startup_shortcut(home: Path) -> Path:
     )
 
 
+def _find_companion_run_values() -> list[tuple[str, str]]:
+    """Find HKCU Run values whose command line references the companion.
+
+    Returns (value_name, command_line) pairs. Covers both the canonical
+    TASK_NAME and any custom name an operator may have used when the
+    autostart was registered from a repository checkout.
+    """
+    if os.name != "nt":
+        return []
+    runkey = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
+    result = subprocess.run(
+        ["reg", "query", runkey], capture_output=True, text=True, check=False
+    )
+    if result.returncode != 0:
+        return []
+    found: list[tuple[str, str]] = []
+    current_name = ""
+    for line in result.stdout.splitlines():
+        line = line.strip()
+        if not line or line.startswith("HKEY_"):
+            continue
+        parts = line.split(None, 2)
+        if len(parts) >= 2 and parts[1] == "REG_SZ":
+            current_name = parts[0]
+            value = parts[2] if len(parts) > 2 else ""
+            lowered = value.lower()
+            if "companion" in lowered and ("autostart" in lowered or "start-companion" in lowered):
+                found.append((current_name, value))
+    return found
+
+
+def _find_companion_scheduled_tasks() -> list[str]:
+    """Find scheduled tasks whose name or action references the companion."""
+    if os.name != "nt":
+        return []
+    result = subprocess.run(
+        ["schtasks", "/query", "/fo", "CSV", "/nh"],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode != 0:
+        return []
+    found: list[str] = []
+    for line in result.stdout.splitlines():
+        parts = line.split(",")
+        if len(parts) < 2:
+            continue
+        task_name = parts[0].strip('"')
+        if "companion" in task_name.lower():
+            found.append(task_name)
+    return found
+
+
 def _default_remove_autostart(home: Path) -> list[str]:
     removed: list[str] = []
     runkey = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
+
+    # Remove the canonical task and Run value by name.
     for label, args in (
         ("scheduled task", ["schtasks", "/delete", "/tn", TASK_NAME, "/f"]),
         ("HKCU Run value", ["reg", "delete", runkey, "/v", TASK_NAME, "/f"]),
@@ -212,6 +307,27 @@ def _default_remove_autostart(home: Path) -> list[str]:
         result = subprocess.run(args, capture_output=True, check=False)
         if result.returncode == 0:
             removed.append(label)
+
+    # Remove any companion-related Run values (covers repo-path autostarts).
+    for name, _cmd in _find_companion_run_values():
+        result = subprocess.run(
+            ["reg", "delete", runkey, "/v", name, "/f"],
+            capture_output=True, check=False,
+        )
+        if result.returncode == 0 and name != TASK_NAME:
+            removed.append(f"HKCU Run value '{name}'")
+
+    # Remove any companion-related scheduled tasks.
+    for task_name in _find_companion_scheduled_tasks():
+        if task_name == TASK_NAME:
+            continue  # already handled above
+        result = subprocess.run(
+            ["schtasks", "/delete", "/tn", task_name, "/f"],
+            capture_output=True, check=False,
+        )
+        if result.returncode == 0:
+            removed.append(f"scheduled task '{task_name}'")
+
     shortcut = _startup_shortcut(home)
     if shortcut.exists():
         shortcut.unlink()
@@ -238,6 +354,17 @@ def _default_verify_autostart(home: Path) -> list[str]:
         result = subprocess.run(args, capture_output=True, check=False)
         if result.returncode == 0:
             remaining.append(label)
+
+    # Check for any remaining companion-related Run values.
+    for name, _cmd in _find_companion_run_values():
+        if name != TASK_NAME:
+            remaining.append(f"HKCU Run value '{name}'")
+
+    # Check for any remaining companion-related scheduled tasks.
+    for task_name in _find_companion_scheduled_tasks():
+        if task_name != TASK_NAME:
+            remaining.append(f"scheduled task '{task_name}'")
+
     if _startup_shortcut(home).exists():
         remaining.append("Startup shortcut")
     return remaining
@@ -385,6 +512,10 @@ def main(
     say("  - the downloaded Companion .bat in your Downloads folder")
     if unknown_pids:
         say(f"  - PID(s) {', '.join(map(str, unknown_pids))} on port {COMPANION_PORT}: not the Companion, left running")
+    if plan.repo_paths:
+        say("  - repository companion code (run 'git pull' to update, or delete manually):")
+        for path in plan.repo_paths:
+            say(f"      {path}")
     say("Companion fully removed.")
     return 0
 

@@ -335,6 +335,44 @@ El instalador ejecuta **14 pasos**:
 
 Después de instalar, abrí `http://<ip-de-tu-pi>/chilemon` e ingresá con el usuario administrador creado en el paso 14.
 
+### 🗑️ Desinstalación
+
+Para eliminar ChileMon del nodo — ya sea para una reinstalación limpia o porque no lo necesitás más:
+
+```bash
+cd /opt/chilemon && sudo bash install/install_chilemon.sh --uninstall
+```
+
+El desinstalador **siempre crea un backup** de los archivos modificados en `/opt/chilemon/backups/uninstall-$TIMESTAMP/` antes de tocar nada. Después muestra qué se va a eliminar y pide confirmación.
+
+**Qué elimina:**
+- Configuración de Apache (`chilemon.conf`, `chilemon-websocket.conf`)
+- Regla sudoers y wrapper seguro
+- Servicio systemd `chilemon-webrtc` y su archivo de entorno
+- Usuario de servicio `chilemon`
+- Secciones de ChileMon en Asterisk (`[webrtc-bridge]`, `[companion-app]`, `[radio-companion]`, `phonelogin`, `calltokenoptional`) — solo las secciones agregadas por ChileMon, nunca los archivos completos
+
+**Qué conserva** (para que la reinstalación funcione sin volver a configurar nada):
+- `config/local.php` (secretos y configuración)
+- `data/chilemon.sqlite` (base de datos)
+- `logs/`
+- Los archivos de Asterisk (solo se limpian las secciones de ChileMon)
+
+**Banderas adicionales:**
+
+```bash
+# También eliminar config, datos y logs (instalación nueva desde cero)
+sudo bash install/install_chilemon.sh --uninstall --purge
+
+# También eliminar el directorio del repositorio (/opt/chilemon)
+sudo bash install/install_chilemon.sh --uninstall --remove-repository
+
+# Omitir la confirmación (para automatización)
+sudo bash install/install_chilemon.sh --uninstall --yes
+```
+
+> 💡 **Para reinstalar desde cero**, usá `--uninstall --purge`. Sin `--purge`, el instalador detecta `config/local.php` existente y entra en modo ACTUALIZACIÓN en vez de NUEVA instalación.
+
 ### 🖥️ Companion de Windows (PTT desde el navegador)
 
 1. En el dashboard, hacé clic en **Companion App** para descargar `chilemon-companion-install.bat`.

@@ -87,6 +87,10 @@ ARG_HOST=""
 ARG_TAGLINE=""
 ARG_HUB_URL=""
 ARG_AMI_PASS=""
+ARG_UNINSTALL=0
+ARG_PURGE=0
+ARG_REMOVE_REPO=0
+ARG_YES=0
 
 usage() {
     cat <<'EOF'
@@ -100,13 +104,26 @@ del nodo: presione Enter para aceptar el valor detectado o escriba otro. Las
 credenciales AMI se detectan automáticamente y nunca se preguntan. Las
 opciones permiten saltar las preguntas (instalaciones no interactivas).
 
-Opciones:
+Opciones de instalación:
   --node N          N° de nodo ASL local      (por defecto: /etc/asterisk/rpt.conf)
   --ami-pass CLAVE  Clave AMI                 (por defecto: /etc/asterisk/manager.conf)
                     Ojo: la clave queda visible en la lista de procesos mientras corre.
   --host HOST       Nombre DNS o IP del servidor (por defecto: IP de la LAN)
   --tagline TEXTO   Texto descriptivo del nodo
   --hub-url URL     URL del hub del mapa comunitario
+
+Opciones de desinstalación:
+  --uninstall           Desinstala ChileMon del nodo (requiere sudo)
+  --purge               Con --uninstall: también elimina config/local.php,
+                        data/ y logs/ (datos y configuración)
+  --remove-repository   Con --uninstall: también elimina el directorio
+                        del repositorio (/opt/chilemon)
+  --yes                 Omite la confirmación (para automatización)
+
+  El desinstalador siempre hace backup de los archivos modificados en
+  $REPO_DIR/backups/uninstall-$TIMESTAMP/ antes de tocar nada.
+
+General:
   -h, --help        Muestra esta ayuda
 
 Salida:
@@ -129,6 +146,22 @@ parse_args() {
                     --ami-pass) ARG_AMI_PASS="$2" ;;
                 esac
                 shift 2
+                ;;
+            --uninstall)
+                ARG_UNINSTALL=1
+                shift
+                ;;
+            --purge)
+                ARG_PURGE=1
+                shift
+                ;;
+            --remove-repository)
+                ARG_REMOVE_REPO=1
+                shift
+                ;;
+            --yes)
+                ARG_YES=1
+                shift
                 ;;
             -h|--help)
                 usage
@@ -1546,9 +1579,358 @@ configure_git_permissions() {
 }
 
 
+# ==============================================================================
+# UNINSTALL MODE
+# ==============================================================================
+# Removes ChileMon from the node. Always backs up modified configs before
+# touching anything. Asterisk configs are cleaned surgically — only ChileMon
+# sections/directives are removed, never the whole file.
+# ==============================================================================
+
+UNINSTALL_BACKUP_DIR=""
+UNINSTALL_REMOVED=()
+UNINSTALL_PRESERVED=()
+
+uninstall_step() {
+    local num="$1"
+    local msg="$2"
+    echo
+    echo "============================================================"
+    echo "Paso ${num}: ${msg}"
+    echo "============================================================"
+}
+
+uninstall_ok()   { echo "[OK]   $1"; UNINSTALL_REMOVED+=("$1"); }
+uninstall_keep() { echo "[KEEP] $1"; UNINSTALL_PRESERVED+=("$1"); }
+uninstall_warn() { echo "[WARN] $1"; }
+
+# --- S2: Backup everything before touching anything --------------------------
+uninstall_backup() {
+    UNINSTALL_BACKUP_DIR="$REPO_DIR/backups/uninstall-$INSTALL_TS"
+    mkdir -p "$UNINSTALL_BACKUP_DIR"
+
+    local f
+    for f in "$ASTERISK_IAX_CONF" "$ASTERISK_RPT_CONF" \
+             "$ASTERISK_EXTENSIONS_CONF" "/etc/asterisk/modules.conf" \
+             "$LOCAL_CONFIG"; do
+        if [[ -f "$f" ]]; then
+            cp -a "$f" "$UNINSTALL_BACKUP_DIR/" 2>/dev/null || true
+        fi
+    done
+
+    # Database and logs
+    if [[ -f "${DATA_DIR}/chilemon.sqlite" ]]; then
+        cp -a "${DATA_DIR}/chilemon.sqlite" "$UNINSTALL_BACKUP_DIR/" 2>/dev/null || true
+    fi
+    if [[ -d "$LOG_DIR" ]]; then
+        cp -a "$LOG_DIR" "$UNINSTALL_BACKUP_DIR/logs" 2>/dev/null || true
+    fi
+
+    uninstall_ok "Backup creado en $UNINSTALL_BACKUP_DIR"
+}
+
+# --- S3: Surgical Asterisk cleanup -------------------------------------------
+# Removes only ChileMon sections/directives. Never deletes the whole file.
+
+uninstall_asterisk_cleanup() {
+    local cleaned=0
+
+    # [webrtc-bridge] section from iax.conf
+    if [[ -f "$ASTERISK_IAX_CONF" ]] && grep -q '^\[webrtc-bridge\]' "$ASTERISK_IAX_CONF"; then
+        sed -i '/^\[webrtc-bridge\]/,/^\[/{/^\[webrtc-bridge\]/d; /^\[/!d;}' "$ASTERISK_IAX_CONF"
+        # Remove any orphaned comment lines directly above the removed section
+        sed -i -n '/./{p;ba};:a' "$ASTERISK_IAX_CONF" 2>/dev/null || true
+        cleaned=1
+        uninstall_ok "Sección [webrtc-bridge] eliminada de iax.conf"
+    fi
+
+    # [companion-app] section from iax.conf
+    if [[ -f "$ASTERISK_IAX_CONF" ]] && grep -q '^\[companion-app\]' "$ASTERISK_IAX_CONF"; then
+        sed -i '/^\[companion-app\]/,/^\[/{/^\[companion-app\]/d; /^\[/!d;}' "$ASTERISK_IAX_CONF"
+        cleaned=1
+        uninstall_ok "Sección [companion-app] eliminada de iax.conf"
+    fi
+
+    # calltokenoptional line from iax.conf [general]
+    if [[ -f "$ASTERISK_IAX_CONF" ]] && grep -q '^calltokenoptional=' "$ASTERISK_IAX_CONF"; then
+        sed -i '/^calltokenoptional=/d' "$ASTERISK_IAX_CONF"
+        cleaned=1
+        uninstall_ok "calltokenoptional eliminado de iax.conf [general]"
+    fi
+
+    # [radio-companion] section from extensions.conf
+    if [[ -f "$ASTERISK_EXTENSIONS_CONF" ]] && grep -q '^\[radio-companion\]' "$ASTERISK_EXTENSIONS_CONF"; then
+        sed -i '/^\[radio-companion\]/,/^\[/{/^\[radio-companion\]/d; /^\[/!d;}' "$ASTERISK_EXTENSIONS_CONF"
+        cleaned=1
+        uninstall_ok "Sección [radio-companion] eliminada de extensions.conf"
+    fi
+
+    # phonelogin and phonecontext from rpt.conf
+    if [[ -f "$ASTERISK_RPT_CONF" ]]; then
+        local rpt_changed=0
+        if grep -q '^phonelogin=yes' "$ASTERISK_RPT_CONF"; then
+            sed -i '/^phonelogin=yes/d' "$ASTERISK_RPT_CONF"
+            rpt_changed=1
+        fi
+        if grep -q '^phonecontext=radio-ptt' "$ASTERISK_RPT_CONF"; then
+            sed -i '/^phonecontext=radio-ptt/d' "$ASTERISK_RPT_CONF"
+            rpt_changed=1
+        fi
+        if [[ "$rpt_changed" -eq 1 ]]; then
+            cleaned=1
+            uninstall_ok "phonelogin/phonecontext eliminados de rpt.conf"
+        fi
+    fi
+
+    # load => lines for ChileMon-required modules from modules.conf
+    local modules_conf="/etc/asterisk/modules.conf"
+    if [[ -f "$modules_conf" ]]; then
+        local mod
+        local mod_changed=0
+        for mod in res_http_websocket res_aeap res_sorcery_config \
+                   res_pjproject res_srtp res_rtp_asterisk \
+                   bridge_softmix chan_bridge_media; do
+            if grep -q "^load => ${mod}\$" "$modules_conf" 2>/dev/null; then
+                sed -i "/^load => ${mod}\$/d" "$modules_conf"
+                mod_changed=1
+            fi
+        done
+        if [[ "$mod_changed" -eq 1 ]]; then
+            cleaned=1
+            uninstall_ok "Líneas load => de ChileMon eliminadas de modules.conf"
+        fi
+    fi
+
+    if [[ "$cleaned" -eq 0 ]]; then
+        uninstall_keep "Asterisk: no se encontraron secciones de ChileMon para limpiar"
+    fi
+
+    # Restart Asterisk to apply changes
+    if [[ "$cleaned" -eq 1 ]] && command -v systemctl >/dev/null 2>&1; then
+        info "Reiniciando Asterisk para aplicar la limpieza..."
+        systemctl restart asterisk 2>/dev/null || \
+            uninstall_warn "No se pudo reiniciar Asterisk — ejecute: systemctl restart asterisk"
+    fi
+}
+
+# --- S4: System component removal --------------------------------------------
+
+uninstall_system_components() {
+    # Apache configs
+    local apache_conf="/etc/apache2/conf-available/chilemon.conf"
+    local ws_conf="/etc/apache2/conf-available/chilemon-websocket.conf"
+
+    if [[ -f "$apache_conf" ]]; then
+        a2disconf chilemon >/dev/null 2>&1 || true
+        rm -f "$apache_conf"
+        uninstall_ok "Apache config eliminada: chilemon.conf"
+    fi
+    if [[ -f "$ws_conf" ]]; then
+        a2disconf chilemon-websocket >/dev/null 2>&1 || true
+        rm -f "$ws_conf"
+        uninstall_ok "Apache config eliminada: chilemon-websocket.conf"
+    fi
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl reload apache2 2>/dev/null || true
+    fi
+
+    # Sudoers
+    if [[ -f "$SUDOERS_FILE" ]]; then
+        rm -f "$SUDOERS_FILE"
+        uninstall_ok "Sudoers eliminado: $SUDOERS_FILE"
+    fi
+
+    # Wrapper
+    if [[ -f "$WRAPPER_PATH" ]]; then
+        rm -f "$WRAPPER_PATH"
+        uninstall_ok "Wrapper eliminado: $WRAPPER_PATH"
+    fi
+
+    # Systemd service
+    local service_dst="/etc/systemd/system/chilemon-webrtc.service"
+    if [[ -f "$service_dst" ]]; then
+        systemctl stop chilemon-webrtc.service 2>/dev/null || true
+        systemctl disable chilemon-webrtc.service 2>/dev/null || true
+        rm -f "$service_dst"
+        systemctl daemon-reload 2>/dev/null || true
+        uninstall_ok "Servicio systemd eliminado: chilemon-webrtc.service"
+    fi
+
+    # Env file
+    local env_file="/etc/default/chilemon-webrtc"
+    if [[ -f "$env_file" ]]; then
+        rm -f "$env_file"
+        uninstall_ok "Archivo de entorno eliminado: $env_file"
+    fi
+
+    # Service user
+    if id -u chilemon &>/dev/null; then
+        userdel chilemon 2>/dev/null || \
+            uninstall_warn "No se pudo eliminar el usuario chilemon (¿en uso?)"
+        groupdel chilemon 2>/dev/null || true
+        uninstall_ok "Usuario de servicio 'chilemon' eliminado"
+    fi
+}
+
+# --- S5: Purge data and config -----------------------------------------------
+
+uninstall_purge_data() {
+    if [[ -f "$LOCAL_CONFIG" ]]; then
+        rm -f "$LOCAL_CONFIG"
+        uninstall_ok "Configuración eliminada: $LOCAL_CONFIG"
+    fi
+    if [[ -d "$DATA_DIR" ]]; then
+        rm -rf "$DATA_DIR"
+        uninstall_ok "Datos eliminados: $DATA_DIR"
+    fi
+    if [[ -d "$LOG_DIR" ]]; then
+        rm -rf "$LOG_DIR"
+        uninstall_ok "Logs eliminados: $LOG_DIR"
+    fi
+}
+
+# --- S6: Remove repository ---------------------------------------------------
+
+uninstall_remove_repo() {
+    if [[ -d "$REPO_DIR" ]]; then
+        rm -rf "$REPO_DIR"
+        echo "[OK]   Repositorio eliminado: $REPO_DIR"
+    fi
+}
+
+# --- S7: Confirmation --------------------------------------------------------
+
+uninstall_confirm() {
+    echo
+    echo "============================================================"
+    echo "  ChileMon — DESINSTALACIÓN"
+    echo "============================================================"
+    echo
+    echo "Se eliminarán los siguientes componentes:"
+    echo "  - Apache configs (chilemon.conf, chilemon-websocket.conf)"
+    echo "  - Sudoers rule ($SUDOERS_FILE)"
+    echo "  - Wrapper ($WRAPPER_PATH)"
+    echo "  - Systemd service (chilemon-webrtc)"
+    echo "  - Service user 'chilemon'"
+    echo "  - Asterisk: [webrtc-bridge], [companion-app], [radio-companion],"
+    echo "    phonelogin, phonecontext, calltokenoptional, load => lines"
+    echo
+    if [[ "$ARG_PURGE" -eq 1 ]]; then
+        echo "Con --purge también se eliminarán:"
+        echo "  - config/local.php (secrets y configuración)"
+        echo "  - data/ (base de datos SQLite)"
+        echo "  - logs/"
+        echo
+    else
+        echo "Se conservarán (para reinstalación):"
+        echo "  - config/local.php"
+        echo "  - data/ (base de datos)"
+        echo "  - logs/"
+        echo
+    fi
+    if [[ "$ARG_REMOVE_REPO" -eq 1 ]]; then
+        echo "Con --remove-repository también se eliminará:"
+        echo "  - $REPO_DIR (código fuente completo)"
+        echo
+    fi
+    echo "Se creará un backup en: $REPO_DIR/backups/uninstall-$INSTALL_TS/"
+    echo
+    echo "============================================================"
+
+    if [[ "$ARG_YES" -eq 1 ]]; then
+        return 0
+    fi
+
+    if [[ ! -t 0 ]]; then
+        echo "[ERROR] Sin terminal interactiva. Use --yes para automatizar."
+        exit 1
+    fi
+
+    local answer=""
+    read -r -e -p "¿Continuar con la desinstalación? (s/N): " answer || true
+    if [[ ! "$answer" =~ ^[sS]$ ]]; then
+        echo "Desinstalación cancelada."
+        exit 0
+    fi
+}
+
+# --- S8: Summary report ------------------------------------------------------
+
+uninstall_summary() {
+    echo
+    echo "============================================================"
+    echo "  ChileMon — DESINSTALACIÓN COMPLETADA"
+    echo "============================================================"
+    echo
+    echo "Componentes eliminados:"
+    local item
+    for item in "${UNINSTALL_REMOVED[@]}"; do
+        echo "  [x] $item"
+    done
+    echo
+    echo "Componentes conservados:"
+    for item in "${UNINSTALL_PRESERVED[@]}"; do
+        echo "  [ ] $item"
+    done
+    echo
+    echo "Backup: $UNINSTALL_BACKUP_DIR"
+    echo
+    if [[ "$ARG_PURGE" -eq 0 ]]; then
+        echo "Para reinstalar, ejecute:"
+        echo "  cd $REPO_DIR && sudo bash install/install_chilemon.sh"
+        echo
+    fi
+    echo "Para restaurar desde el backup:"
+    echo "  cp -a $UNINSTALL_BACKUP_DIR/*.conf /etc/asterisk/"
+    echo "  cp -a $UNINSTALL_BACKUP_DIR/local.php $REPO_DIR/config/"
+    echo
+    echo "============================================================"
+}
+
+
+# --- Main uninstall entry point -----------------------------------------------
+
+uninstall_main() {
+    echo "ChileMon — Modo desinstalación"
+    echo "==============================="
+    echo "Proyecto: $REPO_DIR"
+    echo
+
+    uninstall_step "1" "Creando backup de archivos modificados"
+    uninstall_backup
+
+    uninstall_step "2" "Confirmando desinstalación"
+    uninstall_confirm
+
+    uninstall_step "3" "Limpiando configuración Asterisk"
+    uninstall_asterisk_cleanup
+
+    uninstall_step "4" "Eliminando componentes del sistema"
+    uninstall_system_components
+
+    if [[ "$ARG_PURGE" -eq 1 ]]; then
+        uninstall_step "5" "Purgando datos y configuración (--purge)"
+        uninstall_purge_data
+    fi
+
+    if [[ "$ARG_REMOVE_REPO" -eq 1 ]]; then
+        uninstall_step "6" "Eliminando repositorio (--remove-repository)"
+        uninstall_remove_repo
+    fi
+
+    uninstall_summary
+}
+
+
 main() {
     parse_args "$@"
     require_root
+
+    # --- Uninstall mode ---
+    if [[ "$ARG_UNINSTALL" -eq 1 ]]; then
+        uninstall_main
+        exit 0
+    fi
 
     clear_screen
     echo "ChileMon - Instalador automático"

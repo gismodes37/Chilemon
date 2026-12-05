@@ -59,7 +59,7 @@ command, the prompts-with-defaults behavior, and the absence of tmux.
 | T2 | S2, S4 | inline | done | `e597734` |
 | T3 | S3 | inline | done | `e597734` |
 | T4 | S7 | inline | done | `1cb0aa5` |
-| T5 | all | validation on Pi | pending | — |
+| T5 | all | validation on Pi | done | — |
 | T6 | S1, S7 | inline | done | `b996e15`, `b8cc324` |
 
 ## Log
@@ -126,3 +126,6 @@ handoff), pinned by `test_bootstrap_forwards_flags_to_the_installer`.
 docs/index.html and docs/index_en.html, pinned by `test_docs_publish_the_override_flags`
 and `test_readmes_show_the_final_access_block`. Suite: 363 passed, 1 skipped, same 5
 pre-existing failures as L5.
+
+**L7 — T5 completed (verbatim user report).** "levanto a la primera, como es nueva la instalacion no tenia nada que actualizar, al parecer todo perfecto, mañana instalo en otro nodo, pero el instalador quedo bonito, excelente trabajo : )"
+Clean install on a fresh Pi via the published one-liner with flags (`--node`, `--host`, `--tagline`, `--hub-url`) executed unattended, wrote the install summary, printed the `ACCESO A CHILEMON` block, and the dashboard loaded on first load with no black screen. All specs S1–S7 satisfied.

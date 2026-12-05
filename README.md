@@ -339,6 +339,44 @@ The installer runs **14 steps**:
 
 After installation, open `http://<your-pi-ip>/chilemon` and log in with the admin user created in step 14.
 
+### 🗑️ Uninstalling
+
+To remove ChileMon from the node — whether for a clean reinstall or because you no longer need it:
+
+```bash
+cd /opt/chilemon && sudo bash install/install_chilemon.sh --uninstall
+```
+
+The uninstaller **always creates a backup** of modified files in `/opt/chilemon/backups/uninstall-$TIMESTAMP/` before touching anything. It then shows what will be removed and asks for confirmation.
+
+**What it removes:**
+- Apache configuration (`chilemon.conf`, `chilemon-websocket.conf`)
+- Sudoers rule and secure wrapper
+- `chilemon-webrtc` systemd service and its environment file
+- `chilemon` service user
+- ChileMon sections in Asterisk (`[webrtc-bridge]`, `[companion-app]`, `[radio-companion]`, `phonelogin`, `calltokenoptional`) — only the sections added by ChileMon, never the full files
+
+**What it preserves** (so reinstallation works without reconfiguring anything):
+- `config/local.php` (secrets and configuration)
+- `data/chilemon.sqlite` (database)
+- `logs/`
+- Asterisk config files (only ChileMon sections are cleaned)
+
+**Additional flags:**
+
+```bash
+# Also remove config, data and logs (fresh install from scratch)
+sudo bash install/install_chilemon.sh --uninstall --purge
+
+# Also remove the repository directory (/opt/chilemon)
+sudo bash install/install_chilemon.sh --uninstall --remove-repository
+
+# Skip the confirmation prompt (for automation)
+sudo bash install/install_chilemon.sh --uninstall --yes
+```
+
+> 💡 **To reinstall from scratch**, use `--uninstall --purge`. Without `--purge`, the installer detects the existing `config/local.php` and runs in UPDATE mode instead of a NEW installation.
+
 ### 🖥️ Windows companion (browser PTT)
 
 1. In the dashboard, click **Companion App** to download `chilemon-companion-install.bat`.
