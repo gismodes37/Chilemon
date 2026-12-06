@@ -78,14 +78,14 @@
           <span class="brand-badge"><i class="bi bi-shield-lock"></i> Secure Login</span>
           <span class="brand-badge"><i class="bi bi-database"></i> SQLite</span>
           <span class="brand-badge"><i class="bi bi-terminal"></i> Automatic Installer</span>
-          <span class="brand-badge"><i class="bi bi-tag"></i> v0.4.9 on main</span>
+          <span class="brand-badge"><i class="bi bi-tag"></i> v0.4.10 on main</span>
         </div>
 
         <h1 class="display-5 fw-semibold mb-3">ChileMon</h1>
         <p class="lead opacity-90 mb-4">
           A modern dashboard for <strong>AllStarLink ASL3</strong> nodes, inspired by the Supermon concept,
           but built on a more organized, secure, modular, and installable foundation.
-          The current version on <strong>main</strong> is <strong>v0.4.9</strong> and includes <strong>browser-based PTT, WebRTC/IAX2 bridge, hardened security, installation map, Windows Companion, and audio with automatic microphone detection</strong>.
+          The current version on <strong>main</strong> is <strong>v0.4.10</strong> and includes <strong>browser-based PTT, WebRTC/IAX2 bridge, hardened security, installation map, and Windows Companion with audio selector and ASL-grade RX (native 8000 Hz, no audible resampling)</strong>.
         </p>
 
         <div class="small opacity-75 mb-3">
@@ -107,7 +107,7 @@
 
         <div class="mt-4 small opacity-75">
           <i class="bi bi-info-circle"></i>
-          <strong>New in v0.4.9:</strong> audio device selection with hot-plug detection, fix for silent TX caused by inactive microphones, RX/TX volume control with dB boost, and an update badge that no longer forces Windows volume to 100% on connect.
+          <strong>New in v0.4.10:</strong> RX audio without audible resampling (the Companion opens the device's best variant at a native 8000 Hz), automatic fallback to the device's native rate when it rejects 8000 Hz, and an install-time audio check that fails naming the device when it cannot open the output.
         </div>
       </div>
 
@@ -304,11 +304,39 @@
           </div>
         </div>
 
+        <div class="col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body p-4">
+              <div class="d-flex gap-3">
+                <div class="feature-icon"><i class="bi bi-pc-display"></i></div>
+                <div>
+                  <h3 class="h5 mb-1">Windows Companion</h3>
+                  <p class="text-secondary mb-0">Desktop app that connects the node with real radio audio: input/output selector, RX/TX volume with boost, hot-plug device detection, and a clean uninstaller.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body p-4">
+              <div class="d-flex gap-3">
+                <div class="feature-icon"><i class="bi bi-soundwave"></i></div>
+                <div>
+                  <h3 class="h5 mb-1">ASL-grade Audio</h3>
+                  <p class="text-secondary mb-0">RX opens at a native 8000 Hz when the device allows it and picks the best variant of the same device before resampling. No fixed names or indices: detection is automatic.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
 
       <div class="alert alert-info mt-4">
         <i class="bi bi-lightbulb"></i>
-        <strong>Current status:</strong> <strong>v0.4.10</strong> on <code>main</code> (last tagged release: v0.4.0). Available now: WebRTC PTT, hardened security, roles/rate limiting/CSRF, admin panel, health check, installation map, Companion with audio selector, and TX validated on a real node. <strong>Next focus:</strong> deployment testing, TURN/STUN, HTTPS/WSS, and production hardening.
+        <strong>Current status:</strong> <strong>v0.4.10</strong> on <code>main</code> (last tagged release: v0.4.0). Available now: WebRTC PTT, hardened security, roles/rate limiting/CSRF, admin panel, health check, installation map, Companion with audio selector, RX audio without audible resampling and install-time audio check, and TX validated on a real node. <strong>Next focus:</strong> deployment testing, TURN/STUN, HTTPS/WSS, and production hardening.
       </div>
     </div>
   </section>
@@ -363,7 +391,9 @@
     <div class="container">
       <div class="text-center mb-5">
         <h2 class="h1 section-title">Screenshots</h2>
-        <p class="text-secondary mb-4">Current views of the login, dashboard and operation in v0.4.9.</p>
+        <p class="text-secondary mb-4">Current views of the login, dashboard and operation in v0.4.10.</p>
+      </div>
+
       <div class="row g-4">
         <div class="col-md-6 col-lg-4">
           <div class="card shadow-sm h-100 border-0">
@@ -526,6 +556,7 @@
                 <li><strong>Config</strong>: <span class="kbd">config/app.php</span> + <span class="kbd">config/local.php</span></li>
                 <li><strong>Installer</strong>: <span class="kbd">install/install_chilemon.sh</span> (13 steps)</li>
                 <li><strong>WebRTC Bridge</strong>: <span class="kbd">app/Services/WebRTCBridge/</span> (Python, IAX2 server)</li>
+                <li><strong>Windows Companion</strong>: <span class="kbd">companion/</span> (Python, IAX2 audio on the operator's PC)</li>
                 <li><strong>Asterisk Wrapper</strong>: <span class="kbd">/usr/local/bin/chilemon-rpt</span></li>
                 <li><strong>Tests</strong>: <span class="kbd">tests/</span> (PHPUnit scaffold)</li>
               </ul>
@@ -589,6 +620,7 @@
                 <li><strong>WebRTC PTT</strong> from browser with ASL3-compatible IAX2 bridge.</li>
                 <li>Security: CSRF, rate limiting, roles, node whitelist, no hardcoded credentials.</li>
                 <li>Admin panel, health check, installation map, and Windows Companion with audio selector and RX/TX volume control.</li>
+                <li>RX audio without audible resampling: the Companion opens the device's best variant at a native 8000 Hz and checks audio at install time.</li>
               </ul>
             </div>
           </div>
@@ -602,6 +634,7 @@
                 <li>Companion with RX/TX volume, dB boost, and replay that leaves the Windows volume untouched.</li>
                 <li>Update badge and clean Companion uninstaller in the dashboard.</li>
                 <li>Real-node validation before closing the next tagged release.</li>
+                <li>Clean Companion RX audio: native-rate fallback, native 8000 Hz variant, and install-time audio check.</li>
               </ul>
             </div>
           </div>
@@ -660,13 +693,14 @@
         <div class="col-lg-3">
           <div class="card h-100 shadow-sm border-primary">
             <div class="card-body p-4">
-              <h3 class="h5"><span class="badge text-bg-primary">v0.4.9</span> Current version on main</h3>
-              <div class="small text-secondary mb-2"><i class="bi bi-calendar3"></i> November 2026 · Stable on main</div>
+              <h3 class="h5"><span class="badge text-bg-primary">v0.4.10</span> Current version on main</h3>
+              <div class="small text-secondary mb-2"><i class="bi bi-calendar3"></i> December 2026 · Stable on main</div>
               <ul class="text-secondary mb-0">
                 <li><strong>WebRTC PTT</strong> + IAX2/AMI reversal and stable timestamps</li>
                 <li>Security: CSRF, rate limiting, roles, SRI, whitelist</li>
                 <li>Admin panel, health check, and installation map</li>
                 <li>Windows Companion: audio selector, RX/TX volume, clean uninstaller</li>
+                <li>Native-rate RX without audible resampling (8000 Hz variant) + install-time audio check</li>
                 <li>v0.4.0 base: PTT, hardened security, first stable release</li>
               </ul>
             </div>
@@ -926,7 +960,7 @@
       </div>
       <div class="text-secondary small">
         <div><i class="bi bi-github"></i> Repo: <a href="https://github.com/gismodes37/Chilemon" target="_blank" rel="noreferrer">gismodes37/Chilemon</a></div>
-        <div><i class="bi bi-tag"></i> Version on main: v0.4.9</div>
+        <div><i class="bi bi-tag"></i> Version on main: v0.4.10</div>
         <!--div><i class="bi bi-graph-up"></i> Visitas: <span id="visit-counter">...</span></div-->
         <div><i class="bi bi-person-badge"></i> Autor: Guillermo Ismodes López (CA2IIG)</div>
       </div>
