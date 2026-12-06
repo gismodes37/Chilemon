@@ -142,3 +142,104 @@ def test_output_callback_pads_short_frames_with_silence() -> None:
     engine._output_callback(outdata, 160, SimpleNamespace(), 0)
 
     assert not np.any(outdata), "empty jitter buffer must output digital silence"
+
+
+class _MultiApiSoundDevice:
+    """Two host-API variants share a name; only one may accept 8000 Hz.
+
+    Mirrors Windows: the same headset is listed by WASAPI (native 48000, and
+    it rejects 8000) and by MME (accepts 8000). Pinning it by name must open
+    the MME variant natively, not resample the WASAPI one.
+    """
+
+    def __init__(self, accept_8000_on: set[int]) -> None:
+        self.accept_8000_on = accept_8000_on
+        self.default = SimpleNamespace(device=(0, 1))
+        self.attempts: list[tuple[int, int]] = []
+
+    def query_devices(self, index: int | None = None):
+        devices = [
+            {
+                "name": "System Capture",
+                "hostapi": 0,
+                "default_samplerate": 48000.0,
+                "max_input_channels": 2,
+                "max_output_channels": 0,
+            },
+            {  # WASAPI variant: native 48000
+                "name": "Headset",
+                "hostapi": 1,
+                "default_samplerate": 48000.0,
+                "max_input_channels": 0,
+                "max_output_channels": 2,
+            },
+            {  # MME variant: native 44100
+                "name": "Headset",
+                "hostapi": 0,
+                "default_samplerate": 44100.0,
+                "max_input_channels": 0,
+                "max_output_channels": 2,
+            },
+        ]
+        return devices[index] if index is not None else devices
+
+    def query_hostapis(self) -> list[dict]:
+        return [{"name": "MME"}, {"name": "Windows WASAPI"}]
+
+    def rec(self, frames: int, samplerate: int, channels: int, dtype: str, device: int) -> np.ndarray:
+        return np.full((frames, channels), 900, dtype=np.int16)
+
+    def wait(self) -> None:
+        return None
+
+    def InputStream(self, **kwargs):  # type: ignore[no-untyped-def]
+        return _FakeStream()
+
+    def OutputStream(self, **kwargs):  # type: ignore[no-untyped-def]
+        device = kwargs.get("device")
+        rate = kwargs.get("samplerate")
+        self.attempts.append((device, rate))
+        if rate == RATE and device not in self.accept_8000_on:
+            raise RuntimeError(
+                "Error opening OutputStream: Invalid sample rate [PaErrorCode -9997]"
+            )
+        return _FakeStream()
+
+
+def test_pinned_device_prefers_native_8000_variant(monkeypatch) -> None:
+    """Pinning a headset by name must open an 8000-native variant, not resample."""
+    fake = _MultiApiSoundDevice(accept_8000_on={2})  # only the MME variant
+    monkeypatch.setattr(audio, "sd", fake)
+    engine = AudioEngine(output_device="Headset")
+
+    engine.start()
+
+    try:
+        # WASAPI (device 1) is tried at 8000 and rejected; MME (device 2)
+        # accepts it. No native-rate (44100/48000) attempt means no resampling.
+        assert (1, RATE) in fake.attempts
+        assert (2, RATE) in fake.attempts
+        assert all(rate == RATE for _, rate in fake.attempts)
+        assert engine._output_rate == RATE
+        assert engine._output_stream is not None
+    finally:
+        engine.stop()
+
+
+def test_pinned_device_resamples_only_when_no_variant_accepts_8000(monkeypatch) -> None:
+    """When no same-named variant opens at 8000 Hz, fall back to native + resample."""
+    fake = _MultiApiSoundDevice(accept_8000_on=set())  # none accept 8000
+    monkeypatch.setattr(audio, "sd", fake)
+    engine = AudioEngine(output_device="Headset")
+
+    engine.start()
+
+    try:
+        # Both variants rejected 8000, so the chosen device reopens at 48000.
+        assert (1, RATE) in fake.attempts
+        assert (2, RATE) in fake.attempts
+        assert fake.attempts[-1] == (1, 48000)
+        assert engine._output_rate == 48000
+        assert engine._output_stream is not None
+    finally:
+        engine.stop()

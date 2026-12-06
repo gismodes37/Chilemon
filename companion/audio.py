@@ -488,46 +488,78 @@ class AudioEngine:
 
         # Output stream (speaker) — callback pulls RX audio
         try:
-            # Get device info to determine channel count and native rate
-            device_info = sd.query_devices(output_id)
-            output_channels = min(device_info['max_output_channels'], 2)  # Max 2 (stereo)
-            native_rate = int(device_info.get('default_samplerate', RATE))
-
-            # WASAPI and some Windows host APIs reject non-native sample rates.
-            # Try RATE first (avoids resampling), then fall back to the
-            # device's native rate and resample in the output callback.
-            try:
-                self._output_stream = sd.OutputStream(
-                    samplerate=RATE,
-                    blocksize=FRAMES_PER_BUFFER,
-                    device=output_id,
-                    channels=output_channels,
+            def _open_output(device_id: int, samplerate: int):
+                info = sd.query_devices(device_id)
+                channels = min(int(info["max_output_channels"]), 2)
+                blocksize = (
+                    FRAMES_PER_BUFFER
+                    if samplerate == RATE
+                    else max(FRAMES_PER_BUFFER, int(samplerate * 0.02))
+                )
+                stream = sd.OutputStream(
+                    samplerate=samplerate,
+                    blocksize=blocksize,
+                    device=device_id,
+                    channels=channels,
                     dtype=DTYPE,
                     callback=self._output_callback,
                 )
-                self._output_rate = RATE
-            except Exception as rate_exc:
-                if native_rate != RATE:
-                    logger.info(
-                        "Device rejects %d Hz (%s) — retrying at native %d Hz with resampling",
-                        RATE, rate_exc, native_rate,
-                    )
-                    self._output_stream = sd.OutputStream(
-                        samplerate=native_rate,
-                        blocksize=max(FRAMES_PER_BUFFER, int(native_rate * 0.02)),
-                        device=output_id,
-                        channels=output_channels,
-                        dtype=DTYPE,
-                        callback=self._output_callback,
-                    )
-                    self._output_rate = native_rate
-                else:
-                    raise
+                return stream, channels
+
+            # A Windows device can appear once per host API (MME/DirectSound/
+            # WASAPI). The OS-default ranking may pick a variant that rejects
+            # 8000 Hz and forces resampling, which adds audible imaging noise.
+            # When the operator pins a device by name, try every same-named
+            # variant at 8000 Hz first so the G.711 audio stays on a native
+            # stream; only resample when no variant accepts it.
+            candidate_ids = [output_id]
+            if self._output_device:
+                try:
+                    for cand in AudioEngine._rank_device_candidates(
+                        self._output_device, list(sd.query_devices()), is_input=False
+                    ):
+                        if cand not in candidate_ids:
+                            candidate_ids.append(cand)
+                except Exception:
+                    pass
+
+            opened_channels = 0
+            last_error: Optional[Exception] = None
+            opened = False
+            for device_id in candidate_ids:
+                try:
+                    self._output_stream, opened_channels = _open_output(device_id, RATE)
+                    self._output_rate = RATE
+                    opened = True
+                    if device_id != output_id:
+                        logger.info(
+                            "Opened %s at %d Hz natively (avoids resampling)",
+                            AudioEngine._describe_device(device_id), RATE,
+                        )
+                    break
+                except Exception as rate_exc:
+                    last_error = rate_exc
+                    self._output_stream = None
+
+            if not opened:
+                native_rate = int(
+                    sd.query_devices(output_id).get("default_samplerate", RATE)
+                )
+                if native_rate == RATE:
+                    if last_error is not None:
+                        raise last_error
+                    raise RuntimeError("no output device available")
+                logger.info(
+                    "No %d Hz output variant (%s) — using native %d Hz with resampling",
+                    RATE, last_error, native_rate,
+                )
+                self._output_stream, opened_channels = _open_output(output_id, native_rate)
+                self._output_rate = native_rate
 
             self._output_stream.start()
             logger.info(
                 "Output stream opened: %d channels @ %d Hz",
-                output_channels, self._output_rate,
+                opened_channels, self._output_rate,
             )
         except Exception as exc:
             logger.warning("Failed to open output stream: %s", exc)
@@ -1157,6 +1189,37 @@ class AudioEngine:
         else:
             logger.debug("Input probe readings: %s", readings)
         return best_id
+
+    @staticmethod
+    def _rank_device_candidates(name: str, devices: list, is_input: bool) -> list[int]:
+        """Return device indices matching ``name``, best-first.
+
+        Uses the same ranking as ``_resolve_device`` (exact name, channel
+        count, native sample rate, lower index). A single physical device can
+        be exposed once per Windows host API under one name, so the output
+        opener walks this order to prefer a variant that opens natively
+        instead of falling back to resampling.
+        """
+        needle = str(name or "").strip().lower()
+        if not needle:
+            return []
+        channel_key = "max_input_channels" if is_input else "max_output_channels"
+        matches = [
+            (index, dev)
+            for index, dev in enumerate(devices)
+            if needle in str(dev.get("name", "")).lower()
+            and dev.get(channel_key, 0) > 0
+        ]
+        matches.sort(
+            key=lambda item: (
+                str(item[1]["name"]).lower() == needle,
+                item[1][channel_key],
+                item[1].get("default_samplerate") or 0,
+                -item[0],
+            ),
+            reverse=True,
+        )
+        return [index for index, _ in matches]
 
     @staticmethod
     def _resolve_device(name: str, is_input: bool, log: bool = True) -> int:

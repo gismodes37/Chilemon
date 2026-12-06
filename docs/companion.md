@@ -123,6 +123,8 @@ PTT is still a hard transmit gate: `send_audio()` drops every mic frame unless t
 
 Sample rate is 8 kHz with 160-frame (20 ms) buffers. An empty or unmatched `input_device`/`output_device` follows the real OS default; a numeric ID or a name substring pins a device. Use `python -m companion.main --list-devices` to enumerate them.
 
+On Windows a single device can be exposed once per host API (MME, DirectSound, WASAPI) under the same name, and the host APIs disagree on the sampling rates they accept: WASAPI often rejects 8000 Hz, which would force resampling and add audible imaging noise. When a device is pinned by name, the output opener tries every same-named variant at 8000 Hz first and opens the first one that accepts it natively, so the G.711 audio stays free of resampling. It reopens the chosen device at its native rate and resamples only when no variant accepts 8000 Hz.
+
 `audio_level` is computed on each microphone callback and marshalled to the event loop with `run_coroutine_threadsafe`. A device can stay open and keep firing callbacks while delivering silence after Windows switches its default input. `check_health()` runs every two seconds and reopens the streams when:
 
 - the freshly resolved device IDs differ from those captured at stream open, or
@@ -141,7 +143,7 @@ On Windows, the companion first sets the microphone and speaker endpoint levels 
 
 ### Device selection from the dashboard
 
-The **Audio** modal also offers input and output dropdowns. The companion enumerates the Windows PC's live devices and sends a `audio_device_list` message with `inputs` and `outputs` (`name` plus a human-readable `label`). The dashboard never hardcodes device names or indices. Duplicate names across host APIs are collapsed in favour of the richer variant; the companion still resolves the chosen name dynamically on the next stream start.
+The **Audio** modal also offers input and output dropdowns. The companion enumerates the Windows PC's live devices and sends a `audio_device_list` message with `inputs` and `outputs` (`name` plus a human-readable `label`). The dashboard never hardcodes device names or indices. Duplicate names across host APIs are collapsed in favour of the richer variant; the companion still resolves the chosen name dynamically on the next stream start and, for output, prefers a same-named variant that opens at 8000 Hz natively.
 
 Choosing **Automático** sends an empty name and restores the existing OS-default/probe detection. Any other choice stores the live device name in browser `localStorage` and is applied by the companion under the audio-operation lock. Saved settings are sent once per page load and only resent when changed while the companion is offline, so reconnecting to another node never resets the RX level or restarts healthy streams. Any explicit input is probed at call start: a device that opens but reads digital zero is replaced by the next live mic, whether or not it is the OS default, so TX and the visualizer are not silently dead. Streams are restarted only when the choice actually changes and they are already open; changing a device while idle only affects the next call. No `config.toml` file is edited by this flow. When the Audio modal is opened while idle, the companion reinitializes PortAudio before enumerating so devices connected after startup are discovered. This refresh is skipped while a call is active to avoid cutting audio; reopen the modal after the call.
 
