@@ -49,6 +49,8 @@ For a source checkout, the one-action installer and the launchers live in the re
 
 The configuration search order is `--config`, then `~/.chilemon/config.toml`, then the repo's `companion/config.toml` (`main.py:40-51`). Discovery can rewrite `~/.chilemon/config.toml` with mode `0600` (`main.py:287-339`).
 
+**Audio self-check during install.** The installer runs `python -m companion.audio_check` before registering autostart. It opens input and output once through the same engine a call uses — including the native-rate fallback when a Windows host API (for example WASAPI) rejects 8000 Hz — and prints the devices it chose. When no output stream can be opened, the install exits with an error instead of reporting success. An output that opens but cannot be heard (for example Windows' default digital/HDMI output) is fixed from the dashboard's **Audio** modal by choosing the speakers or headphones.
+
 **Login autostart.** Running `start-companion.bat` once (or `install-autostart.bat` directly) registers `ChileMon Companion` for every logon. The routine is idempotent: it queries the registration first and only creates it when missing. Windows Task Scheduler is preferred; when the user cannot create tasks, the routine falls back to an `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` entry pointing to `autostart-companion.bat` with an absolute path. Both paths call `start-companion.bat --autostart`, where the flag only suppresses the "already running" prompt. A pre-existing Startup shortcut is harmless: if 9093 is already listening, the autostart target exits quietly.
 
 ### Uninstall

@@ -49,6 +49,8 @@ Si se trabaja desde un checkout del código fuente, el instalador de una sola ac
 
 El orden de búsqueda de la configuración es `--config`, luego `~/.chilemon/config.toml` y finalmente `companion/config.toml` del repositorio (`main.py:40-51`). El descubrimiento automático puede reescribir `~/.chilemon/config.toml` con permisos `0600` (`main.py:287-339`).
 
+**Verificación de audio al instalar.** El instalador ejecuta `python -m companion.audio_check` antes de registrar el inicio automático. Abre una vez la entrada y la salida con el mismo motor que usa la llamada —incluido el repliegue a la tasa nativa cuando una API de Windows (por ejemplo WASAPI) rechaza 8000 Hz— e imprime los dispositivos elegidos. Si ningún stream de salida puede abrirse, la instalación termina con error en lugar de informar éxito. Una salida que abre pero no se escucha (por ejemplo la salida digital/HDMI que Windows elige por defecto) se corrige desde el modal **Audio** del panel eligiendo los parlantes o auriculares.
+
 **Inicio automático al iniciar sesión.** Ejecutar `start-companion.bat` una vez (o `install-autostart.bat` directamente) registra `ChileMon Companion` para cada inicio de sesión. La rutina es idempotente: consulta el registro existente y solo lo crea si falta. Se prefiere el Programador de tareas de Windows; cuando el usuario no puede crear tareas, la rutina usa como respaldo una entrada `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` que apunta a `autostart-companion.bat` con una ruta absoluta. Ambos caminos llaman a `start-companion.bat --autostart`, donde la bandera solo evita el aviso de "ya está corriendo". Un acceso directo previo en Startup es inofensivo: si 9093 ya está escuchando, el objetivo de autostart sale silenciosamente.
 
 ### Desinstalación

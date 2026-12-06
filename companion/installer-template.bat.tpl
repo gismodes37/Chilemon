@@ -111,7 +111,22 @@ if errorlevel 1 (
 )
 popd
 
-rem 7. Reuse the repo's idempotent autostart and readiness-checked launcher.
+rem 7. Prove audio I/O opens before registering autostart. A listening port is
+rem    not proof of RX playback; this reuses the real engine (including the
+rem    native-rate fallback) and fails with the device name when no output
+rem    stream can be opened.
+echo [ChileMon] Checking audio input/output...
+pushd "%SRCDIR%"
+python -m companion.audio_check
+if errorlevel 1 (
+    popd
+    echo [ChileMon] ERROR: no audio output device could be opened.
+    echo [ChileMon] Connect speakers or headphones and run this installer again.
+    exit /b 1
+)
+popd
+
+rem 8. Reuse the repo's idempotent autostart and readiness-checked launcher.
 echo [ChileMon] Registering autostart and starting the companion...
 call "%SRCDIR%\companion\install-autostart.bat"
 if errorlevel 1 (

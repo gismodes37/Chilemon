@@ -88,6 +88,15 @@ def test_installer_propagates_exit_codes_at_every_critical_step() -> None:
         assert "if errorlevel 1" in block, marker
 
 
+def test_installer_verifies_audio_before_autostart() -> None:
+    """A listening port is not proof of RX; audio must open before autostart."""
+    assert "companion.audio_check" in TEMPLATE
+    check_at = TEMPLATE.index("companion.audio_check")
+    autostart_at = TEMPLATE.index('call "%SRCDIR%\\companion\\install-autostart.bat"')
+    assert check_at < autostart_at
+    assert "if errorlevel 1" in TEMPLATE[check_at:autostart_at]
+
+
 def test_endpoint_serves_a_bat_not_a_toml() -> None:
     assert "chilemon-companion-install.bat" in ENDPOINT
     assert "application/toml" not in ENDPOINT

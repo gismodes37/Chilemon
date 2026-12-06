@@ -225,6 +225,7 @@ class AudioEngine:
         self._running = False
         self._input_stream: Optional[sd.InputStream] = None
         self._output_stream: Optional[sd.OutputStream] = None
+        self._output_rate: int = RATE  # actual output sample rate (may differ from RATE)
         self._last_input_callback = 0.0
         self._last_output_callback = 0.0
 
@@ -487,23 +488,51 @@ class AudioEngine:
 
         # Output stream (speaker) — callback pulls RX audio
         try:
-            # Get device info to determine channel count
+            # Get device info to determine channel count and native rate
             device_info = sd.query_devices(output_id)
             output_channels = min(device_info['max_output_channels'], 2)  # Max 2 (stereo)
-            
-            self._output_stream = sd.OutputStream(
-                samplerate=RATE,
-                blocksize=FRAMES_PER_BUFFER,
-                device=output_id,
-                channels=output_channels,
-                dtype=DTYPE,
-                callback=self._output_callback,
-            )
+            native_rate = int(device_info.get('default_samplerate', RATE))
+
+            # WASAPI and some Windows host APIs reject non-native sample rates.
+            # Try RATE first (avoids resampling), then fall back to the
+            # device's native rate and resample in the output callback.
+            try:
+                self._output_stream = sd.OutputStream(
+                    samplerate=RATE,
+                    blocksize=FRAMES_PER_BUFFER,
+                    device=output_id,
+                    channels=output_channels,
+                    dtype=DTYPE,
+                    callback=self._output_callback,
+                )
+                self._output_rate = RATE
+            except Exception as rate_exc:
+                if native_rate != RATE:
+                    logger.info(
+                        "Device rejects %d Hz (%s) — retrying at native %d Hz with resampling",
+                        RATE, rate_exc, native_rate,
+                    )
+                    self._output_stream = sd.OutputStream(
+                        samplerate=native_rate,
+                        blocksize=max(FRAMES_PER_BUFFER, int(native_rate * 0.02)),
+                        device=output_id,
+                        channels=output_channels,
+                        dtype=DTYPE,
+                        callback=self._output_callback,
+                    )
+                    self._output_rate = native_rate
+                else:
+                    raise
+
             self._output_stream.start()
-            logger.info("Output stream opened: %d channels", output_channels)
+            logger.info(
+                "Output stream opened: %d channels @ %d Hz",
+                output_channels, self._output_rate,
+            )
         except Exception as exc:
             logger.warning("Failed to open output stream: %s", exc)
             self._output_stream = None
+            self._output_rate = RATE
 
         if self._input_stream is None and self._output_stream is None:
             logger.warning("No audio streams opened — audio is disabled")
@@ -791,23 +820,23 @@ class AudioEngine:
         """Called by sounddevice when speaker needs data.
         
         Pulls ulaw from jitter buffer, converts to PCM int16, fills outdata.
-        Handles both mono and stereo output devices.
+        Handles mono and stereo output. When the device runs at a native rate
+        different from RATE (e.g. WASAPI at 44100/48000), resamples each frame.
         """
         self._last_output_callback = time.monotonic()
 
         if status:
             logger.debug("Output callback status: %s", status)
 
-        # Get next frame from jitter buffer
+        # Get next frame from jitter buffer. Each ulaw frame is 160 bytes
+        # = 160 samples at RATE (8000 Hz) = 20 ms of audio.
         ulaw_payload: Optional[bytes] = self._jitter_buffer.pop()
 
-        if ulaw_payload is not None and len(ulaw_payload) == frames:
+        if ulaw_payload is not None:
             # Feed the visualizer from the received payload before playback.
-            # RX levels travel through the same on_levels hook as TX, tagged
-            # with a direction; input-silence tracking stays TX-only.
             self._emit_levels(ulaw_payload, direction="rx")
 
-            # Convert ulaw -> PCM int16 (mono)
+            # Convert ulaw -> PCM int16 (mono) at RATE (8000 Hz)
             pcm_bytes = ulaw2lin(ulaw_payload)
             mono_data = np.frombuffer(pcm_bytes, dtype=np.int16).reshape(-1, 1)
 
@@ -815,16 +844,53 @@ class AudioEngine:
             # are not resampled or reallocated on every 20 ms frame.
             if self._rx_gain != 1.0:
                 mono_data = apply_gain(mono_data, self._rx_gain)
-            
-            # Duplicate to stereo if output has 2 channels
-            if outdata.shape[1] == 2:
-                outdata[:, 0] = mono_data[:, 0]  # Left
-                outdata[:, 1] = mono_data[:, 0]  # Right
+
+            if self._output_rate != RATE:
+                # Device runs at a different rate: resample to fill the buffer
+                mono_data = self._resample(mono_data, frames)
+
+            # Fill the output buffer
+            available = len(mono_data)
+            if available >= frames:
+                chunk = mono_data[:frames]
             else:
-                outdata[:] = mono_data
+                # Pad with silence if we came up short
+                chunk = np.zeros((frames, 1), dtype=np.int16)
+                chunk[:available] = mono_data
+
+            if outdata.shape[1] == 2:
+                outdata[:, 0] = chunk[:, 0]  # Left
+                outdata[:, 1] = chunk[:, 0]  # Right
+            else:
+                outdata[:] = chunk
         else:
             # No data — silent frame
             outdata.fill(0)
+
+    def _resample(self, mono_data: np.ndarray, target_frames: int) -> np.ndarray:
+        """Linear-interpolation resample from RATE to the output device rate.
+
+        Called only when ``_output_rate != RATE`` (e.g. WASAPI at 44100/48000).
+        Input is int16 mono at 8000 Hz; output is int16 mono at the device
+        rate, sized to fill ``target_frames`` samples.
+        """
+        src_len = len(mono_data)
+        if src_len == 0:
+            return np.zeros((target_frames, 1), dtype=np.int16)
+
+        ratio = self._output_rate / RATE
+        # Number of source samples needed to produce target_frames at device rate
+        src_needed = int(round(target_frames / ratio))
+        src_needed = max(src_needed, 1)
+
+        src_indices = np.linspace(0, src_len - 1, src_needed, dtype=np.float64)
+        src_values = mono_data[:, 0].astype(np.float64)
+        resampled = np.interp(
+            np.linspace(0, src_needed - 1, target_frames),
+            src_indices,
+            src_values,
+        )
+        return np.clip(resampled, -32768, 32767).astype(np.int16).reshape(-1, 1)
 
     # -- Level computation --
 

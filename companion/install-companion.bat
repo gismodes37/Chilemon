@@ -42,7 +42,18 @@ if "%CONFIG_ONLY%"=="1" (
     exit /b 0
 )
 
-rem 2. Autostart: idempotent task / HKCU Run registration.
+rem 2. Audio: prove a speaker stream opens before touching autostart. A
+rem    listening port is not proof of RX playback.
+echo [ChileMon] Checking audio input/output...
+python -m companion.audio_check
+if errorlevel 1 (
+    echo [ChileMon] ERROR: no audio output device could be opened.
+    echo [ChileMon] Connect speakers or headphones and run this installer again.
+    exit /b 1
+)
+echo %DATE% %TIME% [INFO] audio check OK >>"%LOG%"
+
+rem 3. Autostart: idempotent task / HKCU Run registration.
 call "%~dp0install-autostart.bat"
 if errorlevel 1 (
     echo [ChileMon] ERROR: could not register autostart.
@@ -51,7 +62,7 @@ if errorlevel 1 (
 )
 echo %DATE% %TIME% [INFO] autostart step OK >>"%LOG%"
 
-rem 3. Start: returns non-zero when the listener never becomes ready.
+rem 4. Start: returns non-zero when the listener never becomes ready.
 call "%~dp0start-companion.bat"
 if errorlevel 1 (
     echo [ChileMon] ERROR: companion did not start. See "%LOGDIR%\companion-startup.log".

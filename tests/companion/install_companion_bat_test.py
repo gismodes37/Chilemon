@@ -60,6 +60,15 @@ def test_installer_supports_config_only() -> None:
     assert quiet < INSTALL.index("install-autostart.bat")
 
 
+def test_installer_verifies_audio_before_autostart() -> None:
+    """A listening port is not proof of RX; audio must open before autostart."""
+    assert "python -m companion.audio_check" in INSTALL
+    check_at = INSTALL.index("python -m companion.audio_check")
+    autostart_at = INSTALL.index('call "%~dp0install-autostart.bat"')
+    assert check_at < autostart_at
+    assert "if errorlevel 1" in INSTALL[check_at:autostart_at]
+
+
 def test_installer_logs_each_step() -> None:
     assert "companion-install.log" in INSTALL
     assert ">>\"%LOG%\"" in INSTALL
