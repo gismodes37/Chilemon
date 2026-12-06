@@ -51,7 +51,7 @@ if (!defined('APP_NAME')) {
 }
 if (!defined('APP_VERSION')) {
     // Single source of truth for the release version. Bump it on every release.
-    define('APP_VERSION', '0.4.9');
+    define('APP_VERSION', '0.4.10');
 }
 if (!defined('APP_ENV')) {
     // dev|prod (default prod)

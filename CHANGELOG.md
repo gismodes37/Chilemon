@@ -10,6 +10,23 @@ https://semver.org/lang/es/
 
 ---
 
+# [0.4.10] - 2026-12-06
+
+## Audio del Companion: salida sin remuestreo audible
+
+### Corregido
+- **Salida con remuestreo ruidoso al fijar un dispositivo**: al elegir un dispositivo por nombre, el Companion podía resolverlo a una variante WASAPI que rechaza 8000 Hz y terminaba remuestreando 8000→48000 con ruido de imagen audible. Ahora prueba primero todas las variantes homónimas (MME/DirectSound/WASAPI) a 8000 Hz y abre la primera que lo acepte de forma nativa; solo remuestrea si ninguna la acepta.
+- **La misma mejora aplica en Automático**: sin dispositivo fijado, se usa el nombre del dispositivo por defecto resuelto para probar sus variantes a 8000 Hz antes de remuestrear, así una instalación dejada en Automático también queda libre de remuestreo. Sin nombres, índices ni APIs de host fijos: la detección es automática.
+- **RX mudo en dispositivos que rechazan 8000 Hz**: si ninguna variante acepta 8000, la salida se reabre a la tasa nativa del dispositivo y se remuestrea; ya no se pierde el audio de RX.
+
+### Añadido
+- **Verificación de audio al instalar**: el instalador ejecuta `python -m companion.audio_check` y falla indicando el dispositivo cuando no se puede abrir una salida, en vez de reportar éxito.
+
+### Cambiado
+- Documentación del Companion (ES/EN) actualizada con la selección de la variante nativa por API de host.
+
+---
+
 # [0.4.9] - 2026-11-29
 
 ## Audio del Companion y versión instalable en `main`
