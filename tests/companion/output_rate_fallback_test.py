@@ -243,3 +243,30 @@ def test_pinned_device_resamples_only_when_no_variant_accepts_8000(monkeypatch) 
         assert engine._output_stream is not None
     finally:
         engine.stop()
+
+
+def test_auto_default_prefers_native_8000_variant(monkeypatch) -> None:
+    """With no pinned device, the OS default must still avoid resampling.
+
+    The OS default can itself be a host-API variant that rejects 8000 Hz (for
+    example WASAPI). Detection stays automatic: the resolved default's own name
+    is used to try its same-named siblings at 8000 Hz before resampling, so a
+    fresh install left on "Automático" also gets clean G.711 audio.
+    """
+    fake = _MultiApiSoundDevice(accept_8000_on={2})  # default (1) rejects; MME sibling (2) accepts
+    monkeypatch.setattr(audio, "sd", fake)
+    engine = AudioEngine()  # empty output_device -> OS default output (device 1)
+
+    engine.start()
+
+    try:
+        # Default WASAPI (device 1) is tried at 8000 and rejected; the MME
+        # sibling (device 2) accepts it. No native-rate attempt means no
+        # resampling even though nothing was pinned.
+        assert (1, RATE) in fake.attempts
+        assert (2, RATE) in fake.attempts
+        assert all(rate == RATE for _, rate in fake.attempts)
+        assert engine._output_rate == RATE
+        assert engine._output_stream is not None
+    finally:
+        engine.stop()

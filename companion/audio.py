@@ -509,14 +509,22 @@ class AudioEngine:
             # A Windows device can appear once per host API (MME/DirectSound/
             # WASAPI). The OS-default ranking may pick a variant that rejects
             # 8000 Hz and forces resampling, which adds audible imaging noise.
-            # When the operator pins a device by name, try every same-named
-            # variant at 8000 Hz first so the G.711 audio stays on a native
-            # stream; only resample when no variant accepts it.
+            # Try every same-named variant at 8000 Hz first so the G.711 audio
+            # stays on a native stream; only resample when none accepts it.
+            # This holds for a pinned name and for the OS default alike: when
+            # no device is pinned, the resolved default's own name is used, so
+            # detection stays fully automatic (no hardcoded name or host API).
             candidate_ids = [output_id]
-            if self._output_device:
+            needle = self._output_device
+            if not needle:
+                try:
+                    needle = str(sd.query_devices(output_id).get("name", ""))
+                except Exception:
+                    needle = ""
+            if needle:
                 try:
                     for cand in AudioEngine._rank_device_candidates(
-                        self._output_device, list(sd.query_devices()), is_input=False
+                        needle, list(sd.query_devices()), is_input=False
                     ):
                         if cand not in candidate_ids:
                             candidate_ids.append(cand)
