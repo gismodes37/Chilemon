@@ -27,6 +27,14 @@ class AudioEngine(
     private val sampleRate = 16000
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
+    /**
+     * Phones route through the voice-call stream (earpiece/speaker, echo
+     * cancel). Tablets usually have no telephony at all and that stream can be
+     * silently discarded, so they play on the media stream instead.
+     */
+    private val hasTelephony =
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+
     @Volatile private var transmitting = false
     @Volatile private var running = false
 
@@ -56,9 +64,11 @@ class AudioEngine(
         if (minBuf <= 0) return false
         val bufferBytes = minBuf.coerceAtLeast(frameSamples * 2 * 4)
 
-        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-        @Suppress("DEPRECATION")
-        audioManager.isSpeakerphoneOn = true
+        if (hasTelephony) {
+            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = true
+        }
 
         val rec = AudioRecord(
             MediaRecorder.AudioSource.MIC,
@@ -72,8 +82,10 @@ class AudioEngine(
             return false
         }
 
+        val outputStream =
+            if (hasTelephony) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC
         val trk = AudioTrack(
-            AudioManager.STREAM_VOICE_CALL,
+            outputStream,
             sampleRate,
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_16BIT,

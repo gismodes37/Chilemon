@@ -10,7 +10,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
-import android.view.HapticFeedbackConstants
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.MotionEvent
 import android.widget.Button
 import android.widget.EditText
@@ -18,7 +20,11 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.chilemon.companion.pairing.PairingUri
 import com.chilemon.companion.service.PttService
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanIntentResult
+import com.journeyapps.barcodescanner.ScanOptions
 import java.net.URLEncoder
 
 class MainActivity : AppCompatActivity(), PttService.StatusCallback {
@@ -59,6 +65,21 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             }
         }
 
+    /** Camera permission is requested only for the one-time QR pairing. */
+    private val cameraLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                launchScanner()
+            } else {
+                setStatus(getString(R.string.status_camera_denied))
+            }
+        }
+
+    private val scanLauncher =
+        registerForActivityResult(ScanContract()) { result: ScanIntentResult ->
+            onScanResult(result.contents)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -67,9 +88,16 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         hostInput = findViewById(R.id.hostInput)
         tokenInput = findViewById(R.id.tokenInput)
 
-        val prefs = getSharedPreferences("companion", MODE_PRIVATE)
+        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         hostInput.setText(prefs.getString("host", ""))
         tokenInput.setText(prefs.getString("token", ""))
+        if (hostInput.text.isNullOrBlank() || tokenInput.text.isNullOrBlank()) {
+            setStatus(getString(R.string.status_not_paired))
+        }
+
+        findViewById<Button>(R.id.pairButton).setOnClickListener {
+            startPairingScan()
+        }
 
         findViewById<Button>(R.id.connectButton).setOnClickListener {
             val host = hostInput.text.toString().trim()
@@ -86,13 +114,13 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     view.isPressed = true
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    buzz(40)
                     pttPress()
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     view.isPressed = false
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    buzz(20)
                     view.performClick()
                     pttRelease()
                     true
@@ -109,14 +137,73 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
 
     private fun pttPress() {
         if (pttActive) return
+        val svc = service
+        if (svc == null || !svc.isConnected()) {
+            setStatus(getString(R.string.status_not_connected))
+            return
+        }
         pttActive = true
-        service?.pttDown()
+        svc.pttDown()
     }
 
     private fun pttRelease() {
         if (!pttActive) return
         pttActive = false
         service?.pttUp()
+    }
+
+    private fun startPairingScan() {
+        if (ContextCompat.checkSelfPermission(
+                this, Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            launchScanner()
+        } else {
+            cameraLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun launchScanner() {
+        val options = ScanOptions().apply {
+            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+            setPrompt(getString(R.string.scan_prompt))
+            setBeepEnabled(false)
+            setOrientationLocked(false)
+        }
+        scanLauncher.launch(options)
+    }
+
+    /** Consumes the `chilemon://pair?...` payload produced by the dashboard. */
+    private fun onScanResult(contents: String?) {
+        if (contents.isNullOrBlank()) {
+            setStatus(getString(R.string.status_scan_cancelled))
+            return
+        }
+        val pairing = PairingUri.parse(contents)
+        if (pairing == null) {
+            setStatus(getString(R.string.status_pairing_invalid))
+            return
+        }
+        hostInput.setText(pairing.host)
+        tokenInput.setText(pairing.token)
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString("host", pairing.host)
+            .putString("token", pairing.token)
+            .apply()
+        setStatus(getString(R.string.status_paired))
+        ensurePermissionsAndConnect()
+    }
+
+    /** Explicit vibration so feedback does not depend on the system haptic setting. */
+    private fun buzz(millis: Long) {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+        if (!vibrator.hasVibrator()) return
+        vibrator.vibrate(VibrationEffect.createOneShot(millis, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
     /**
@@ -149,10 +236,13 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
     }
 
     private fun startCompanion() {
-        val url = buildWsUrl(
-            hostInput.text.toString().trim(),
-            tokenInput.text.toString().trim()
-        )
+        val host = hostInput.text.toString().trim()
+        val token = tokenInput.text.toString().trim()
+        if (host.isEmpty() || token.isEmpty()) {
+            setStatus(getString(R.string.status_not_paired))
+            return
+        }
+        val url = buildWsUrl(host, token)
         val intent = Intent(this, PttService::class.java)
             .setAction(PttService.ACTION_CONNECT)
             .putExtra(PttService.EXTRA_URL, url)
@@ -196,5 +286,9 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             bound = false
         }
         super.onDestroy()
+    }
+
+    private companion object {
+        const val PREFS = "companion"
     }
 }

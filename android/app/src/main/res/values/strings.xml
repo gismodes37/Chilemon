@@ -8,6 +8,15 @@
     <string name="status_closed">closed (%1$d)</string>
     <string name="status_error">error: %1$s</string>
     <string name="status_mic_denied">microphone permission denied</string>
+    <string name="status_not_paired">not paired — tap "Pair with QR"</string>
+    <string name="status_paired">paired — connecting…</string>
+    <string name="status_scan_cancelled">scan cancelled</string>
+    <string name="status_pairing_invalid">QR not recognized (expected a ChileMon pairing code)</string>
+    <string name="status_camera_denied">camera permission denied — use manual host/token</string>
+    <string name="status_not_connected">not connected — press Connect first</string>
+    <string name="status_audio_unavailable">connected, but audio could not start</string>
+    <string name="scan_prompt">Scan the ChileMon dashboard QR</string>
+    <string name="pair_button">Pair with QR</string>
     <string name="notif_text">PTT active</string>
     <string name="hint_host">Pi host (e.g. 192.168.1.50)</string>
     <string name="hint_token">WS token (user:hex)</string>

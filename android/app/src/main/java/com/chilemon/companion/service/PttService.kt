@@ -36,6 +36,9 @@ class PttService : Service(), BridgeClient.Listener {
     private var audio: AudioEngine? = null
     private var callback: StatusCallback? = null
 
+    @Volatile
+    private var connected = false
+
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onCreate() {
@@ -58,7 +61,10 @@ class PttService : Service(), BridgeClient.Listener {
         callback = cb
     }
 
+    fun isConnected(): Boolean = connected
+
     private fun connect(url: String) {
+        connected = false
         audio?.stop()
         client?.close()
 
@@ -69,6 +75,10 @@ class PttService : Service(), BridgeClient.Listener {
     }
 
     fun pttDown() {
+        if (!connected) {
+            notifyStatus(getString(R.string.status_not_connected))
+            return
+        }
         client?.pttKey()
         audio?.setTransmitting(true)
         notifyStatus(getString(R.string.status_tx))
@@ -81,6 +91,7 @@ class PttService : Service(), BridgeClient.Listener {
     }
 
     fun disconnect() {
+        connected = false
         audio?.stop()
         audio = null
         client?.close()
@@ -92,16 +103,21 @@ class PttService : Service(), BridgeClient.Listener {
     // -- BridgeClient.Listener --
 
     override fun onOpen() {
-        audio?.start()
-        notifyStatus(getString(R.string.status_connected))
+        connected = true
+        val audioOk = audio?.start() ?: false
+        notifyStatus(
+            getString(if (audioOk) R.string.status_connected else R.string.status_audio_unavailable)
+        )
     }
 
     override fun onClosed(code: Int, reason: String) {
+        connected = false
         audio?.stop()
         notifyStatus(getString(R.string.status_closed, code))
     }
 
     override fun onFailure(t: Throwable) {
+        connected = false
         audio?.stop()
         notifyStatus(getString(R.string.status_error, t.message ?: t.javaClass.simpleName))
     }
