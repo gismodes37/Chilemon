@@ -17,6 +17,10 @@
     <string name="status_audio_unavailable">connected, but audio could not start</string>
     <string name="scan_prompt">Scan the ChileMon dashboard QR</string>
     <string name="pair_button">Pair with QR</string>
+    <string name="pair_confirm_title">Pair this device?</string>
+    <string name="pair_confirm_message">A pairing code for %1$s was received. Accepting will point the radio at that host.</string>
+    <string name="pair_confirm_ok">Pair</string>
+    <string name="pair_confirm_cancel">Cancel</string>
     <string name="notif_text">PTT active</string>
     <string name="hint_host">Pi host (e.g. 192.168.1.50)</string>
     <string name="hint_token">WS token (user:hex)</string>

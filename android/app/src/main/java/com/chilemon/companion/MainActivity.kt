@@ -18,6 +18,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.chilemon.companion.pairing.PairingUri
@@ -94,6 +95,9 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         if (hostInput.text.isNullOrBlank() || tokenInput.text.isNullOrBlank()) {
             setStatus(getString(R.string.status_not_paired))
         }
+
+        // A pairing link handed over by the system camera / Lens.
+        handlePairingIntent(intent)
 
         findViewById<Button>(R.id.pairButton).setOnClickListener {
             startPairingScan()
@@ -179,11 +183,51 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             setStatus(getString(R.string.status_scan_cancelled))
             return
         }
-        val pairing = PairingUri.parse(contents)
+        // Scanned inside our own capture screen: the user already pointed the
+        // camera at this code, so no extra confirmation is needed.
+        applyPairing(contents, confirm = false)
+    }
+
+    /**
+     * The manifest accepts `chilemon://pair` links so the system camera or Lens
+     * can hand the QR over. Any web page can also fire such a link, so an
+     * external pairing is shown for confirmation instead of silently repointing
+     * the radio at another host.
+     */
+    private fun handlePairingIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val raw = intent.dataString ?: return
+        if (!raw.startsWith("chilemon://", ignoreCase = true)) return
+        applyPairing(raw, confirm = true)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handlePairingIntent(intent)
+    }
+
+    private fun applyPairing(raw: String, confirm: Boolean) {
+        val pairing = PairingUri.parse(raw)
         if (pairing == null) {
             setStatus(getString(R.string.status_pairing_invalid))
             return
         }
+        if (!confirm) {
+            commitPairing(pairing)
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.pair_confirm_title)
+            .setMessage(getString(R.string.pair_confirm_message, pairing.host))
+            .setPositiveButton(R.string.pair_confirm_ok) { _, _ -> commitPairing(pairing) }
+            .setNegativeButton(R.string.pair_confirm_cancel) { _, _ ->
+                setStatus(getString(R.string.status_scan_cancelled))
+            }
+            .show()
+    }
+
+    private fun commitPairing(pairing: PairingUri.Pairing) {
         hostInput.setText(pairing.host)
         tokenInput.setText(pairing.token)
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
