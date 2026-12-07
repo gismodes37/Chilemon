@@ -42,14 +42,19 @@ trabajo pesado (AMI Originate, IAX2, conversión de audio).
 ## Vincular una vez (QR) y usar
 
 1. Instalá el APK y abrí **ChileMon Companion**; concedé el permiso de **micrófono**.
-2. Tocá **Pair with QR** y aceptá el permiso de **cámara** (solo para escanear).
-3. En el dashboard, abrí el desplegable **Companion App** →
-   **Android: vincular con QR**, y escaneá el código con el teléfono.
-4. La app guarda el host y el token, y se conecta sola: el estado pasa a
+2. En el dashboard, abrí el desplegable **Companion App** →
+   **Android: vincular con QR** para mostrar el código, y después:
+   - tocá **Pair with QR** en la app y aceptá el permiso de **cámara** (solo para escanear), o
+   - escanealo con la **cámara del teléfono** y elegí *ChileMon Companion* cuando
+     Android pregunte con qué abrirlo (la app te pide confirmación, porque una
+     página web también podría enviar ese link).
+3. La app guarda el host y el token, y se conecta sola: el estado pasa a
    *connecting…* y luego *connected*.
-5. Mantené **PTT** para transmitir; soltá para recibir.
+4. Mantené **PTT** para transmitir; soltá para recibir.
 
-El QR contiene `chilemon://pair?host=<host>&token=<usuario:hex>`. El token lo
+El QR contiene `chilemon://pair?host=<host>&token=<usuario:hex>` y está registrado
+como deep link (`VIEW` + `BROWSABLE` para el esquema `chilemon`, host `pair`) para
+que la cámara del sistema lo pueda entregar. El token lo
 genera el dashboard autenticado (`public/api/ptt-ws-token.php`); la app nunca
 lleva un token compilado adentro.
 

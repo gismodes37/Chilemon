@@ -78,9 +78,12 @@ testing. A release build needs a keystore (next section).
    from the dashboard dropdown).
 2. Tap the file; if asked, allow "Install unknown apps" for the app opening it.
 3. Open **ChileMon Companion**, grant the microphone permission.
-4. In the dashboard open **Companion App → Android: vincular con QR**, then tap
-   **Pair with QR** in the app and scan the code: host + token are saved and it
-   connects automatically. Then hold **PTT**.
+4. In the dashboard open **Companion App → Android: vincular con QR**, then scan
+   the code either with the app's **Pair with QR** button (own camera screen) or
+   with the **phone camera** (Android offers ChileMon Companion because
+   `chilemon://pair` is a registered deep link; the app then asks for
+   confirmation). Host + token are saved and it connects automatically.
+5. Hold **PTT**.
    No camera? Use **Cargar los datos a mano** in the same modal and paste
    host/token, then **Connect**.
 

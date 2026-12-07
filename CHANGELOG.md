@@ -10,6 +10,29 @@ https://semver.org/lang/es/
 
 ---
 
+# [0.5.2] - 2026-12-07
+
+## El QR de vinculación también abre desde la cámara del teléfono
+
+### Corregido
+- **"No existe una aplicación que pueda usar la información de este código QR"**:
+  el QR usaba el esquema `chilemon://pair`, que ningún componente declaraba, así
+  que al escanearlo con la cámara del teléfono (o Lens) Android no sabía a quién
+  entregarlo. `MainActivity` ahora registra un `intent-filter` `VIEW` +
+  `BROWSABLE` para `chilemon://pair`, así que la cámara ofrece abrir ChileMon
+  Companion. El botón **Pair with QR** de la app sigue funcionando igual (usa su
+  propio escáner y no pasa por el sistema).
+- **Vinculación silenciosa desde un link**: como cualquier página web puede lanzar
+  ese esquema, un pairing recibido de afuera ahora muestra un diálogo de
+  confirmación con el host antes de guardar y conectar. El escaneo hecho dentro
+  de la app no pregunta: ahí el operador ya apuntó la cámara al código.
+
+### Cambiado
+- APK `0.5.2` (`versionCode 3`). El modal del dashboard ahora explica las dos
+  formas de escanear.
+
+---
+
 # [0.5.1] - 2026-12-07
 
 ## Vinculación Android por QR + robustez de audio y PTT

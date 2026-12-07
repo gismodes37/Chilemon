@@ -278,7 +278,7 @@ $systemInfo = $systemInfo ?? [
                             </li>
                             <li>
                                 <button class="dropdown-item" type="button" onclick="downloadAndroidCompanion()">
-                                    <i class="bi bi-android2"></i> Android (APK)
+                                    <i class="bi bi-android2"></i> Android (instalador .apk)
                                 </button>
                             </li>
                             <li><hr class="dropdown-divider"></li>
@@ -1081,9 +1081,11 @@ $systemInfo = $systemInfo ?? [
             </div>
             <div class="modal-body">
                 <p class="small text-muted mb-2">
-                    Una sola vez: instalá el APK, abrilo y tocá <strong>Pair with QR</strong>.
-                    Después escaneá este código. La app guarda la IP y el token, y se conecta sola:
-                    no necesitás la PC para usarla.
+                    Una sola vez: instalá el APK y escaneá este código. Podés escanearlo
+                    <strong>desde la app</strong> (botón <strong>Pair with QR</strong>) o con la
+                    <strong>cámara del teléfono</strong>: Android te va a ofrecer abrirlo con
+                    ChileMon Companion y pedirte confirmación. La app guarda la IP y el token, y se
+                    conecta sola: no necesitás la PC para usarla.
                 </p>
                 <p class="small text-muted mb-3">
                     Requiere el teléfono en la <strong>misma red local</strong> que el Pi y el servicio
