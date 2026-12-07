@@ -10,6 +10,23 @@ https://semver.org/lang/es/
 
 ---
 
+# [0.5.0] - 2026-12-06
+
+## Companion Android (APK) + desinstalador
+
+### Añadido
+- **Companion Android**: app nativa (Kotlin) que da audio de radio al teléfono como alternativa al Companion de Windows. Es un cliente WebSocket delgado del puente `/ws` (el Pi sigue haciendo AMI Originate, IAX2 y transcoding): PTT con compuerta de transmisión, audio 16 kHz float32 ↔ PCM16, y **servicio en primer plano `microphone`** para que el audio siga con la pantalla apagada.
+- **Descarga del APK desde el propio nodo** (`public/api/android-download.php`), sin Play Store: sideload servido por ChileMon.
+- **Menú desplegable "Companion App" (Windows / Android)** en la barra del dashboard; el flujo de Windows queda intacto.
+- **Desinstalador Android** en el modal de herramientas (`public/api/android-uninstall-download.php` + módulo `android/uninstaller`): abre el diálogo de desinstalación del sistema para quitar el Companion del teléfono, útil si causa conflictos.
+- Documentación de la característica (ES/EN) y tarjeta en el sitio de docs.
+
+### Cambiado
+- El modal de herramientas separa explícitamente herramientas de **PC Windows** y de **Android**.
+- El proyecto Android es un subsistema aislado (`android/`): no modifica `companion/` ni el PTT del navegador.
+
+---
+
 # [0.4.10] - 2026-12-06
 
 ## Audio del Companion: salida sin remuestreo audible

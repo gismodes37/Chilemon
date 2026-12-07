@@ -388,6 +388,21 @@ sudo bash install/install_chilemon.sh --uninstall --yes
 
 To remove the companion completely — for a clean test or a different PC — run `%USERPROFILE%\.chilemon\src\companion\uninstall-companion.bat`.
 
+### 📱 Android Companion (APK)
+
+Native app that brings radio audio to the phone, as an alternative to the Windows Companion. It is a thin client for the `/ws` bridge: the Pi keeps doing AMI Originate, IAX2 and audio transcoding.
+
+1. In the dashboard, open the **Companion App** dropdown and pick **Android (APK)**. It downloads `chilemon-companion.apk`.
+2. Move the APK to the phone and tap it. If Android asks, enable **"Install unknown apps"**.
+3. Open **ChileMon Companion**, grant the **microphone** permission, and enter the Pi host and the `/ws` token.
+4. Tap **Connect** and hold **PTT** to transmit.
+
+Audio runs in a foreground service, so it keeps working with the screen off. It requires the `chilemon-webrtc` service running on the Pi.
+
+To uninstall it (for example if it causes a conflict), go to the dashboard's **Settings → Desinstalador de la App Companion → Android**, download the uninstaller APK and open it: it shows the system uninstall dialog.
+
+Full documentation: `docs/android_companion.md`.
+
 ---
 
 ### ℹ️ Which branch should I use?
