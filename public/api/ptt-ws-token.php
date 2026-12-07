@@ -61,8 +61,19 @@ $hexSignature = hash_hmac('sha256', $username, WEBRTC_SECRET, false);
 $truncated = substr($hexSignature, 0, 16);
 $token = sprintf('%s:%s', $username, $truncated);
 
+// Best-effort LAN address the phone should dial. SERVER_ADDR is the address
+// the client connected to; fall back to the host's own resolution when a proxy
+// or loopback hides it.
+$serverIp = (string) ($_SERVER['SERVER_ADDR'] ?? '');
+if (!filter_var($serverIp, FILTER_VALIDATE_IP) || $serverIp === '127.0.0.1' || $serverIp === '::1') {
+    $resolved = gethostbyname((string) gethostname());
+    $serverIp = filter_var($resolved, FILTER_VALIDATE_IP) ? $resolved : '';
+}
+
 echo json_encode([
     'ok'    => true,
     'token' => $token,
+    'server_ip' => $serverIp,
+    'ws_port' => defined('WEBRTC_PORT') ? (int) WEBRTC_PORT : 9091,
     'expires_in' => 3600,  // 1 hour validity hint to the client
 ]);

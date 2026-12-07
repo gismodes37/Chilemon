@@ -15,10 +15,12 @@ trabajo pesado (AMI Originate, IAX2, conversión de audio).
 1. El servicio **`chilemon-webrtc`** corriendo en el Pi (puerto **9091**).
    Ver `docs/WEBRTC_BRIDGE_ES.md`.
 2. El teléfono en la **misma red local** que el Pi (fase LAN).
-3. Un **token** válido para `/ws` (`?token=<usuario:hex>`).
+3. Una **sesión autenticada en el dashboard** para mostrar el QR de vinculación
+   (una sola vez).
 
-> El emparejamiento automático del token desde el dashboard todavía está
-> pendiente; por ahora el token se pega en la app.
+> La vinculación es una vez: el dashboard genera un QR con el host y el token de
+> `/ws`. Lo escaneás una vez y la app se reconecta sola después; no necesitás la
+> PC para usar la radio.
 
 ---
 
@@ -37,17 +39,28 @@ trabajo pesado (AMI Originate, IAX2, conversión de audio).
 
 ---
 
-## Conectar y usar
+## Vincular una vez (QR) y usar
 
-1. En **Host** poné la IP del Pi, por ejemplo `192.168.1.50` (o `192.168.1.50:9091`).
-2. En **Token** pegá el token de `/ws`.
-3. Tocá **Connect**. El estado pasa a *connecting…* y luego *connected*.
-4. Mantené **PTT** para transmitir; soltá para recibir.
+1. Instalá el APK y abrí **ChileMon Companion**; concedé el permiso de **micrófono**.
+2. Tocá **Pair with QR** y aceptá el permiso de **cámara** (solo para escanear).
+3. En el dashboard, abrí el desplegable **Companion App** →
+   **Android: vincular con QR**, y escaneá el código con el teléfono.
+4. La app guarda el host y el token, y se conecta sola: el estado pasa a
+   *connecting…* y luego *connected*.
+5. Mantené **PTT** para transmitir; soltá para recibir.
+
+El QR contiene `chilemon://pair?host=<host>&token=<usuario:hex>`. El token lo
+genera el dashboard autenticado (`public/api/ptt-ws-token.php`); la app nunca
+lleva un token compilado adentro.
+
+Si el teléfono no tiene cámara, desplegá **Cargar los datos a mano** en el mismo
+modal, copiá **Host** y **Token**, pegalos en la app y tocá **Connect**.
 
 El botón **PTT** está pensado para pantalla táctil: vibra al apretar y soltar,
 muestra el estado de pulsado y, si una llamada entrante, la cortina de
 notificaciones o el apagado de pantalla te sacan el foco, **suelta la
-transmisión solo** para que el canal nunca quede ocupado.
+transmisión solo** para que el canal nunca quede ocupado. Si tocás PTT sin estar
+conectado, solo vibra y muestra *not connected*: nunca transmite en silencio.
 
 El audio corre en un **servicio en primer plano de tipo `microphone`**, así que
 sigue funcionando con la pantalla apagada. Android muestra una notificación
@@ -105,7 +118,10 @@ El detalle de desarrollo está en `android/README.md`.
   Un APK de release firmado con keystore propio queda pendiente.
 - Transporte **LAN con `ws://`** (cleartext habilitado en el manifiesto). La fase
   remota usará `wss://` sobre el túnel de Cloudflare, sin cambios de puertos.
-- El token se configura a mano hasta completar el emparejamiento desde el
-  dashboard.
+- La vinculación es una sola vez. Volvé a vincular solo si cambia la dirección
+  del Pi o se rota `webrtc_secret` (el token viejo deja de coincidir).
+- Los dispositivos sin telefonía (tablets) reproducen el RX por el stream de
+  multimedia; los teléfonos usan el de llamada. Ambos muestran *connected, but
+  audio could not start* si el motor de audio falla, en vez de quedar mudos.
 - Audio real y Bluetooth necesitan un teléfono físico y el puente corriendo; el
   emulador solo valida que la app instala y abre.

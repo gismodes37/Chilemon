@@ -281,6 +281,13 @@ $systemInfo = $systemInfo ?? [
                                     <i class="bi bi-android2"></i> Android (APK)
                                 </button>
                             </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button class="dropdown-item" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#androidPairModal">
+                                    <i class="bi bi-qr-code"></i> Android: vincular con QR
+                                </button>
+                            </li>
                         </ul>
                     </div>
                                         
@@ -1060,6 +1067,64 @@ $systemInfo = $systemInfo ?? [
 </div>
 
 <!-- =========================================
+     Android QR Pairing Modal
+     ========================================= -->
+<div class="modal fade modal-chilemon-info" id="androidPairModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-qr-code text-info"></i>
+                    Vincular Companion Android
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-2">
+                    Una sola vez: instalá el APK, abrilo y tocá <strong>Pair with QR</strong>.
+                    Después escaneá este código. La app guarda la IP y el token, y se conecta sola:
+                    no necesitás la PC para usarla.
+                </p>
+                <p class="small text-muted mb-3">
+                    Requiere el teléfono en la <strong>misma red local</strong> que el Pi y el servicio
+                    <code>chilemon-webrtc</code> corriendo.
+                </p>
+
+                <div id="androidPairQr" class="text-center my-3"></div>
+
+                <div id="androidPairError" class="alert alert-danger d-none py-2 small" role="alert"></div>
+
+                <details class="mt-3">
+                    <summary class="small text-muted">Cargar los datos a mano</summary>
+                    <div class="mt-2">
+                        <label class="form-label small mb-1" for="androidPairHost">Host</label>
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" class="form-control" id="androidPairHost" readonly>
+                            <button class="btn btn-outline-secondary" type="button"
+                                onclick="copyAndroidPairValue('androidPairHost')">Copiar</button>
+                        </div>
+                        <label class="form-label small mb-1" for="androidPairToken">Token</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control" id="androidPairToken" readonly>
+                            <button class="btn btn-outline-secondary" type="button"
+                                onclick="copyAndroidPairValue('androidPairToken')">Copiar</button>
+                        </div>
+                    </div>
+                </details>
+
+                <p class="small text-warning mt-3 mb-0">
+                    <i class="bi bi-shield-lock"></i>
+                    El QR contiene un token de acceso al puente de audio: no lo compartas ni lo publiques.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================
      Registration Modal (Installation Map)
      ========================================= -->
 <div class="modal fade" id="regModal" tabindex="-1" aria-hidden="true">
@@ -1759,6 +1824,91 @@ function downloadCompanionUninstaller() {
         'python -m companion.uninstall --keep-config'
     );
 }
+
+// -- Android QR pairing -------------------------------------------------
+// The QR encodes a one-time pairing payload the app consumes:
+//   chilemon://pair?host=<host>&token=<user:hex>
+// Host/token come from the authenticated dashboard, never from the app.
+
+function chilemonPairingPayload(host, token) {
+    return 'chilemon://pair?host=' + encodeURIComponent(host) +
+        '&token=' + encodeURIComponent(token);
+}
+
+// The app dials :9091 when no port is given. Spell the port out only when the
+// bridge uses another one, so pairing does not land on a closed socket. IPv6
+// literals need brackets once a port is appended.
+function chilemonPairingHost(baseHost, wsPort) {
+    var port = parseInt(wsPort, 10);
+    if (!port || port === 9091) return baseHost;
+    var ipv6 = baseHost.indexOf(':') >= 0 && baseHost.charAt(0) !== '[';
+    return (ipv6 ? '[' + baseHost + ']' : baseHost) + ':' + port;
+}
+
+function renderAndroidPairingQr() {
+    var box = document.getElementById('androidPairQr');
+    if (!box) return;
+
+    var err = document.getElementById('androidPairError');
+    if (err) err.classList.add('d-none');
+    box.innerHTML = '<span class="text-muted small">Generando QR…</span>';
+
+    fetch('api/ptt-ws-token.php', { credentials: 'same-origin' })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            if (!data || !data.ok || !data.token) {
+                throw new Error((data && data.error) || 'no se pudo generar el token');
+            }
+
+            var host = chilemonPairingHost(
+                (data.server_ip && data.server_ip !== '')
+                    ? data.server_ip
+                    : window.location.hostname,
+                data.ws_port
+            );
+            var payload = chilemonPairingPayload(host, data.token);
+
+            box.innerHTML = '';
+            if (typeof QRCode === 'undefined') {
+                box.innerHTML = '<span class="text-danger small">Falta qrcode.min.js en el servidor.</span>';
+            } else {
+                new QRCode(box, {
+                    text: payload,
+                    width: 240,
+                    height: 240,
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+
+            var hostField = document.getElementById('androidPairHost');
+            var tokenField = document.getElementById('androidPairToken');
+            if (hostField) hostField.value = host;
+            if (tokenField) tokenField.value = data.token;
+        })
+        .catch(function (e) {
+            box.innerHTML = '';
+            if (err) {
+                err.textContent = 'No se pudo generar el QR: ' + e.message;
+                err.classList.remove('d-none');
+            }
+        });
+}
+
+function copyAndroidPairValue(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.select();
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(el.value).catch(function () {});
+    } else {
+        document.execCommand('copy');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    var modal = document.getElementById('androidPairModal');
+    if (modal) modal.addEventListener('shown.bs.modal', renderAndroidPairingQr);
+});
 
 </script>
 

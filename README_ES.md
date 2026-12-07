@@ -390,8 +390,11 @@ App nativa para llevar el audio de radio al teléfono, como alternativa al Compa
 
 1. En el dashboard, abrí el desplegable **Companion App** y elegí **Android (APK)**. Se descarga `chilemon-companion.apk`.
 2. Pasá el APK al teléfono y tocalo. Si Android lo pide, habilitá **"Instalar apps desconocidas"**.
-3. Abrí **ChileMon Companion**, concedé el **micrófono** y cargá la IP del Pi y el token de `/ws`.
-4. Tocá **Connect** y mantené **PTT** para transmitir.
+3. Abrí **ChileMon Companion**, concedé el **micrófono** y tocá **Pair with QR**.
+4. En el dashboard usá **Companion App → Android: vincular con QR** y escaneá el código: la app guarda host + token y se conecta sola.
+5. Mantené **PTT** para transmitir; soltá para recibir.
+
+El QR contiene `chilemon://pair?host=<host>&token=<usuario:hex>` y lo genera el dashboard autenticado; la app no lleva ningún token compilado. Si el teléfono no tiene cámara, el mismo modal muestra **Host** y **Token** con **Copiar** para pegarlos a mano.
 
 El audio corre en un servicio en primer plano, así que sigue funcionando con la pantalla apagada. Requiere el servicio `chilemon-webrtc` corriendo en el Pi.
 

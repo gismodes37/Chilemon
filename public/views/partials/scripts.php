@@ -15,6 +15,14 @@ declare(strict_types=1);
 </script>
 
 <?php
+// Vendored QR generator for the one-time Android pairing. Local asset so the
+// dashboard works on an isolated LAN without reaching a CDN.
+$qrJsPath = dirname(__DIR__, 2) . '/assets/js/qrcode.min.js';
+$qrJsVer  = file_exists($qrJsPath) ? (string)filemtime($qrJsPath) : (string)APP_VERSION;
+?>
+<script src="<?= rtrim(BASE_URL, '/') ?>/assets/js/qrcode.min.js?v=<?= $qrJsVer ?>"></script>
+
+<?php
 $jsPath = dirname(__DIR__, 2) . '/assets/js/dashboard.js';
 $jsVer  = file_exists($jsPath) ? (string)filemtime($jsPath) : (string)APP_VERSION;
 ?>
