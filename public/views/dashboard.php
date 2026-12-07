@@ -1835,6 +1835,16 @@ function chilemonPairingPayload(host, token) {
         '&token=' + encodeURIComponent(token);
 }
 
+// The app dials :9091 when no port is given. Spell the port out only when the
+// bridge uses another one, so pairing does not land on a closed socket. IPv6
+// literals need brackets once a port is appended.
+function chilemonPairingHost(baseHost, wsPort) {
+    var port = parseInt(wsPort, 10);
+    if (!port || port === 9091) return baseHost;
+    var ipv6 = baseHost.indexOf(':') >= 0 && baseHost.charAt(0) !== '[';
+    return (ipv6 ? '[' + baseHost + ']' : baseHost) + ':' + port;
+}
+
 function renderAndroidPairingQr() {
     var box = document.getElementById('androidPairQr');
     if (!box) return;
@@ -1850,9 +1860,12 @@ function renderAndroidPairingQr() {
                 throw new Error((data && data.error) || 'no se pudo generar el token');
             }
 
-            var host = (data.server_ip && data.server_ip !== '')
-                ? data.server_ip
-                : window.location.hostname;
+            var host = chilemonPairingHost(
+                (data.server_ip && data.server_ip !== '')
+                    ? data.server_ip
+                    : window.location.hostname,
+                data.ws_port
+            );
             var payload = chilemonPairingPayload(host, data.token);
 
             box.innerHTML = '';
