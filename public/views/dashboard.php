@@ -260,12 +260,29 @@ $systemInfo = $systemInfo ?? [
                         
                     <?php endif; ?>
 
-                    <button class="btn btn-outline-info btn-sm py-1 px-3"
-                        id="btn-companion-download"
-                        onclick="downloadCompanion()"
-                        title="Descargar instalador del Companion (audio nativo)">
-                        <i class="bi bi-microsoft"></i> 3.- Companion App
-                    </button>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-info btn-sm py-1 px-3 dropdown-toggle"
+                            id="btn-companion-download"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            title="Descargar el Companion (audio nativo)">
+                            <i class="bi bi-headphones"></i> 3.- Companion App
+                        </button>
+
+                        <ul class="dropdown-menu">
+                            <li>
+                                <button class="dropdown-item" type="button" onclick="downloadCompanion()">
+                                    <i class="bi bi-microsoft"></i> Windows (instalador .bat)
+                                </button>
+                            </li>
+                            <li>
+                                <button class="dropdown-item" type="button" onclick="downloadAndroidCompanion()">
+                                    <i class="bi bi-android2"></i> Android (APK)
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
                                         
                     <button class="btn btn-outline-info btn-sm py-1 px-3"
                         id="btn-audio-settings"
@@ -1002,7 +1019,7 @@ $systemInfo = $systemInfo ?? [
             </div>
             <div class="modal-body">
                 <p class="small text-muted mb-3">
-                    Estas herramientas se descargan y ejecutan en tu PC. El dashboard solo entrega el archivo: no puede desinstalar nada por Usted.
+                    Estas herramientas se descargan y ejecutan en tu PC o en tu teléfono. El dashboard solo entrega el archivo: no puede desinstalar nada por Usted.
                 </p>
                 <div class="list-group">
                     <div class="list-group-item">
@@ -1016,6 +1033,21 @@ $systemInfo = $systemInfo ?? [
                         </p>
                         <button type="button" class="btn btn-sm btn-outline-danger" onclick="downloadCompanionUninstaller()">
                             <i class="bi bi-download"></i> Descargar desinstalador
+                        </button>
+                    </div>
+
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1"><i class="bi bi-trash3 text-danger"></i> Desinstalador de la App Companion</h6>
+                            <span class="badge text-bg-success">Android</span>
+                        </div>
+                        <p class="small mb-2">
+                            Se descargará un APK mínimo que, al abrirlo, muestra el diálogo de desinstalación del sistema para
+                            <strong>ChileMon Companion</strong>. Confirmá "Desinstalar" y queda removido del teléfono. Útil si la app
+                            causa algún conflicto y no podés abrirla para desinstalarla desde Ajustes.
+                        </p>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="downloadAndroidUninstaller()">
+                            <i class="bi bi-download"></i> Descargar desinstalador APK
                         </button>
                     </div>
                 </div>
@@ -1619,6 +1651,91 @@ function downloadCompanion() {
         'Para detenerlo o desinstalarlo, usá los .bat en:\n' +
         '%USERPROFILE%\\.chilemon\\src\\companion\\'
     );
+}
+
+function downloadAndroidCompanion() {
+    // Descarga el APK Android desde el propio nodo (sideload, sin Play Store).
+    // El endpoint valida sesión y entrega el APK si ya fue compilado; si no,
+    // devuelve JSON con un mensaje claro en vez de un 404 crudo.
+    const url = 'api/android-download.php';
+    fetch(url, { credentials: 'same-origin' })
+        .then(function (res) {
+            if (!res.ok) {
+                return res.json().then(function (data) {
+                    throw new Error(data.error || data.message || ('HTTP ' + res.status));
+                }, function () {
+                    throw new Error('HTTP ' + res.status);
+                });
+            }
+            return res.blob();
+        })
+        .then(function (blob) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'chilemon-companion.apk';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+            alert(
+                '📱 APK descargado: chilemon-companion.apk\n\n' +
+                'Para instalarlo en el teléfono:\n' +
+                '  • pasá el archivo al Android (cable, Drive, etc.)\n' +
+                '  • habilitá "Instalar apps desconocidas" para el navegador/gestor\n' +
+                '  • abrilo y aceptá el permiso de micrófono\n' +
+                '  • cargá la IP del Pi y el token, y Connect\n\n' +
+                'Requiere el servicio chilemon-webrtc corriendo en el Pi.'
+            );
+        })
+        .catch(function (err) {
+            alert(
+                '📱 El APK de Android todavía no está disponible en este nodo.\n\n' +
+                (err && err.message ? err.message : '') + '\n\n' +
+                'Compilá el proyecto en android/ y colocá el APK en el servidor ' +
+                'para habilitar la descarga directa.'
+            );
+        });
+}
+
+function downloadAndroidUninstaller() {
+    // Desinstalador APK: abre el diálogo de desinstalación del sistema para el
+    // Companion. Es el equivalente Android del .bat de Windows.
+    const url = 'api/android-uninstall-download.php';
+    fetch(url, { credentials: 'same-origin' })
+        .then(function (res) {
+            if (!res.ok) {
+                return res.json().then(function (data) {
+                    throw new Error(data.error || data.message || ('HTTP ' + res.status));
+                }, function () {
+                    throw new Error('HTTP ' + res.status);
+                });
+            }
+            return res.blob();
+        })
+        .then(function (blob) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'chilemon-companion-uninstall.apk';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+            alert(
+                '🧹 Desinstalador descargado: chilemon-companion-uninstall.apk\n\n' +
+                'Para quitar el Companion del teléfono:\n' +
+                '  • instalá este APK (igual que el Companion)\n' +
+                '  • abrilo: muestra el diálogo de desinstalación del sistema\n' +
+                '  • confirmá "Desinstalar"\n\n' +
+                'No borra nada más: solo desinstala ChileMon Companion.'
+            );
+        })
+        .catch(function (err) {
+            alert(
+                '🧹 El desinstalador Android todavía no está disponible en este nodo.\n\n' +
+                (err && err.message ? err.message : '') + '\n\n' +
+                'Compilá el módulo android/uninstaller y colocá el APK en el servidor.'
+            );
+        });
 }
 
 function downloadCompanionUninstaller() {

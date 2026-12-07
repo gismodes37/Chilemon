@@ -1,0 +1,140 @@
+package com.chilemon.companion.audio
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.AudioTrack
+import android.media.MediaRecorder
+import androidx.core.content.ContextCompat
+
+/**
+ * Microphone capture + speaker playback for the bridge `/ws` protocol.
+ *
+ * Wire format on the Pi side: 16 kHz mono float32 PCM, hex-encoded
+ * (little-endian), exchanged as JSON text frames. Android's AudioRecord /
+ * AudioTrack speak 16-bit PCM, so [PcmCodec] bridges the two.
+ *
+ * TX is gated by [setTransmitting]: samples are only emitted while the
+ * operator holds PTT (matches the server-side transmit gate).
+ */
+class AudioEngine(
+    private val context: Context,
+    private val onTx: (hex: String) -> Unit
+) {
+    private val sampleRate = 16000
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+    @Volatile private var transmitting = false
+    @Volatile private var running = false
+
+    private var record: AudioRecord? = null
+    private var track: AudioTrack? = null
+    private var thread: Thread? = null
+
+    fun hasPermission(): Boolean =
+        ContextCompat.checkSelfPermission(
+            context, Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+
+    fun setTransmitting(value: Boolean) {
+        transmitting = value
+    }
+
+    fun start(): Boolean {
+        if (running) return true
+        if (!hasPermission()) return false
+
+        val frameSamples = sampleRate / 50 // 20 ms
+        val minBuf = AudioRecord.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        )
+        if (minBuf <= 0) return false
+        val bufferBytes = minBuf.coerceAtLeast(frameSamples * 2 * 4)
+
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        @Suppress("DEPRECATION")
+        audioManager.isSpeakerphoneOn = true
+
+        val rec = AudioRecord(
+            MediaRecorder.AudioSource.MIC,
+            sampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+            bufferBytes
+        )
+        if (rec.state != AudioRecord.STATE_INITIALIZED) {
+            rec.release()
+            return false
+        }
+
+        val trk = AudioTrack(
+            AudioManager.STREAM_VOICE_CALL,
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+            bufferBytes,
+            AudioTrack.MODE_STREAM
+        )
+        if (trk.state != AudioTrack.STATE_INITIALIZED) {
+            trk.release()
+            rec.release()
+            return false
+        }
+
+        rec.startRecording()
+        trk.play()
+        record = rec
+        track = trk
+        running = true
+
+        thread = Thread {
+            val buf = ShortArray(frameSamples)
+            while (running) {
+                val n = rec.read(buf, 0, buf.size)
+                if (n <= 0) continue
+                if (transmitting) {
+                    val floats = FloatArray(n) { buf[it] / 32768f }
+                    onTx(PcmCodec.floatArrayToHex(floats))
+                }
+            }
+        }.also {
+            it.isDaemon = true
+            it.start()
+        }
+
+        return true
+    }
+
+    /** Decode and play one RX audio frame (hex float32 PCM). */
+    fun playFrame(hex: String) {
+        val trk = track ?: return
+        val floats = PcmCodec.hexToFloatArray(hex)
+        val pcm = PcmCodec.floatToPcm16(floats)
+        trk.write(pcm, 0, pcm.size)
+    }
+
+    fun stop() {
+        running = false
+        thread?.join(200)
+        thread = null
+
+        record?.let {
+            try { it.stop() } catch (_: Exception) {}
+            it.release()
+        }
+        record = null
+
+        track?.let {
+            try { it.stop() } catch (_: Exception) {}
+            it.release()
+        }
+        track = null
+
+        audioManager.mode = AudioManager.MODE_NORMAL
+    }
+}

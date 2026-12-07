@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChileMon Companion</string>
+    <string name="status_idle">disconnected</string>
+    <string name="status_connecting">connecting…</string>
+    <string name="status_connected">connected</string>
+    <string name="status_tx">transmitting…</string>
+    <string name="status_closed">closed (%1$d)</string>
+    <string name="status_error">error: %1$s</string>
+    <string name="status_mic_denied">microphone permission denied</string>
+    <string name="notif_text">PTT active</string>
+    <string name="hint_host">Pi host (e.g. 192.168.1.50)</string>
+    <string name="hint_token">WS token (user:hex)</string>
+    <string name="connect">Connect</string>
+    <string name="ptt_hold">PTT (hold)</string>
+</resources>
