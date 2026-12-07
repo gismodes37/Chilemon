@@ -10,6 +10,44 @@ https://semver.org/lang/es/
 
 ---
 
+# [0.5.1] - 2026-12-07
+
+## Vinculación Android por QR + robustez de audio y PTT
+
+### Corregido
+- **La app Android no conectaba tras instalar el APK**: el puente `/ws` exige un
+  token HMAC que solo el Pi puede firmar, pero el dashboard nunca lo mostraba y
+  la app no explicaba que hacía falta. Resultado: se instalaba el APK, se tocaba
+  PTT y no pasaba nada (sin conexión no se crea el servicio, no hay audio ni
+  vibración). Ahora el dashboard expone **Companion App → Android: vincular con
+  QR** y la app escanea un QR una sola vez.
+- **PTT mudo sin conexión**: pulsar PTT antes de conectar ahora vibra y muestra
+  *not connected* en lugar de no hacer nada.
+- **Vibración dependiente del ajuste del sistema**: se reemplaza
+  `performHapticFeedback` por `Vibrator` explícito (con permiso `VIBRATE`), que
+  responde en teléfonos y tablets aunque el feedback háptico del sistema esté
+  apagado.
+- **Audio silencioso en tablets**: los dispositivos sin telefonía reproducen el
+  RX por el stream de multimedia en lugar del stream de llamada, que puede
+  descartarse en silencio. Si el motor de audio no arranca, el estado lo dice
+  (*connected, but audio could not start*).
+
+### Añadido
+- **QR de vinculación** (`chilemon://pair?host=<host>&token=<user:hex>`):
+  `public/api/ptt-ws-token.php` ahora devuelve `server_ip`/`ws_port`; el modal del
+  dashboard genera el QR con `public/assets/js/qrcode.min.js` (vendoreado, sin
+  CDN) y ofrece Host/Token con botón **Copiar** como alternativa manual.
+- **Escáner QR en la app** (`com.journeyapps:zxing-android-embedded`): botón
+  **Pair with QR**, permiso de cámara solo para escanear, parser
+  `chilemon://pair` cubierto por tests JVM.
+- APK `0.5.1` (`versionCode 2`).
+
+### Cambiado
+- El campo de cámara es opcional: las tablets sin cámara pueden instalar la app y
+  usar la vinculación manual.
+
+---
+
 # [0.5.0] - 2026-12-06
 
 ## Companion Android (APK) + desinstalador

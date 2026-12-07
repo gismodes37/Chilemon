@@ -12,22 +12,25 @@ This subsystem is isolated: it does not touch `companion/` or the browser PTT.
 Functional slice (foreground + background audio):
 - Gradle project (Kotlin, minSdk 26, targetSdk 34, compileSdk 35).
 - `net/BridgeClient.kt` — OkHttp WebSocket client (`/ws` JSON protocol).
+- `pairing/PairingUri.kt` — parses the dashboard QR payload
+  (`chilemon://pair?host=...&token=...`); pure Kotlin, JVM-tested.
 - `audio/PcmCodec.kt` — little-endian float32 hex <-> FloatArray, float <-> PCM16.
 - `audio/AudioEngine.kt` — AudioRecord (16 kHz mono) TX gated by PTT + AudioTrack
-  RX playback, `MODE_IN_COMMUNICATION`.
+  RX playback; voice-call stream on phones, media stream on tablets without
+  telephony.
 - `service/PttService.kt` — foreground service (type microphone) owning the WS +
   audio engine, so radio audio keeps running with the screen off.
-- `MainActivity.kt` — host/token, Connect, PTT hold; requests
-  RECORD_AUDIO/POST_NOTIFICATIONS; binds the service.
-- `PcmCodecTest.kt` — JVM unit tests for the codec.
+- `MainActivity.kt` — QR pairing, host/token fields, Connect, PTT hold; requests
+  RECORD_AUDIO/CAMERA/POST_NOTIFICATIONS; binds the service.
+- `PcmCodecTest.kt`, `PairingUriTest.kt` — JVM unit tests.
 
 Verified so far (this machine): compiles with Gradle 8.9 on JDK 21
-(`~/.jdks/jbr-21.0.11`), codec unit tests pass, `assembleDebug` produces a
-signed APK that installs and launches on an API 37 emulator (MainActivity
-resumed, no crash).
+(`~/.jdks/jbr-21.0.11`), unit tests pass, `assembleDebug` produces a signed APK
+that installs and launches on an API 37 emulator (MainActivity resumed, no
+crash).
 
-Not yet: dashboard token pairing (T5), Bluetooth SCO routing, release-key
-signed APK, live audio against the Pi bridge.
+Not yet: Bluetooth SCO routing, release-key signed APK, live audio against the
+Pi bridge (needs a physical device).
 
 ## Uninstaller module (`:uninstaller`)
 
@@ -75,8 +78,11 @@ testing. A release build needs a keystore (next section).
    from the dashboard dropdown).
 2. Tap the file; if asked, allow "Install unknown apps" for the app opening it.
 3. Open **ChileMon Companion**, grant the microphone permission.
-4. Enter the Pi host (e.g. `192.168.1.50`) and the `/ws` token, tap **Connect**,
-   then hold **PTT**.
+4. In the dashboard open **Companion App → Android: vincular con QR**, then tap
+   **Pair with QR** in the app and scan the code: host + token are saved and it
+   connects automatically. Then hold **PTT**.
+   No camera? Use **Cargar los datos a mano** in the same modal and paste
+   host/token, then **Connect**.
 
 ## Open in Android Studio
 
@@ -100,6 +106,6 @@ testing. A release build needs a keystore (next section).
 - LAN: host `192.168.1.50` (or `192.168.1.50:9091`) → app calls
   `http://host:9091/ws?token=...`. Cleartext is allowed for LAN in the skeleton
   (`usesCleartextTraffic`); tighten to `wss://` for the remote/Cloudflare phase.
-- Token: the `/ws` endpoint requires `?token=<user:hex>` (HMAC). Automatic
-  acquisition from the authenticated dashboard is T5; the skeleton lets you
-  paste it.
+- Token: the `/ws` endpoint requires `?token=<user:hex>` (HMAC). The authenticated
+  dashboard generates it and renders the pairing QR; the manual Host/Token fields
+  remain as a fallback. Nothing is compiled into the app.
