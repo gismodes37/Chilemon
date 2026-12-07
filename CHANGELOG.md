@@ -19,6 +19,7 @@ https://semver.org/lang/es/
 - **Descarga del APK desde el propio nodo** (`public/api/android-download.php`), sin Play Store: sideload servido por ChileMon.
 - **Menú desplegable "Companion App" (Windows / Android)** en la barra del dashboard; el flujo de Windows queda intacto.
 - **Desinstalador Android** en el modal de herramientas (`public/api/android-uninstall-download.php` + módulo `android/uninstaller`): abre el diálogo de desinstalación del sistema para quitar el Companion del teléfono, útil si causa conflictos.
+- **PTT táctil** en la app Android: pulsar-y-mantener sobre la pantalla con **feedback háptico** (vibración) y visual al apretar y soltar, y **liberación automática** del PTT si una llamada, la cortina de notificaciones o el apagado de pantalla roban el foco, para que el canal nunca quede transmitiendo.
 - Documentación de la característica (ES/EN) y tarjeta en el sitio de docs.
 
 ### Cambiado

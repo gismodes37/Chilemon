@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.widget.Button
 import android.widget.EditText
@@ -24,6 +25,9 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
 
     private var service: PttService? = null
     private var bound = false
+
+    /** True while the walkie-talkie is keyed, so we never leave the radio transmitting. */
+    private var pttActive = false
 
     private lateinit var statusText: TextView
     private lateinit var hostInput: EditText
@@ -74,20 +78,59 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             ensurePermissionsAndConnect()
         }
 
+        // Press-and-hold PTT, made touchscreen-friendly: haptic + pressed feedback on
+        // the whole button, and a guaranteed release if the touch never ends cleanly.
+        val pttButton = findViewById<Button>(R.id.pttButton)
         @SuppressLint("ClickableViewAccessibility")
-        findViewById<Button>(R.id.pttButton).setOnTouchListener { _, event ->
-            when (event.action) {
+        pttButton.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    service?.pttDown()
+                    view.isPressed = true
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    pttPress()
                     true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    service?.pttUp()
+                MotionEvent.ACTION_UP -> {
+                    view.isPressed = false
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    view.performClick()
+                    pttRelease()
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    view.isPressed = false
+                    pttRelease()
                     true
                 }
                 else -> false
             }
         }
+    }
+
+    private fun pttPress() {
+        if (pttActive) return
+        pttActive = true
+        service?.pttDown()
+    }
+
+    private fun pttRelease() {
+        if (!pttActive) return
+        pttActive = false
+        service?.pttUp()
+    }
+
+    /**
+     * A call, the notification shade or screen-off can steal focus mid-press and we
+     * would never receive ACTION_UP. Release the PTT so the channel is never jammed.
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) pttRelease()
+    }
+
+    override fun onStop() {
+        pttRelease()
+        super.onStop()
     }
 
     private fun ensurePermissionsAndConnect() {

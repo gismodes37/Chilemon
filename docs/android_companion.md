@@ -44,6 +44,11 @@ the heavy lifting (AMI Originate, IAX2, audio transcoding).
 3. Tap **Connect**. Status goes *connecting…* then *connected*.
 4. Hold **PTT** to transmit; release to listen.
 
+The **PTT** button is built for a touchscreen: it vibrates on press and release,
+shows the pressed state, and if an incoming call, the notification shade or
+screen-off steals focus it **releases transmission on its own** so the channel is
+never left keyed.
+
 Audio runs in a **foreground service of type `microphone`**, so it keeps working
 with the screen off. Android shows a notification while the service is active.
 

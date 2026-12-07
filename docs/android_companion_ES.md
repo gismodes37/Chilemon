@@ -44,6 +44,11 @@ trabajo pesado (AMI Originate, IAX2, conversión de audio).
 3. Tocá **Connect**. El estado pasa a *connecting…* y luego *connected*.
 4. Mantené **PTT** para transmitir; soltá para recibir.
 
+El botón **PTT** está pensado para pantalla táctil: vibra al apretar y soltar,
+muestra el estado de pulsado y, si una llamada entrante, la cortina de
+notificaciones o el apagado de pantalla te sacan el foco, **suelta la
+transmisión solo** para que el canal nunca quede ocupado.
+
 El audio corre en un **servicio en primer plano de tipo `microphone`**, así que
 sigue funcionando con la pantalla apagada. Android muestra una notificación
 mientras el servicio está activo.
