@@ -38,6 +38,7 @@ INSTALL_IAX_SNIPPET="$REPO_DIR/install/asterisk/iax.conf"
 INSTALL_IAX_COMPANION="$REPO_DIR/install/asterisk/iax-companion.conf"
 INSTALL_RPT_DOCS="$REPO_DIR/install/asterisk/rpt.conf"
 INSTALL_EXTENSIONS_COMPANION="$REPO_DIR/install/asterisk/extensions-companion.conf"
+INSTALL_EXTENSIONS_PTT="$REPO_DIR/install/asterisk/extensions-ptt.conf"
 ASTERISK_EXTENSIONS_CONF="/etc/asterisk/extensions.conf"
 DEFAULT_NODE_PROTO="https"
 DEFAULT_HUB_URL="https://chilemon-map.lab-stg.com"
@@ -1111,6 +1112,23 @@ configure_webrtc_asterisk() {
         fi
     else
         warn "Dialplan companion o extensions.conf no encontrado — contexto [radio-companion] no instalado"
+    fi
+
+    # Step 1d: Install the dialplan context the [webrtc-bridge] peer and the AMI
+    # Originate point at. Without it Asterisk rejects every Originate with
+    # "Extension does not exist" and PTT never creates a channel.
+    if [[ -f "$INSTALL_EXTENSIONS_PTT" && -f "$ASTERISK_EXTENSIONS_CONF" ]]; then
+        if grep -q '^\[radio-ptt\]' "$ASTERISK_EXTENSIONS_CONF"; then
+            ok "Contexto [radio-ptt] ya existe — preservado"
+        else
+            backup_if_exists "$ASTERISK_EXTENSIONS_CONF"
+            echo "" >> "$ASTERISK_EXTENSIONS_CONF"
+            sed "s|__LOCAL_NODE__|${local_node}|g" \
+                "$INSTALL_EXTENSIONS_PTT" >> "$ASTERISK_EXTENSIONS_CONF"
+            ok "Contexto [radio-ptt] agregado para el nodo ${local_node}"
+        fi
+    else
+        warn "Dialplan [radio-ptt] o extensions.conf no encontrado — contexto [radio-ptt] no instalado"
     fi
 
     # Step 2: Add phonelogin directives to rpt.conf node block

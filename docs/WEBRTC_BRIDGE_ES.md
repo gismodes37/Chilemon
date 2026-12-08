@@ -180,6 +180,19 @@ phonelogin=yes
 phonecontext=radio-ptt
 ```
 
+Configuración clave en `extensions.conf` (el instalador la agrega
+automáticamente desde `install/asterisk/extensions-ptt.conf`):
+```
+[radio-ptt]
+exten => _X!,1,rpt(<nodo-local>|S)
+ same => n,Hangup()
+```
+La opción `S` (Simplex Dumb Phone Control) es obligatoria: el bridge activa el TX
+con DTMF `*` y lo apaga con `#` (`server.py` `_ptt_key`/`_ptt_unkey`), que es
+justo lo que espera `S`. La opción `P` (Phone Control) exige `phone_functions` +
+`cop,6` y NO activaría con un `*` simple. Sin este contexto Asterisk rechaza
+cada `Originate` con `Extension does not exist` y el PTT nunca crea un canal.
+
 ### 3. Configurar el bridge
 
 El instalador principal genera estos valores automáticamente en
