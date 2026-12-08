@@ -318,13 +318,45 @@ class AMIClient:
                 logger.error("AMI monitor error: %s", exc)
                 break
 
-        # Start reconnect loop if not intentional shutdown
-        if not self._should_stop and self._connected:
+        # Start reconnect loop if not intentional shutdown. The guard used to
+        # also require ``_connected`` to still be True, so any path that cleared
+        # the flag first ended the monitor and never armed the retry: the bridge
+        # stayed alive and silent. ``close()`` sets ``_should_stop`` before
+        # cancelling, so that check alone keeps shutdown from retrying.
+        if not self._should_stop:
             self._connected = False
             self._logged_in = False
             self._close_transport()
             logger.info("AMI monitor ended — starting reconnect loop")
             self._reconnect_task = asyncio.create_task(self._reconnect_loop())
+
+    def start_reconnect(
+        self,
+        host: str,
+        port: int,
+        user: str,
+        secret: str,
+    ) -> None:
+        """Arm the background reconnect loop without a prior connection.
+
+        ``monitor_events()`` arms it when an established connection drops, but
+        that path never runs when the very first ``connect()`` fails — the
+        usual case at boot, when Asterisk's AMI is still starting. Without
+        this the process stays alive and reports ``ami_connected: false``
+        forever while silently originating nothing.
+
+        Every parameter is explicit so the retry does not depend on state the
+        failed attempt may not have stored.
+        """
+        if self._should_stop:
+            return
+        if self._reconnect_task is not None and not self._reconnect_task.done():
+            return
+        self._host = host
+        self._port = port
+        self._user = user
+        self._pass = secret
+        self._reconnect_task = asyncio.create_task(self._reconnect_loop())
 
     async def _reconnect_loop(self) -> None:
         """Reconnect with exponential backoff (1s → 2s → 4s → max 30s)."""

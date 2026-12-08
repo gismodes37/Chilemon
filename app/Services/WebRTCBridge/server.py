@@ -740,8 +740,19 @@ async def _on_startup(app: web.Application) -> None:
         # Start background event monitor
         bridge.ami._monitor_task = asyncio.create_task(bridge.ami.monitor_events())
     except (ConnectionError, PermissionError, OSError) as exc:
-        logger.error("AMI startup failed: %s", exc)
-        # Don't crash — health endpoint will show ami_connected=false
+        # Asterisk's AMI is often still starting when we boot. Logging and
+        # giving up left the bridge alive but permanently deaf: /health showed
+        # ami_connected=false and PTT originated nothing until someone
+        # restarted the unit by hand. Arm the retry loop instead.
+        logger.error(
+            "AMI startup failed: %s — retrying in background", exc
+        )
+        bridge.ami.start_reconnect(
+            bridge.config.ami_host,
+            bridge.config.ami_port,
+            bridge.config.ami_user,
+            bridge.config.ami_pass,
+        )
 
     # 3. Register with Asterisk (only if iax.conf uses host=dynamic)
     #    With host=<IP> (static), Asterisk already knows our address — no registration needed.
