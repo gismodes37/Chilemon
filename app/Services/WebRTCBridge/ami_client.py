@@ -419,6 +419,18 @@ class AMIClient:
         params = _parse_ami_message(raw)
         event_type = params.get("Event", "")
         if not event_type:
+            # Plain action replies carry no Event header. They used to be
+            # discarded here, so a rejected Originate (e.g. an addressless
+            # host=dynamic peer) vanished while the bridge still logged
+            # "AMI Originate sent". Surface failures; ignore normal replies.
+            response = params.get("Response", "")
+            if response and response.lower() not in ("success", "follows"):
+                logger.warning(
+                    "AMI action failed: Response=%s Message=%s ActionID=%s",
+                    response,
+                    params.get("Message", ""),
+                    params.get("ActionID", ""),
+                )
             return
 
         logger.debug("AMI event: %s", event_type)

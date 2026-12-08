@@ -865,9 +865,17 @@ install_iax_bridge_snippet() {
 
     if grep -q '^\[webrtc-bridge\]' "$ASTERISK_IAX_CONF"; then
         backup_if_exists "$ASTERISK_IAX_CONF"
-        sed -i "/^\[webrtc-bridge\]/,/^\[/{s|^secret=.*|secret=${IAX_PHONE_SECRET_VAL}|;}" \
-            "$ASTERISK_IAX_CONF"
-        ok "Peer [webrtc-bridge] sincronizado con config/local.php"
+        # Force the same-host static peer the bridge actually expects. An
+        # existing host=dynamic peer never gets a REGISTER (the bridge only
+        # registers when IAX_HOST is literally "dynamic"), so Asterisk keeps
+        # it addressless and every Originate fails silently. Point it at the
+        # bridge's UDP listener and refresh the secret.
+        sed -i "/^\[webrtc-bridge\]/,/^\[/{
+            /^port=/d
+            s|^host=.*|host=127.0.0.1\nport=9092|
+            s|^secret=.*|secret=${IAX_PHONE_SECRET_VAL}|
+        }" "$ASTERISK_IAX_CONF"
+        ok "Peer [webrtc-bridge] sincronizado (host 127.0.0.1:9092) con config/local.php"
     else
         backup_if_exists "$ASTERISK_IAX_CONF"
         echo "" >> "$ASTERISK_IAX_CONF"

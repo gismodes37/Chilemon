@@ -166,7 +166,8 @@ Configuración clave en `iax.conf`:
 ```
 [webrtc-bridge]
 type=friend
-host=dynamic
+host=127.0.0.1
+port=9092
 context=radio-ptt
 secret=TU_SECRETO_AQUI
 disallow=all
@@ -303,8 +304,8 @@ Los mensajes son JSON:
 # Ver logs del bridge
 sudo journalctl -u chilemon-webrtc -f
 
-# Probar registro IAX2 manualmente
-sudo tcpdump -i lo -nn port 4569
+# Ver los frames NEW que Asterisk manda al bridge
+sudo tcpdump -i lo -nn port 9092
 
 # Verificar que Asterisk ve el bridge
 sudo asterisk -rx "iax2 show peers"
