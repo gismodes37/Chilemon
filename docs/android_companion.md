@@ -71,6 +71,31 @@ with the screen off. Android shows a notification while the service is active.
 
 ---
 
+## Connect a node and hear it
+
+Connecting the phone only opens the audio path; to **hear a node** the local node
+must be linked to it, exactly like pressing *Connect* in the dashboard.
+
+1. With the app **connected**, type the **remote node number** in the
+   *Node number to link* field.
+2. Tap **Connect node**. The app asks the bridge to link it
+   (`rpt fun <local> *3<node>`) and only reports success once the bridge has
+   **verified** the link with `rpt stats`.
+3. Audio from that node now plays on the phone; hold **PTT** to talk into it.
+4. The same button turns into **Disconnect node** while the node is linked, and
+   the line above PTT shows *Linked: …*.
+
+If the node is rejected the status line says why: digits-only validation, the
+`NODE_WHITELIST` allow-list, Asterisk refusing the command (the AMI user needs
+`command` write permission), or a link the bridge could not observe. The app
+never claims a link it did not get confirmed.
+
+> The bridge runs as an unprivileged user, so it uses the Asterisk CLI over AMI
+> instead of the `chilemon-rpt` wrapper. See the *Node Links* section of
+> `docs/WEBRTC_BRIDGE.md`.
+
+---
+
 ## Uninstall
 
 If the app causes a conflict and you cannot open it, the dashboard provides an

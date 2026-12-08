@@ -68,6 +68,13 @@ class BridgeClient(private val listener: Listener) {
     fun sendAudioTx(hex: String, rate: Int = 16000): Boolean =
         send("""{"type":"audio_tx","data":"$hex","rate":$rate}""")
 
+    /**
+     * Connects or disconnects a remote node (`action` = "connect" |
+     * "disconnect"), or asks for the current state with "status".
+     */
+    fun sendLink(action: String, node: String): Boolean =
+        send("""{"type":"link","action":"$action","node":"$node"}""")
+
     fun close() {
         ws?.close(1000, "bye")
         ws = null

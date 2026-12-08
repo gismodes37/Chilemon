@@ -56,8 +56,15 @@ if (WEBRTC_SECRET === '') {
 
 // Generar token HMAC — first 16 hex chars of HMAC-SHA256(username, webrtc_secret)
 // This MUST match bridge server.py validate_ws_token(): hexdigest()[:16]
+//
+// Admin users sign "admin|<username>" instead of the bare username. The bridge
+// reads the role from which signature verifies, because node links require the
+// same admin role as connect.php/disconnect.php. The browser PTT treats the
+// token as opaque, so it is unaffected.
 $username = Auth::getUsername();
-$hexSignature = hash_hmac('sha256', $username, WEBRTC_SECRET, false);
+$isAdmin = Auth::isAdmin();
+$signedSubject = $isAdmin ? 'admin|' . $username : $username;
+$hexSignature = hash_hmac('sha256', $signedSubject, WEBRTC_SECRET, false);
 $truncated = substr($hexSignature, 0, 16);
 $token = sprintf('%s:%s', $username, $truncated);
 
@@ -73,6 +80,7 @@ if (!filter_var($serverIp, FILTER_VALIDATE_IP) || $serverIp === '127.0.0.1' || $
 echo json_encode([
     'ok'    => true,
     'token' => $token,
+    'admin' => $isAdmin,
     'server_ip' => $serverIp,
     'ws_port' => defined('WEBRTC_PORT') ? (int) WEBRTC_PORT : 9091,
     'expires_in' => 3600,  // 1 hour validity hint to the client

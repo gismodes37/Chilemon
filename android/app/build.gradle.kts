@@ -11,8 +11,8 @@ android {
         applicationId = "com.chilemon.companion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.5.2"
+        versionCode = 4
+        versionName = "0.5.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -42,4 +42,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     testImplementation("junit:junit:4.13.2")
+    // The platform org.json is a stub in JVM unit tests ("Method optString ...
+    // not mocked"). This artifact supplies a real implementation so the wire
+    // protocol can be tested off-device; the app still uses the platform copy.
+    testImplementation("org.json:json:20231013")
 }

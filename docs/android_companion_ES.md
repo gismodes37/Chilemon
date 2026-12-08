@@ -73,6 +73,33 @@ mientras el servicio está activo.
 
 ---
 
+## Conectar un nodo y escucharlo
+
+Conectar la app solo abre el camino de audio; para **escuchar un nodo** el nodo
+local tiene que quedar enlazado con él, igual que cuando apretás *Connect* en el
+dashboard.
+
+1. Con la app **conectada**, escribí el **número del nodo remoto** en el campo
+   *Node number to link*.
+2. Tocá **Connect node**. La app le pide al bridge que lo enlace
+   (`rpt fun <local> *3<node>`) y solo avisa éxito cuando el bridge **verificó**
+   el enlace con `rpt stats`.
+3. El audio de ese nodo ya suena en el teléfono; mantené **PTT** apretado para
+   hablarle.
+4. El mismo botón pasa a **Disconnect node** mientras el nodo está enlazado, y la
+   línea arriba de PTT muestra *Linked: …*.
+
+Si el nodo se rechaza, la línea de estado dice por qué: validación de solo
+dígitos, la lista `NODE_WHITELIST`, Asterisk negando el comando (el usuario AMI
+necesita permiso de escritura `command`) o un enlace que el bridge no pudo
+observar. La app nunca muestra un enlace que no le confirmaron.
+
+> El bridge corre como usuario sin privilegios, así que usa la CLI de Asterisk
+> por AMI en vez del wrapper `chilemon-rpt`. Ver *Enlace de Nodos* en
+> `docs/WEBRTC_BRIDGE_ES.md`.
+
+---
+
 ## Desinstalar
 
 Si la app causa algún conflicto y no podés abrirla, el dashboard ofrece un

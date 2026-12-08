@@ -21,6 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import com.chilemon.companion.pairing.PairingUri
 import com.chilemon.companion.service.PttService
 import com.journeyapps.barcodescanner.ScanContract
@@ -39,6 +40,14 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
     private lateinit var statusText: TextView
     private lateinit var hostInput: EditText
     private lateinit var tokenInput: EditText
+    private lateinit var nodeInput: EditText
+    private lateinit var linkButton: Button
+    private lateinit var linkText: TextView
+
+    /** Links the bridge reported; the button follows what was actually observed. */
+    private var linkedNodes: List<String> = emptyList()
+
+    private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
 
     private val binderConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -88,13 +97,17 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         statusText = findViewById(R.id.statusText)
         hostInput = findViewById(R.id.hostInput)
         tokenInput = findViewById(R.id.tokenInput)
+        nodeInput = findViewById(R.id.nodeInput)
+        linkButton = findViewById(R.id.linkButton)
+        linkText = findViewById(R.id.linkText)
 
-        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         hostInput.setText(prefs.getString("host", ""))
         tokenInput.setText(prefs.getString("token", ""))
+        nodeInput.setText(prefs.getString("node", ""))
         if (hostInput.text.isNullOrBlank() || tokenInput.text.isNullOrBlank()) {
             setStatus(getString(R.string.status_not_paired))
         }
+        renderLinks(emptyList())
 
         // A pairing link handed over by the system camera / Lens.
         handlePairingIntent(intent)
@@ -109,6 +122,9 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             prefs.edit().putString("host", host).putString("token", token).apply()
             ensurePermissionsAndConnect()
         }
+
+        linkButton.setOnClickListener { toggleLink() }
+        nodeInput.doAfterTextChanged { renderLinks(linkedNodes) }
 
         // Press-and-hold PTT, made touchscreen-friendly: haptic + pressed feedback on
         // the whole button, and a guaranteed release if the touch never ends cleanly.
@@ -154,6 +170,48 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         if (!pttActive) return
         pttActive = false
         service?.pttUp()
+    }
+
+    /**
+     * Connect or disconnect the node typed in the field. The direction follows
+     * what the bridge last reported, so pressing the button again unlinks
+     * instead of re-linking something already linked.
+     */
+    private fun toggleLink() {
+        val node = nodeInput.text.toString().trim()
+        if (node.isEmpty() || !node.all { it in '0'..'9' }) {
+            setStatus(getString(R.string.status_node_invalid))
+            return
+        }
+        prefs.edit().putString("node", node).apply()
+
+        val action = if (linkedNodes.contains(node)) "disconnect" else "connect"
+        setStatus(
+            getString(
+                if (action == "connect") R.string.link_connecting else R.string.link_disconnecting,
+                node
+            )
+        )
+        val svc = service
+        if (svc == null || !svc.link(action, node)) {
+            setStatus(getString(R.string.status_not_connected))
+        }
+    }
+
+    /** Renders what the bridge observed, never what we merely asked for. */
+    private fun renderLinks(links: List<String>) {
+        linkedNodes = links
+        linkText.text = if (links.isEmpty()) {
+            getString(R.string.link_none)
+        } else {
+            getString(R.string.link_linked, links.joinToString(", "))
+        }
+        val node = nodeInput.text.toString().trim()
+        linkButton.text = if (node.isNotEmpty() && links.contains(node)) {
+            getString(R.string.link_disconnect)
+        } else {
+            getString(R.string.link_connect)
+        }
     }
 
     private fun startPairingScan() {
@@ -322,6 +380,14 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
 
     override fun onStatus(text: String) {
         setStatus(text)
+    }
+
+    /**
+     * Link state comes from a WebSocket thread, so the views must be touched on
+     * the UI thread. What is rendered is what the bridge observed.
+     */
+    override fun onLinks(links: List<String>) {
+        runOnUiThread { renderLinks(links) }
     }
 
     override fun onDestroy() {

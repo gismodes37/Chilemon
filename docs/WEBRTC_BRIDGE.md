@@ -226,6 +226,7 @@ curl http://127.0.0.1:9091/health
 | `IAX_PHONE_PASS` | *(required)* | IAX2 phone extension secret |
 | `WEBRTC_SECRET` | *(required)* | HMAC signing secret for WS tokens |
 | `ASL_NODE` | `61916` | Target ASL node number for PTT calls |
+| `NODE_WHITELIST` | *(empty)* | Optional comma/space separated allow-list for node links; empty = every node |
 
 ### PHP Constants (`config/app.php`)
 
@@ -260,6 +261,51 @@ Messages are JSON:
 // Bridge → Client
 {"type": "status", "registered": true, "in_call": true, "ptt_active": false}
 {"type": "audio", "data": "hex_float32_audio", "rate": 16000}
+```
+
+### Node Links (connect a node from the phone)
+
+The Android companion links the local node to a remote one over the same
+authenticated `/ws` channel, so no second credential is needed. The bridge runs
+the same dial plans as `public/api/connect.php` through Asterisk's CLI
+(`chilemon-rpt` is unusable here: the daemon runs unprivileged with
+`NoNewPrivileges=yes`).
+
+```json
+// Client → Bridge
+{"type": "link", "action": "connect",    "node": "55553"}
+{"type": "link", "action": "disconnect", "node": "55553"}
+{"type": "link", "action": "status"}
+
+// Bridge → Client
+{"type": "link_result", "action": "connect", "node": "55553",
+ "ok": true, "links": ["55553"], "error": null}
+```
+
+- `connect` runs `rpt fun <local> *3<node>`; `disconnect` runs
+  `rpt fun <local> *1<node>`.
+- Node ids are digits only, at most 7, and never the local node.
+  When `NODE_WHITELIST` is set, the same allow-list `config/app.php` enforces
+  applies here.
+- `ok` is only `true` when `rpt stats <local>` ("Nodes currently connected to
+  us") shows the requested state. A command Asterisk accepted is not proof that
+  the link exists.
+- `status` broadcasts include `links`, so every connected client sees the
+  current state.
+
+`Action: Command` needs the AMI user to hold `command` write permission in
+`/etc/asterisk/manager.conf`; the bridge reports Asterisk's refusal in `error`
+instead of pretending it worked.
+
+### Firewall
+
+The phone connects directly to `ws://<pi>:9091/ws`, so TCP 9091 must be open on
+the LAN — Apache only proxies `/chilemon/ws`. The installer opens the port in
+firewalld when it is running (idempotent, best effort); on a node configured by
+hand:
+
+```bash
+sudo firewall-cmd --permanent --add-port=9091/tcp && sudo firewall-cmd --reload
 ```
 
 ### Auth Flow

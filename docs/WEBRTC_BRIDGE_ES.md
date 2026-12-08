@@ -232,6 +232,7 @@ curl http://127.0.0.1:9091/health
 | `IAX_PHONE_PASS` | *(requerido)* | Secreto de extensión telefónica IAX2 |
 | `WEBRTC_SECRET` | *(requerido)* | Secreto HMAC para firmar tokens WS |
 | `ASL_NODE` | `61916` | Número de nodo ASL para llamadas PTT |
+| `NODE_WHITELIST` | *(vacío)* | Lista opcional (coma o espacio) de nodos permitidos para enlazar; vacío = todos |
 
 ### Constantes PHP (`config/app.php`)
 
@@ -266,6 +267,51 @@ Los mensajes son JSON:
 // Bridge → Cliente
 {"type": "status", "registered": true, "in_call": true, "ptt_active": false}
 {"type": "audio", "data": "hex_float32_audio", "rate": 16000}
+```
+
+### Enlace de Nodos (conectar un nodo desde el celular)
+
+La app Android enlaza el nodo local con uno remoto por el mismo canal `/ws` ya
+autenticado, así que no necesita una segunda credencial. El bridge ejecuta los
+mismos planes de marcado que `public/api/connect.php`, pero por la CLI de
+Asterisk (`chilemon-rpt` no sirve aquí: el demonio corre sin privilegios con
+`NoNewPrivileges=yes`).
+
+```json
+// Cliente → Bridge
+{"type": "link", "action": "connect",    "node": "55553"}
+{"type": "link", "action": "disconnect", "node": "55553"}
+{"type": "link", "action": "status"}
+
+// Bridge → Cliente
+{"type": "link_result", "action": "connect", "node": "55553",
+ "ok": true, "links": ["55553"], "error": null}
+```
+
+- `connect` ejecuta `rpt fun <local> *3<node>`; `disconnect` ejecuta
+  `rpt fun <local> *1<node>`.
+- El id de nodo es solo dígitos, máximo 7, y nunca el nodo local. Si
+  `NODE_WHITELIST` está definida, se aplica la misma lista que
+  `config/app.php`.
+- `ok` es `true` solo cuando `rpt stats <local>` ("Nodes currently connected to
+  us") muestra el estado pedido. Que Asterisk acepte el comando no prueba que
+  el enlace exista.
+- Los mensajes `status` incluyen `links`, así que todos los clientes conectados
+  ven el estado real.
+
+`Action: Command` requiere que el usuario AMI tenga permiso de escritura
+`command` en `/etc/asterisk/manager.conf`; si Asterisk lo rechaza, el bridge lo
+informa en `error` en vez de simular éxito.
+
+### Firewall
+
+El celular se conecta directo a `ws://<pi>:9091/ws`, así que el puerto TCP 9091
+debe estar abierto en la LAN — Apache solo hace proxy de `/chilemon/ws`. El
+instalador abre el puerto en firewalld cuando está activo (idempotente, best
+effort); en un nodo configurado a mano:
+
+```bash
+sudo firewall-cmd --permanent --add-port=9091/tcp && sudo firewall-cmd --reload
 ```
 
 ### Flujo de Autenticación

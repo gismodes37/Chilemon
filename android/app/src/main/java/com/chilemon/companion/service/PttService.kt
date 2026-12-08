@@ -12,7 +12,7 @@ import androidx.core.app.NotificationCompat
 import com.chilemon.companion.R
 import com.chilemon.companion.audio.AudioEngine
 import com.chilemon.companion.net.BridgeClient
-import org.json.JSONObject
+import com.chilemon.companion.net.BridgeMessage
 
 /**
  * Foreground service (type microphone) that owns the WebSocket client and the
@@ -29,6 +29,9 @@ class PttService : Service(), BridgeClient.Listener {
 
     interface StatusCallback {
         fun onStatus(text: String)
+
+        /** Node links the bridge last observed (empty = nothing linked). */
+        fun onLinks(links: List<String>)
     }
 
     private val binder = LocalBinder()
@@ -90,6 +93,19 @@ class PttService : Service(), BridgeClient.Listener {
         notifyStatus(getString(R.string.status_connected))
     }
 
+    /**
+     * Asks the bridge to link or unlink [node]. Returns false when there is no
+     * connection to carry the request.
+     */
+    fun link(action: String, node: String): Boolean {
+        val current = client
+        if (current == null || !connected) {
+            notifyStatus(getString(R.string.status_not_connected))
+            return false
+        }
+        return current.sendLink(action, node)
+    }
+
     fun disconnect() {
         connected = false
         audio?.stop()
@@ -108,6 +124,8 @@ class PttService : Service(), BridgeClient.Listener {
         notifyStatus(
             getString(if (audioOk) R.string.status_connected else R.string.status_audio_unavailable)
         )
+        // Learn the links the bridge already has; status broadcasts keep them fresh.
+        client?.sendLink("status", "")
     }
 
     override fun onClosed(code: Int, reason: String) {
@@ -123,15 +141,30 @@ class PttService : Service(), BridgeClient.Listener {
     }
 
     override fun onMessage(text: String) {
-        if (text.contains("\"type\":\"audio\"")) {
-            try {
-                audio?.playFrame(JSONObject(text).getString("data"))
-            } catch (_: Exception) {
-                // malformed frame — drop it
+        when (val message = BridgeMessage.parse(text)) {
+            is BridgeMessage.Audio -> audio?.playFrame(message.data)
+
+            is BridgeMessage.Status -> callback?.onLinks(message.links)
+
+            is BridgeMessage.LinkResult -> {
+                callback?.onLinks(message.links)
+                when {
+                    // A status probe is bookkeeping, not operator feedback.
+                    message.action == "status" -> Unit
+                    message.ok && message.action == "connect" ->
+                        notifyStatus(getString(R.string.link_result_ok, message.node))
+                    message.ok ->
+                        notifyStatus(getString(R.string.link_result_off, message.node))
+                    else -> notifyStatus(
+                        getString(R.string.link_result_failed, message.error ?: message.node)
+                    )
+                }
             }
-            return
+
+            BridgeMessage.Pong -> notifyStatus(getString(R.string.status_connected))
+
+            is BridgeMessage.Unknown -> Unit
         }
-        if (text.contains("\"pong\"")) notifyStatus(getString(R.string.status_connected))
     }
 
     private fun notifyStatus(text: String) {

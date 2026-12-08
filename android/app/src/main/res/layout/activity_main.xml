@@ -41,6 +41,29 @@
         android:layout_height="wrap_content"
         android:text="@string/connect" />
 
+    <EditText
+        android:id="@+id/nodeInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/hint_node"
+        android:importantForAutofill="no"
+        android:inputType="number"
+        android:maxLength="7" />
+
+    <Button
+        android:id="@+id/linkButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/link_connect" />
+
+    <TextView
+        android:id="@+id/linkText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:text="@string/link_none"
+        android:textSize="14sp" />
+
     <Button
         android:id="@+id/pttButton"
         android:layout_width="match_parent"

@@ -60,6 +60,7 @@ logger = logging.getLogger(__name__)
 _RECONNECT_BASE = 1      # seconds
 _RECONNECT_MAX = 30       # seconds
 _DEFAULT_TIMEOUT = 15     # originate timeout
+_COMMAND_TIMEOUT = 5.0    # `Action: Command` reply timeout
 
 
 class AMIClient:
@@ -105,6 +106,11 @@ class AMIClient:
 
         # Event callback registry: event_type → [callable]
         self._event_callbacks: dict[str, list[Callable[[dict[str, str]], Awaitable[None]]]] = {}
+
+        # ActionID → future for request/reply actions (`Action: Command`).
+        # Replies arrive on the same socket as events, so only the background
+        # monitor can correlate them; see monitor_events().
+        self._pending_commands: dict[str, asyncio.Future[dict[str, str]]] = {}
 
         # Track background tasks
         self._monitor_task: Optional[asyncio.Task[None]] = None
@@ -277,6 +283,53 @@ class AMIClient:
         logger.info("AMI Originate sent — ActionID=%s Channel=%s", action_id, channel)
         return action_id
 
+    # -- CLI command --
+
+    async def command(
+        self,
+        command: str,
+        timeout: float = _COMMAND_TIMEOUT,
+    ) -> tuple[bool, str]:
+        """Send ``Action: Command`` (an Asterisk CLI command) and await its reply.
+
+        Returns ``(ok, text)``: ``text`` is the command output (``Line1..N``) on
+        success, or Asterisk's ``Message`` when it refused. Correlating by
+        ``ActionID`` is what makes the refusal observable — a fire-and-forget
+        send would report success for a permission error.
+
+        Raises ``RuntimeError`` when the client cannot execute anything: not
+        logged in, or its event monitor is not running (nothing would read the
+        reply off the socket).
+        """
+        if not self._logged_in:
+            raise RuntimeError("AMI not logged in — cannot run a command")
+        if self._monitor_task is None or self._monitor_task.done():
+            raise RuntimeError("AMI event monitor is not running — cannot run a command")
+
+        action_id = f"bridge-command/{uuid4()}"
+        loop = asyncio.get_running_loop()
+        pending: asyncio.Future[dict[str, str]] = loop.create_future()
+        self._pending_commands[action_id] = pending
+        try:
+            await self._send(
+                f"Action: Command\r\n"
+                f"Command: {command}\r\n"
+                f"ActionID: {action_id}\r\n"
+                f"\r\n"
+            )
+            response = await asyncio.wait_for(pending, timeout=timeout)
+        except asyncio.TimeoutError:
+            logger.warning("AMI command timeout (%.1fs): %s", timeout, command)
+            return False, f"AMI command timeout ({timeout:.0f}s)"
+        finally:
+            self._pending_commands.pop(action_id, None)
+
+        if response.get("Response", "").lower() not in ("follows", "success"):
+            return False, response.get("Message", "") or (
+                f"AMI command rejected ({response.get('Response', 'no response')})"
+            )
+        return True, _command_output(response)
+
     # -- Event callbacks --
 
     def on_event(
@@ -419,6 +472,15 @@ class AMIClient:
         params = _parse_ami_message(raw)
         event_type = params.get("Event", "")
         if not event_type:
+            # A reply to one of our own actions: hand it to the waiting caller
+            # instead of logging it as an unexplained failure.
+            action_id = params.get("ActionID", "")
+            pending = self._pending_commands.pop(action_id, None) if action_id else None
+            if pending is not None:
+                if not pending.done():
+                    pending.set_result(params)
+                return
+
             # Plain action replies carry no Event header. They used to be
             # discarded here, so a rejected Originate (e.g. an addressless
             # host=dynamic peer) vanished while the bridge still logged
@@ -445,6 +507,15 @@ class AMIClient:
 
     def _close_transport(self) -> None:
         """Close the TCP writer if open."""
+        # Nobody will read the socket any more, so waiting callers must not
+        # hang until their timeout: resolve them with an explicit failure.
+        for pending in self._pending_commands.values():
+            if not pending.done():
+                pending.set_result(
+                    {"Response": "Error", "Message": "AMI connection lost"}
+                )
+        self._pending_commands.clear()
+
         if self._writer is not None:
             try:
                 self._writer.close()
@@ -461,6 +532,17 @@ class AMIClient:
 
 # Regex for splitting lines: \r\n or \n (handle both)
 _CRLF_RE = re.compile(r"\r?\n")
+
+
+def _command_output(params: dict[str, str]) -> str:
+    """Rebuild CLI output from the ``Line1..LineN`` fields of a Command reply."""
+    lines: list[tuple[int, str]] = []
+    for key, value in params.items():
+        suffix = key[4:] if key.startswith("Line") else ""
+        if suffix.isdigit():
+            lines.append((int(suffix), value))
+    lines.sort()
+    return "\n".join(value for _, value in lines)
 
 
 def _parse_ami_message(raw: str) -> dict[str, str]:

@@ -10,6 +10,42 @@ https://semver.org/lang/es/
 
 ---
 
+# [0.5.3] - 2026-12-08
+
+## Conectar un nodo desde el celular y escuchar lo que recibe
+
+### Agregado
+- **Enlace de nodos desde la app**: campo de número de nodo + botón
+  **Connect node** / **Disconnect node**. La app manda
+  `{"type":"link","action":"connect"|"disconnect"|"status","node":"<n>"}` por el
+  `/ws` ya autenticado y el bridge ejecuta `rpt fun <local> *3<node>` (o
+  `*1<node>`), los mismos planes de marcado que `public/api/connect.php`.
+- **Verificación real del enlace**: el bridge no confía en que Asterisk acepte el
+  comando; comprueba `rpt stats <local>` ("Nodes currently connected to us") y
+  solo responde `ok: true` cuando observó el estado pedido. Los `status`
+  incluyen `links`.
+- `NODE_WHITELIST` en la configuración del bridge, con la misma semántica que
+  `config/app.php` (vacío = todos los nodos).
+- El instalador abre **TCP 9091** en firewalld (idempotente, best effort) porque
+  el celular se conecta directo al puerto del bridge, no por el proxy de Apache.
+
+### Corregido
+- **Audio recibido que nunca sonaba**: la app detectaba los frames RX con
+  `text.contains("\"type\":\"audio\"")`, pero el bridge serializa con
+  `json.dumps` y emite `{"type": "audio", ...}` (con espacio). Todos los frames
+  recibidos se descartaban en silencio: se podía transmitir pero nunca escuchar.
+  Ahora el protocolo se parsea por tipo JSON.
+- `AMIClient` ahora correlaciona las respuestas de `Action: Command` por
+  `ActionID`: antes una negativa de Asterisk (por ejemplo, usuario AMI sin
+  permiso `command`) se perdía y el comando parecía exitoso. Una conexión AMI
+  caída resuelve los comandos pendientes en vez de dejarlos colgados hasta el
+  timeout.
+
+### Cambiado
+- APK `0.5.3` (`versionCode 4`).
+
+---
+
 # [0.5.2] - 2026-12-07
 
 ## El QR de vinculación también abre desde la cámara del teléfono

@@ -945,6 +945,10 @@ AMI_PORT=${ami_port_val}
 AMI_USER=${ami_user_val}
 AMI_PASS=${ami_pass_file}
 
+# Optional allow-list for node links (mirrors NODE_WHITELIST in config/app.php).
+# Empty = every node may be linked. Comma or space separated when set.
+NODE_WHITELIST=
+
 # Log level: DEBUG, INFO, WARNING, ERROR
 LOG_LEVEL=INFO
 EOF
@@ -960,7 +964,47 @@ EOF
             -e "s|^AMI_USER=.*|AMI_USER=${ami_user_val}|" \
             -e "s|^AMI_PASS=.*|AMI_PASS=${ami_pass_sed}|" \
             "$DEFAULT_ENV_FILE"
+        # Add the key when an older env file predates it, but never overwrite a
+        # whitelist the operator configured by hand.
+        if ! grep -q '^NODE_WHITELIST=' "$DEFAULT_ENV_FILE"; then
+            printf '\n# Optional allow-list for node links (empty = every node).\nNODE_WHITELIST=\n' \
+                >> "$DEFAULT_ENV_FILE"
+        fi
         ok "Configuración WebRTC sincronizada en $DEFAULT_ENV_FILE"
+    fi
+}
+
+
+# The Android companion connects straight to ws://<pi>:9091/ws, so the bridge
+# port must be reachable from the LAN — Apache only proxies /chilemon/ws.
+# Best effort: a node without firewalld is left untouched, and an already open
+# port is never an error, so reinstalling stays idempotent.
+open_webrtc_bridge_port() {
+    local port="${WEBRTC_PORT:-9091}"
+    local zone="" iface=""
+
+    command -v firewall-cmd &>/dev/null || return 0
+    systemctl is-active --quiet firewalld 2>/dev/null || return 0
+
+    if command -v ip &>/dev/null; then
+        iface="$(ip route get 1.1.1.1 2>/dev/null | awk 'NR==1 {for (i=1; i<=NF; i++) if ($i=="dev") print $(i+1)}')"
+    fi
+    if [[ -n "$iface" ]]; then
+        zone="$(firewall-cmd --get-zone-of-interface="$iface" 2>/dev/null || true)"
+    fi
+    [[ -n "$zone" && "$zone" != "no zone" ]] || zone="$(firewall-cmd --get-default-zone 2>/dev/null || true)"
+    [[ -n "$zone" ]] || zone="public"
+
+    if firewall-cmd --zone="$zone" --query-port="${port}/tcp" &>/dev/null; then
+        info "Puerto ${port}/tcp ya abierto en firewalld (zona ${zone})"
+        return 0
+    fi
+
+    if firewall-cmd --zone="$zone" --permanent --add-port="${port}/tcp" &>/dev/null; then
+        firewall-cmd --reload &>/dev/null || true
+        ok "Puerto ${port}/tcp abierto en firewalld, zona ${zone} (companion Android)"
+    else
+        warn "No se pudo abrir ${port}/tcp en firewalld — ábralo a mano para usar la app Android"
     fi
 }
 
@@ -1541,6 +1585,9 @@ install_webrtc_bridge() {
 
     # Step D: Create or synchronize the env file with the generated secrets.
     write_webrtc_env_file "$local_node"
+
+    # Step D2: Let the phone reach the bridge port on the LAN.
+    open_webrtc_bridge_port
 
     # Step E: Enable and start service
     systemctl daemon-reload

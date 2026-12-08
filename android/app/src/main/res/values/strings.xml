@@ -26,4 +26,15 @@
     <string name="hint_token">WS token (user:hex)</string>
     <string name="connect">Connect</string>
     <string name="ptt_hold">PTT (hold)</string>
+    <string name="hint_node">Node number to link (e.g. 55553)</string>
+    <string name="link_connect">Connect node</string>
+    <string name="link_disconnect">Disconnect node</string>
+    <string name="link_none">No linked nodes</string>
+    <string name="link_linked">Linked: %1$s</string>
+    <string name="link_connecting">Linking %1$s\u2026</string>
+    <string name="link_disconnecting">Unlinking %1$s\u2026</string>
+    <string name="link_result_ok">Node %1$s linked</string>
+    <string name="link_result_off">Node %1$s unlinked</string>
+    <string name="link_result_failed">Link failed: %1$s</string>
+    <string name="status_node_invalid">Node must be digits only</string>
 </resources>
