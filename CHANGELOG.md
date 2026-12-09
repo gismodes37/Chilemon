@@ -31,6 +31,15 @@ https://semver.org/lang/es/
   app reportaba *Link failed, could not read link state*. Ahora el bloque crudo
   se parsea en orden y se aceptan tanto `Output:` (Asterisk 22) como
   `Line1..LineN` (builds anteriores).
+- **TX del companion: el audio del celular nunca llegaba al aire.** Se
+  enviaban únicamente mini frames de voz y `chan_iax2` mantiene
+  `voiceformat == 0` hasta recibir un frame VOICE completo, así que cada mini
+  frame se respondía con `VNAK` y se descartaba. Además el bridge gastaba un
+  `oseqno` en cada ACK y contaba ACK/VNAK hacia su `iseqno`, por lo que el DTMF
+  que oprime PTT (`*`) llegaba fuera de orden y también se descartaba: `rpt
+  stats` mostraba *Keyups* y tiempo de TX congelados. Ahora el primer frame de
+  voz es completo (codec ULAW), los ACK no consumen secuencia y `0x12` se
+  interpreta como `VNAK` (el `TXACC` real es `0x14`).
 
 ### Cambiado
 - APK **0.5.4** (`versionCode 5`).

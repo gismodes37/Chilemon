@@ -75,7 +75,20 @@ IAX_CMD_REGAUTH = 0x0E
 IAX_CMD_REGACK = 0x0F
 IAX_CMD_REGREJ = 0x10
 IAX_CMD_REGREL = 0x11
-IAX_CMD_TXACC = 0x12   # Transmit Accept — Asterisk accepted our ACCEPT
+IAX_CMD_VNAK = 0x12    # Voice NAK — peer rejected a frame, retransmit
+IAX_CMD_TXCNT = 0x13   # Attended-transfer control (never counts towards iseqno)
+IAX_CMD_TXACC = 0x14   # Transmit Accept — Asterisk accepted our ACCEPT
+
+# IAX control frames that chan_iax2 never counts towards the receive
+# sequence number (chan_iax2.c, iax2_process_rx_command: "Increment unless
+# it's an ACK or VNAK"). Counting any of these desynchronises the call.
+NO_SEQ_ADVANCE_SUBCLASSES = frozenset({
+    IAX_CMD_ACK,
+    IAX_CMD_INVAL,
+    IAX_CMD_VNAK,
+    IAX_CMD_TXCNT,
+    IAX_CMD_TXACC,
+})
 # Asterisk extension (not in RFC 5456): challenge/response used to prove the
 # caller can receive at its source address. chan_iax2/iax2.h defines
 # IAX_COMMAND_CALLTOKEN = 40. NOTE: this is NOT REGAUTH (0x0E = 14).
@@ -1219,6 +1232,10 @@ class IAX2Call:
         # IAX2Session._tx_media_ts.
         self._tx_media_ts: int = 0
 
+        # chan_iax2 keeps voiceformat == 0 until a full VOICE frame declares
+        # the codec; while it is 0 every mini frame is VNAKed and dropped.
+        self._voice_format_sent: bool = False
+
         # -- Public callbacks (set by server.py) --
         self.on_voice: Optional[Callable[[bytes], Awaitable[None]]] = None
         self.on_hangup: Optional[Callable[["IAX2Call"], Awaitable[None]]] = None
@@ -1232,9 +1249,11 @@ class IAX2Call:
         subclass: int,
         payload: bytes = b"",
         c: int = 0,
+        ts: int | None = None,
     ) -> None:
         """Build and send a full IAX2 frame for this call."""
-        ts = int((time.monotonic() - self._start_ts) * 1000) & 0xFFFFFFFF
+        if ts is None:
+            ts = int((time.monotonic() - self._start_ts) * 1000) & 0xFFFFFFFF
         # F=1 for full frames (Asterisk convention, opposite of RFC 5456)
         first_word = 0x8000 | (self.callno & 0x7FFF)
         second_word = self.peer_callno & 0x7FFF
@@ -1250,7 +1269,7 @@ class IAX2Call:
             frametype & 0xFF,
             cs & 0xFF,
         )
-        log_frametype = {0x06: "IAX", 0x01: "DTMF", 0x03: "CTRL", 0x04: "VOICE"}.get(frametype & 0xFF, f"0x{frametype:02X}")
+        log_frametype = {0x06: "IAX", 0x01: "DTMF", 0x02: "VOICE", 0x04: "CONTROL"}.get(frametype & 0xFF, f"0x{frametype:02X}")
         log_subclass = subclass & 0x7F
         c_bit = (subclass >> 7) & 1
         logger.debug("send_full: %s.%s (C=%d) src=%d dst=%d ts=%d oseq=%d iseq=%d hex=%s",
@@ -1265,27 +1284,30 @@ class IAX2Call:
         """Send a standalone ACK frame (C=0, subclass=ACK).
 
         Uses C=0 because Asterisk's chan_iax2 marks C=1 IAX frames as
-        ``Subclass: Unknown`` and immediately hangs up.  With C=0 the
-        ACK consumes an oseqno slot, matching how Asterisk itself sends
-        ACKs internally.
+        ``Subclass: Unknown`` and immediately hangs up.
+
+        An ACK does NOT consume an oseqno: ``send_command_immediate`` builds
+        it with the current sequence and chan_iax2 never counts ACK/INVAL/
+        VNAK/TX* frames towards its expected iseqno. Advancing here made
+        every later full frame (notably the DTMF that keys PTT) arrive one
+        ahead of what Asterisk expected, so it answered with VNAK and
+        dropped it: Keyups never moved on ``rpt stats``.
         """
         ts = int((time.monotonic() - self._start_ts) * 1000) & 0xFFFFFFFF
         first_word = 0x8000 | (self.callno & 0x7FFF)  # F=1 | src callno
         second_word = self.peer_callno & 0x7FFF
         cs = IAX_CMD_ACK & 0x7F  # C=0 | subclass=ACK
-        oseq = self.oseqno & 0xFF          # capture before advancing
         ack = struct.pack(
             "!HHIBBBB",
             first_word, second_word, ts,
-            oseq,                           # current oseq (C=0, will advance)
-            self.iseqno & 0xFF,             # already advanced by _on_full_frame
+            self.oseqno & 0xFF,             # unchanged: an ACK consumes no slot
+            self.iseqno & 0xFF,             # next expected from the peer
             IAX_TYPE_IAX, cs,
         )
-        self.oseqno = (self.oseqno + 1) & 0xFF
         logger.debug("ACK sent to %s:%d callno=%d peer_callno=%d oseq=%d iseq=%d",
                      self.peer_addr[0], self.peer_addr[1],
                      self.callno, self.peer_callno,
-                     oseq, self.iseqno & 0xFF)
+                     self.oseqno & 0xFF, self.iseqno & 0xFF)
         self._transport.sendto(ack, self.peer_addr)
 
 
@@ -1350,14 +1372,53 @@ class IAX2Call:
         for d in digits:
             self.send_dtmf(d)
 
+    def _next_tx_media_ts(self, payload_ms: int) -> int:
+        """Return the media timestamp for the next outgoing voice frame.
+
+        Mirrors ``IAX2Session._next_tx_media_ts``: step by the payload
+        duration so back-to-back buffers never share a timestamp, and snap
+        forward after a PTT silence gap so the frame does not land seconds
+        behind Asterisk's clock and get dropped by its jitter buffer.
+        """
+        now_ms = int((time.monotonic() - self._start_ts) * 1000) & 0xFFFFFFFF
+        step = max(1, payload_ms)
+        delta = (now_ms - self._tx_media_ts) & 0xFFFFFFFF
+        if delta >= 0x80000000:
+            delta -= 0x100000000
+        if delta > step:
+            self._tx_media_ts = now_ms
+        else:
+            self._tx_media_ts = (self._tx_media_ts + step) & 0xFFFFFFFF
+        return self._tx_media_ts
+
     def send_voice(self, ulaw_payload: bytes) -> None:
-        """Send ulaw audio as a mini voice frame to the peer."""
+        """Send ulaw audio as an IAX2 voice frame to the peer.
+
+        The first frame of the call must be a full VOICE frame carrying the
+        codec bitfield: chan_iax2 keeps ``voiceformat == 0`` until it sees
+        one, and while it is 0 every mini frame hits
+        ``ast_debug(1, "Received mini frame before first full voice frame")``
+        followed by ``iax2_vnak()``. That is the VNAK storm that swallowed
+        the bridge's TX audio. The full frame carries this first chunk too.
+        """
         if self.state == CALL_STATE_HUNGUP:
             return
-        # Media counter, not the wall clock (see _tx_media_ts).
-        ts_low = self._tx_media_ts & 0xFFFF
-        self._tx_media_ts += len(ulaw_payload) // 8
-        # Mini frame (RFC 5456 §8.1.2): F=0 and the SOURCE call number.
+
+        if not self._voice_format_sent:
+            self._voice_format_sent = True
+            frame_ts = self._next_tx_media_ts(len(ulaw_payload) // 8)
+            self._send_full_frame(
+                IAX_TYPE_VOICE,
+                CODEC_ULAW,  # AST_FORMAT_ULAW = 1ULL << 2
+                payload=ulaw_payload,
+                ts=frame_ts,
+            )
+            return
+
+        ts_low = self._next_tx_media_ts(len(ulaw_payload) // 8) & 0xFFFF
+
+        # Mini frame (RFC 5456 §8.1.2): F=0 and the SOURCE call number
+        # (chan_iax2: ``mh->callno = htons(fr->callno)`` with no flag).
         type_field = self.callno & 0x7FFF
         mini = struct.pack("!HH", type_field, ts_low)
         self._transport.sendto(mini + ulaw_payload, self.peer_addr)
@@ -1419,15 +1480,22 @@ class IAX2Call:
             self._send_full_frame(IAX_TYPE_IAX, IAX_CMD_LAGRP)
         elif subclass == IAX_CMD_PONG:
             pass  # Ignore PONG — we didn't send PING
+        elif subclass == IAX_CMD_VNAK:
+            # Asterisk rejected a frame as out of order and wants it
+            # retransmitted. We keep no retransmission queue, so log it:
+            # a healthy link must not produce these.
+            logger.warning(
+                "VNAK for callno=%d — peer rejected a frame (expecting oseq=%d)",
+                self.callno, self.iseqno,
+            )
         elif subclass == IAX_CMD_TXACC:
-            # TXACC means Asterisk acknowledged our ACCEPT — call is established.
-            # _send_ack() sends a C=1 ACK with the correct iseqno
-            # (self.iseqno was already advanced by _on_full_frame).
+            # TXACC (0x14) acknowledges our ACCEPT — call is established.
             logger.info("TXACC received for callno=%d — call established", self.callno)
             self._send_ack()
-            self.state = CALL_STATE_ACTIVE
-            if self.on_accepted:
-                asyncio.ensure_future(self.on_accepted(self))
+            if self.state != CALL_STATE_ACTIVE:
+                self.state = CALL_STATE_ACTIVE
+                if self.on_accepted:
+                    asyncio.ensure_future(self.on_accepted(self))
         else:
             logger.debug("Unhandled IAX frame: subclass=0x%02X", subclass)
 
@@ -1435,7 +1503,12 @@ class IAX2Call:
         """Handle control frames (e.g. ANSWER from Asterisk)."""
         if subclass == CONTROL_ANSWER:
             logger.info("CONTROL_ANSWER received for callno=%d", self.callno)
-            self.state = CALL_STATE_ACTIVE
+            if self.state != CALL_STATE_ACTIVE:
+                self.state = CALL_STATE_ACTIVE
+                # CONTROL_ANSWER is the real establishment signal for a
+                # normal call (TXACC only belongs to attended transfers).
+                if self.on_accepted:
+                    asyncio.ensure_future(self.on_accepted(self))
 
 
 # ---------------------------------------------------------------------------
@@ -1869,16 +1942,37 @@ class IAX2Server:
 
         call.last_activity = time.monotonic()
 
-        # Sequence number tracking
+        # Sequence number tracking. chan_iax2 never counts ACK/INVAL/VNAK/
+        # TXCNT/TXACC towards the expected receive sequence, and neither do
+        # we (same list, same reason).
+        seq_exempt = (
+            frametype == IAX_TYPE_IAX
+            and subclass in NO_SEQ_ADVANCE_SUBCLASSES
+        )
         seq_advanced = False
-        if oseqno == call.iseqno:
-            call.iseqno = (call.iseqno + 1) & 0xFF
-            seq_advanced = True
+        if not seq_exempt:
+            if oseqno == call.iseqno:
+                call.iseqno = (call.iseqno + 1) & 0xFF
+                seq_advanced = True
+            else:
+                # Out of order. A duplicate (already seen) is re-ACKed so the
+                # peer stops retransmitting; a forward gap is left alone
+                # because Asterisk retransmits un-ACKed full frames and we
+                # never send VNAK. Either way it must not be dispatched:
+                # processing it would apply an ANSWER/DTMF twice.
+                if ((call.iseqno - oseqno) & 0xFF) < 128:
+                    call._send_ack()
+                logger.debug(
+                    "RX out of order: type=0x%02X sub=0x%02X expecting oseq=%d "
+                    "got %d — frame ignored",
+                    frametype, subclass, call.iseqno, oseqno,
+                )
+                return
         logger.debug(
             "RX frame: type=0x%02X sub=0x%02X c=%d oseq=%d iseq=%d "
-            "src=%d dst=%d seq_advanced=%s",
-            frametype, subclass, c, oseqno, call.iseqno - 1 if seq_advanced else call.iseqno,
-            src_callno, dest_callno, seq_advanced,
+            "src=%d dst=%d seq_advanced=%s exempt=%s",
+            frametype, subclass, c, oseqno, call.iseqno,
+            src_callno, dest_callno, seq_advanced, seq_exempt,
         )
         call.handle_frame(frametype, subclass, c, payload)
 
@@ -1976,7 +2070,11 @@ class IAX2Server:
             transport=self._transport,
             start_ts=self._start_ts,
         )
-        call.iseqno = oseqno
+        # The NEW consumed the peer's oseqno, so our next expected frame is
+        # oseqno + 1. Leaving it at oseqno makes the ACCEPT carry a stale
+        # iseqno, so Asterisk never cancels the retransmission and keeps
+        # re-sending the NEW.
+        call.iseqno = (oseqno + 1) & 0xFF
         self._calls[callno] = call
         logger.info(
             "NEW callno=%d peer_callno=%d called='%s' from %s:%d",

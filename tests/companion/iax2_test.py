@@ -137,16 +137,55 @@ def test_session_send_voice_requires_active_call() -> None:
     assert transport.sent == []
 
 
-def test_legacy_send_voice_mini_frame_f_bit_and_source_callno() -> None:
-    """IAX2Call.send_voice (server-side path) must obey the same mini-frame rules."""
+def test_legacy_send_voice_announces_codec_before_mini_frames() -> None:
+    """IAX2Call.send_voice (server-side path) must obey the same rules.
+
+    The inbound-call path keys PTT, so it is the one that matters live:
+    chan_iax2 drops every mini frame while ``voiceformat == 0`` and replies
+    with VNAK, so the first TX frame must be a full VOICE frame carrying the
+    codec bitfield — exactly like ``IAX2Session.send_voice``.
+    """
     call, transport = _mini_call()
     payload = bytes(160)
 
     call.send_voice(payload)
-    assert len(transport.sent) == 1
+    call.send_voice(payload)
+    assert len(transport.sent) == 2
 
-    _assert_mini_frame(transport.sent[0], call.callno, "IAX2Call.send_voice")
-    assert transport.sent[0][4:] == payload
+    first, second = transport.sent[0], transport.sent[1]
+    assert len(first) >= 12, (
+        "first voice frame of an inbound call must be a full IAX2 frame, "
+        f"got {len(first)} bytes"
+    )
+    first_type = struct.unpack("!H", first[:2])[0]
+    assert (first_type >> 15) & 1 == 1, "first voice frame must set F=1"
+    assert first[10] == iax2.IAX_TYPE_VOICE, (
+        f"frametype must be VOICE (0x02), got 0x{first[10]:02X}"
+    )
+    assert first[11] & 0x7F == iax2.CODEC_ULAW, (
+        "full VOICE frame subclass must be AST_FORMAT_ULAW (0x04), "
+        f"got 0x{first[11] & 0x7F:02X}"
+    )
+    assert first[12:] == payload, "the codec-announcing frame carries the first chunk"
+
+    _assert_mini_frame(second, call.callno, "IAX2Call.send_voice (after full)")
+    assert second[4:] == payload
+
+
+def test_legacy_send_voice_sends_exactly_one_full_voice_frame() -> None:
+    """voiceformat is sticky per call — announce the codec once, then minis."""
+    call, transport = _mini_call()
+    for _ in range(5):
+        call.send_voice(bytes(160))
+
+    full = [
+        f for f in transport.sent
+        if len(f) >= 12 and (struct.unpack("!H", f[:2])[0] >> 15) & 1
+    ]
+    assert len(full) == 1, (
+        f"expected exactly one full VOICE frame per call, got {len(full)}"
+    )
+    assert len(transport.sent) == 5
 
 
 def test_session_send_voice_media_timestamp_tracks_clock() -> None:
@@ -306,16 +345,28 @@ def test_session_send_voice_media_counter_resets_per_call() -> None:
 
 
 def test_legacy_send_voice_media_timestamp_counter() -> None:
-    """IAX2Call.send_voice must use the same media counter (no wall clock)."""
+    """IAX2Call.send_voice must share the session's media timeline rules.
+
+    The full frame and the mini frames that follow live on one clock, so the
+    mini timestamps keep stepping by the payload duration after the anchor.
+    """
     call, transport = _mini_call()
     payload = bytes(160)
 
     for _ in range(4):
         call.send_voice(payload)
 
-    ts_values = [struct.unpack("!H", f[2:4])[0] for f in transport.sent]
-    assert ts_values == [0, 20, 40, 60], (
-        f"legacy TX path must step ts by 20 ms per frame, got {ts_values}"
+    assert len(transport.sent) == 4
+    full_ts = struct.unpack("!I", transport.sent[0][4:8])[0]
+    assert 20 <= full_ts <= 200, (
+        f"codec-announcing frame must sit on the media clock, got {full_ts}"
+    )
+    ts_values = [struct.unpack("!H", f[2:4])[0] for f in transport.sent[1:]]
+    assert all(b > a for a, b in zip(ts_values, ts_values[1:])), (
+        f"consecutive TX frames must carry increasing timestamps, got {ts_values}"
+    )
+    assert ts_values[0] >= 20, (
+        f"first mini frame must follow the full frame's anchor, got {ts_values}"
     )
 
 
@@ -882,3 +933,190 @@ def test_probe_inbound_call_accepts_current_peer_control_frames():
     sess._on_control(iax2.CONTROL_ANSWER, 0x2A)
     assert sess._response_data == "ANSWER"
     assert sess._dest_callno == 0x2A
+
+
+# ---------------------------------------------------------------------------
+# 4. Inbound-call TX keying: ACK / sequence discipline
+# ---------------------------------------------------------------------------
+#
+# chan_iax2 ACKs with an explicit sequence number and never advances its
+# expected iseqno for ACK, INVAL, VNAK, TXCNT or TXACC frames
+# (chan_iax2.c iax2_process_rx_command, "Increment unless it's an ACK or
+# VNAK"). Our bridge advanced its own oseqno on every ACK and its iseqno on
+# every frame it received, so the DTMF that keys PTT arrived with a sequence
+# number Asterisk no longer expected: "Packet arrived out of order" ->
+# iax2_vnak() -> dropped. Keyups never moved on rpt stats.
+
+
+def _full_frame(
+    frametype: int,
+    subclass: int,
+    oseqno: int,
+    iseqno: int,
+    src: int = 0x0005,
+    dst: int = 0x002A,
+    payload: bytes = b"",
+    c: int = 0,
+) -> bytes:
+    cs = ((c & 1) << 7) | (subclass & 0x7F)
+    return struct.pack(
+        "!HHIBBBB", 0x8000 | src, dst, 1000, oseqno, iseqno, frametype, cs
+    ) + payload
+
+
+def _server_with_call(iseqno: int = 1) -> tuple[object, object, _CapturedTransport]:
+    server = iax2.IAX2Server()
+    transport = _CapturedTransport()
+    server._transport = transport  # type: ignore[assignment]
+    server._start_ts = time.monotonic()
+    call = iax2.IAX2Call(
+        callno=0x0005,
+        peer_callno=0x002A,
+        called_num="494782",
+        peer_addr=("127.0.0.1", 4569),
+        transport=transport,  # type: ignore[arg-type]
+        start_ts=server._start_ts,
+    )
+    call.state = iax2.CALL_STATE_ACTIVE
+    call.iseqno = iseqno
+    call.oseqno = 3
+    server._calls[0x0005] = call
+    return server, call, transport
+
+
+def test_ack_does_not_consume_oseqno() -> None:
+    """An IAX2 ACK carries the sender's current oseqno and consumes none."""
+    call, transport = _mini_call()
+    call.oseqno = 7
+    call.iseqno = 3
+
+    call._send_ack()
+    call._send_ack()
+
+    assert len(transport.sent) == 2
+    assert [f[8] for f in transport.sent] == [7, 7], (
+        "ACK frames must not advance oseqno — chan_iax2 never counts an ACK "
+        "towards iseqno, so a consumed slot desynchronises every later frame"
+    )
+    assert call.oseqno == 7, f"oseqno must stay put, got {call.oseqno}"
+    assert [f[9] for f in transport.sent] == [3, 3], "ACK must echo our iseqno"
+
+
+def test_dtmf_after_ack_keeps_the_expected_oseqno() -> None:
+    """ACKing media must not make the next DTMF (PTT key) out of order."""
+    call, transport = _mini_call()
+    call.oseqno = 3
+
+    call._send_ack()          # ACK for a received frame
+    assert call.send_dtmf("*") is True
+
+    dtmf = transport.sent[-1]
+    assert dtmf[10] == iax2.IAX_TYPE_DTMF
+    assert dtmf[8] == 3, (
+        "DTMF must carry the oseqno Asterisk still expects; got "
+        f"{dtmf[8]} (VNAK storm when it drifts)"
+    )
+    assert call.oseqno == 4, "a DTMF full frame does consume one oseqno"
+
+
+def test_incoming_ack_does_not_advance_iseqno() -> None:
+    """Asterisk's ACK reuses our iseqno value — it must not consume it."""
+    server, call, _transport = _server_with_call(iseqno=1)
+
+    server._on_datagram(
+        _full_frame(iax2.IAX_TYPE_IAX, iax2.IAX_CMD_ACK, oseqno=1, iseqno=1),
+        ("127.0.0.1", 4569),
+    )
+
+    assert call.iseqno == 1, (
+        f"ACK frames must not advance iseqno, got {call.iseqno}"
+    )
+
+
+def test_incoming_vnak_does_not_advance_iseqno_nor_establish_the_call() -> None:
+    """0x12 is IAX_COMMAND_VNAK, not 'transmit accept'."""
+    server, call, _transport = _server_with_call(iseqno=1)
+    call.state = iax2.CALL_STATE_CALLING
+
+    server._on_datagram(
+        _full_frame(iax2.IAX_TYPE_IAX, 0x12, oseqno=1, iseqno=1),
+        ("127.0.0.1", 4569),
+    )
+
+    assert call.iseqno == 1
+    assert call.state == iax2.CALL_STATE_CALLING, (
+        "a VNAK means Asterisk rejected a frame; it must not be reported as "
+        "call accepted"
+    )
+    assert getattr(iax2, "IAX_CMD_VNAK", None) == 0x12
+    assert iax2.IAX_CMD_TXACC == 0x14
+
+
+def test_real_txacc_subclass_establishes_the_call() -> None:
+    """TXACC is 0x14; only that subclass means 'transmit accepted'."""
+    server, call, _transport = _server_with_call(iseqno=1)
+    call.state = iax2.CALL_STATE_CALLING
+
+    server._on_datagram(
+        _full_frame(iax2.IAX_TYPE_IAX, iax2.IAX_CMD_TXACC, oseqno=1, iseqno=1),
+        ("127.0.0.1", 4569),
+    )
+
+    assert call.state == iax2.CALL_STATE_ACTIVE
+
+
+def test_new_frame_sequence_is_acknowledged_immediately() -> None:
+    """Our ACCEPT must ack the NEW (oseq 0) or Asterisk retransmits it."""
+    server = iax2.IAX2Server()
+    transport = _CapturedTransport()
+    server._transport = transport  # type: ignore[assignment]
+    server._start_ts = time.monotonic()
+
+    new_payload = _make_ie(0x01, "494782")
+    server._on_datagram(
+        _full_frame(iax2.IAX_TYPE_IAX, IAX_CMD_NEW, oseqno=0, iseqno=0,
+                    src=0x002A, dst=0, payload=new_payload),
+        ("127.0.0.1", 4569),
+    )
+
+    assert len(server._calls) == 1
+    call = next(iter(server._calls.values()))
+    assert call.iseqno == 1, (
+        "after a NEW with oseq 0 our next expected must be 1; a stale 0 "
+        "leaves the NEW unacknowledged and it is retransmitted"
+    )
+    accept = transport.sent[0]
+    assert accept[9] == 1, f"ACCEPT must carry iseqno 1, got {accept[9]}"
+
+
+def test_out_of_order_frame_is_not_dispatched() -> None:
+    """A forward gap must not be applied as if it were the next frame."""
+    server, call, _transport = _server_with_call(iseqno=2)
+    call.state = iax2.CALL_STATE_CALLING
+
+    server._on_datagram(
+        _full_frame(iax2.IAX_TYPE_CONTROL, CONTROL_ANSWER, oseqno=5, iseqno=1),
+        ("127.0.0.1", 4569),
+    )
+
+    assert call.iseqno == 2
+    assert call.state == iax2.CALL_STATE_CALLING, (
+        "ANSWER outside the expected sequence must wait for retransmission"
+    )
+
+
+def test_duplicate_frame_is_reaacked_without_dispatch() -> None:
+    """An already-seen frame is ACKed again so Asterisk stops retransmitting."""
+    server, call, transport = _server_with_call(iseqno=2)
+    call.state = iax2.CALL_STATE_CALLING
+
+    server._on_datagram(
+        _full_frame(iax2.IAX_TYPE_CONTROL, CONTROL_ANSWER, oseqno=1, iseqno=1),
+        ("127.0.0.1", 4569),
+    )
+
+    assert call.state == iax2.CALL_STATE_CALLING
+    assert len(transport.sent) == 1, "the duplicate must be re-ACKed"
+    assert transport.sent[0][10] == iax2.IAX_TYPE_IAX
+    assert transport.sent[0][11] & 0x7F == iax2.IAX_CMD_ACK
+    assert transport.sent[0][9] == 2, "the re-ACK reports our current iseqno"

@@ -58,6 +58,7 @@ def test_bridge_last_ws_disconnect_unkeys_before_grace() -> None:
 
         def __init__(self) -> None:
             self._ws_peers = set()
+            self._ws_identities = {}
             self._ws_grace_period = 30.0
             self._ptt_active = True
             self._active_call = MagicMock()
