@@ -11,8 +11,8 @@ android {
         applicationId = "com.chilemon.companion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.5.3"
+        versionCode = 5
+        versionName = "0.5.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

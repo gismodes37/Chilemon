@@ -10,6 +10,25 @@ https://semver.org/lang/es/
 
 ---
 
+# [0.5.4] - 2026-12-09
+
+## Desconectar el bridge y ver el nodo conectado
+
+### Agregado
+- **Botón Connect/Disconnect real**: el botón de conexión pasa a **Disconnect**
+  mientras el WebSocket con el bridge está abierto y, al tocarlo, cierra la
+  sesión completa (WebSocket + audio + servicio en primer plano).
+- **Nodo conectado visible**: la línea sobre el PTT muestra *Connected node: <n>*
+  en negrita, y *No node connected* cuando no hay enlace; se actualiza solo con lo
+  que el bridge observa.
+- La app escucha el estado de conexión del servicio (`onConnection`) y sincroniza
+  los controles: **Connect node** queda deshabilitado sin conexión al bridge.
+
+### Cambiado
+- APK **0.5.4** (`versionCode 5`).
+
+---
+
 # [0.5.3] - 2026-12-08
 
 ## Conectar un nodo desde el celular y escuchar lo que recibe

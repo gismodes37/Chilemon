@@ -59,7 +59,9 @@ genera el dashboard autenticado (`public/api/ptt-ws-token.php`); la app nunca
 lleva un token compilado adentro.
 
 Si el teléfono no tiene cámara, desplegá **Cargar los datos a mano** en el mismo
-modal, copiá **Host** y **Token**, pegalos en la app y tocá **Connect**.
+modal, copiá **Host** y **Token**, pegalos en la app y tocá **Connect**. Ese
+botón pasa a **Disconnect** mientras la sesión con el bridge está abierta; cierra
+el WebSocket y detiene el audio.
 
 El botón **PTT** está pensado para pantalla táctil: vibra al apretar y soltar,
 muestra el estado de pulsado y, si una llamada entrante, la cortina de
@@ -87,7 +89,8 @@ dashboard.
 3. El audio de ese nodo ya suena en el teléfono; mantené **PTT** apretado para
    hablarle.
 4. El mismo botón pasa a **Disconnect node** mientras el nodo está enlazado, y la
-   línea arriba de PTT muestra *Linked: …*.
+   línea arriba de PTT muestra *Connected node: …* en negrita. **Disconnect**
+   junto al host cierra toda la sesión con el bridge.
 
 Si el nodo se rechaza, la línea de estado dice por qué: validación de solo
 dígitos, la lista `NODE_WHITELIST`, Asterisk negando el comando (el usuario AMI

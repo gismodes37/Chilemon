@@ -41,11 +41,15 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
     private lateinit var hostInput: EditText
     private lateinit var tokenInput: EditText
     private lateinit var nodeInput: EditText
+    private lateinit var connectButton: Button
     private lateinit var linkButton: Button
     private lateinit var linkText: TextView
 
     /** Links the bridge reported; the button follows what was actually observed. */
     private var linkedNodes: List<String> = emptyList()
+
+    /** True while the WebSocket to the bridge is open (from the service). */
+    private var bridgeConnected = false
 
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
 
@@ -55,6 +59,8 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             service = local.service()
             service?.setStatusCallback(this@MainActivity)
             bound = true
+            // The service may already be connected (activity recreated); sync the UI.
+            applyConnection(service?.isConnected() == true)
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -98,6 +104,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         hostInput = findViewById(R.id.hostInput)
         tokenInput = findViewById(R.id.tokenInput)
         nodeInput = findViewById(R.id.nodeInput)
+        connectButton = findViewById(R.id.connectButton)
         linkButton = findViewById(R.id.linkButton)
         linkText = findViewById(R.id.linkText)
 
@@ -108,6 +115,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             setStatus(getString(R.string.status_not_paired))
         }
         renderLinks(emptyList())
+        applyConnection(false)
 
         // A pairing link handed over by the system camera / Lens.
         handlePairingIntent(intent)
@@ -116,11 +124,15 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             startPairingScan()
         }
 
-        findViewById<Button>(R.id.connectButton).setOnClickListener {
-            val host = hostInput.text.toString().trim()
-            val token = tokenInput.text.toString().trim()
-            prefs.edit().putString("host", host).putString("token", token).apply()
-            ensurePermissionsAndConnect()
+        connectButton.setOnClickListener {
+            if (bridgeConnected) {
+                disconnectBridge()
+            } else {
+                val host = hostInput.text.toString().trim()
+                val token = tokenInput.text.toString().trim()
+                prefs.edit().putString("host", host).putString("token", token).apply()
+                ensurePermissionsAndConnect()
+            }
         }
 
         linkButton.setOnClickListener { toggleLink() }
@@ -212,6 +224,26 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         } else {
             getString(R.string.link_connect)
         }
+    }
+
+    /**
+     * Drives the Connect/Disconnect toggle and the controls that only make
+     * sense while the bridge WebSocket is open.
+     */
+    private fun applyConnection(connected: Boolean) {
+        bridgeConnected = connected
+        connectButton.text = getString(if (connected) R.string.disconnect else R.string.connect)
+        linkButton.isEnabled = connected
+        if (!connected) renderLinks(emptyList())
+    }
+
+    /** Tears down the bridge session (WS + audio) from an explicit user action. */
+    private fun disconnectBridge() {
+        pttRelease()
+        setStatus(getString(R.string.status_disconnecting))
+        applyConnection(false)
+        service?.disconnect()
+        setStatus(getString(R.string.status_idle))
     }
 
     private fun startPairingScan() {
@@ -388,6 +420,10 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
      */
     override fun onLinks(links: List<String>) {
         runOnUiThread { renderLinks(links) }
+    }
+
+    override fun onConnection(connected: Boolean) {
+        runOnUiThread { applyConnection(connected) }
     }
 
     override fun onDestroy() {

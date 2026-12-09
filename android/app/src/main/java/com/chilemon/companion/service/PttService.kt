@@ -32,6 +32,9 @@ class PttService : Service(), BridgeClient.Listener {
 
         /** Node links the bridge last observed (empty = nothing linked). */
         fun onLinks(links: List<String>)
+
+        /** True while the WebSocket to the bridge is open. */
+        fun onConnection(connected: Boolean)
     }
 
     private val binder = LocalBinder()
@@ -68,6 +71,7 @@ class PttService : Service(), BridgeClient.Listener {
 
     private fun connect(url: String) {
         connected = false
+        callback?.onConnection(false)
         audio?.stop()
         client?.close()
 
@@ -108,6 +112,7 @@ class PttService : Service(), BridgeClient.Listener {
 
     fun disconnect() {
         connected = false
+        callback?.onConnection(false)
         audio?.stop()
         audio = null
         client?.close()
@@ -120,6 +125,7 @@ class PttService : Service(), BridgeClient.Listener {
 
     override fun onOpen() {
         connected = true
+        callback?.onConnection(true)
         val audioOk = audio?.start() ?: false
         notifyStatus(
             getString(if (audioOk) R.string.status_connected else R.string.status_audio_unavailable)
@@ -130,12 +136,14 @@ class PttService : Service(), BridgeClient.Listener {
 
     override fun onClosed(code: Int, reason: String) {
         connected = false
+        callback?.onConnection(false)
         audio?.stop()
         notifyStatus(getString(R.string.status_closed, code))
     }
 
     override fun onFailure(t: Throwable) {
         connected = false
+        callback?.onConnection(false)
         audio?.stop()
         notifyStatus(getString(R.string.status_error, t.message ?: t.javaClass.simpleName))
     }
