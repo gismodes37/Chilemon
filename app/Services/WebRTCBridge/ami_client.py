@@ -477,6 +477,9 @@ class AMIClient:
             action_id = params.get("ActionID", "")
             pending = self._pending_commands.pop(action_id, None) if action_id else None
             if pending is not None:
+                # Keep the raw block: `Action: Command` repeats `Output:` and a
+                # dict would collapse those lines into the last (empty) one.
+                params["__raw__"] = raw
                 if not pending.done():
                     pending.set_result(params)
                 return
@@ -535,7 +538,19 @@ _CRLF_RE = re.compile(r"\r?\n")
 
 
 def _command_output(params: dict[str, str]) -> str:
-    """Rebuild CLI output from the ``Line1..LineN`` fields of a Command reply."""
+    """Rebuild CLI output from an ``Action: Command`` reply.
+
+    Asterisk 22 (AMI 11) sends the output as repeated ``Output:`` fields; older
+    builds use ``Line1..LineN``. ``Output:`` has to be read from the raw block in
+    order — a dict keeps only the last duplicate, which is usually the trailing
+    empty line, so the whole output would disappear.
+    """
+    raw = params.get("__raw__", "")
+    if raw:
+        outputs = [value for key, value in _parse_ami_pairs(raw) if key.lower() == "output"]
+        if outputs:
+            return "\n".join(outputs)
+
     lines: list[tuple[int, str]] = []
     for key, value in params.items():
         suffix = key[4:] if key.startswith("Line") else ""
@@ -543,6 +558,23 @@ def _command_output(params: dict[str, str]) -> str:
             lines.append((int(suffix), value))
     lines.sort()
     return "\n".join(value for _, value in lines)
+
+
+def _parse_ami_pairs(raw: str) -> list[tuple[str, str]]:
+    """Parse a raw AMI block into ordered ``(key, value)`` pairs.
+
+    Unlike :func:`_parse_ami_message`, duplicates are preserved so replies that
+    repeat a field (``Output:``) keep every line.
+    """
+    pairs: list[tuple[str, str]] = []
+    for line in _CRLF_RE.split(raw.strip()):
+        line = line.strip()
+        if not line:
+            continue
+        if ":" in line:
+            key, _, value = line.partition(":")
+            pairs.append((key.strip(), value.strip()))
+    return pairs
 
 
 def _parse_ami_message(raw: str) -> dict[str, str]:

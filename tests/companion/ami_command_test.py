@@ -121,3 +121,55 @@ def test_command_output_ignores_unrelated_fields() -> None:
     }
 
     assert _command_output(params) == "first\nsecond"
+
+
+# Asterisk 22 (AMI 11.0.0) answers `Action: Command` with repeated `Output:`
+# fields, not `Line1..LineN`. A dict collapses them (only the last, empty one
+# survives), so the raw block has to be parsed in order. This is the exact
+# reply shape `rpt stats` produced on the Pi.
+ASTERISK22_STATS_REPLY = (
+    "Response: Success\r\n"
+    "ActionID: {action_id}\r\n"
+    "Message: Command output follows\r\n"
+    "Output: ************************ NODE 494782 STATISTICS *************************\r\n"
+    "Output: \r\n"
+    "Output: Nodes currently connected to us..................: 55553\r\n"
+    "Output: Autopatch........................................: ENABLED\r\n"
+    "Output: \r\n"
+    "\r\n"
+)
+
+
+def test_command_returns_repeated_output_fields() -> None:
+    """Asterisk 22 sends `Output:` lines; the caller must receive all of them."""
+
+    async def scenario() -> tuple[bool, str]:
+        ami = await _client(
+            lambda action_id: ASTERISK22_STATS_REPLY.format(action_id=action_id)
+        )
+        try:
+            return await ami.command("rpt stats 494782")
+        finally:
+            ami._monitor_task.cancel()
+
+    ok, output = asyncio.run(scenario())
+
+    assert ok is True
+    assert "Nodes currently connected to us..................: 55553" in output
+    assert "Autopatch........................................: ENABLED" in output
+
+
+def test_command_output_prefers_ordered_output_fields() -> None:
+    params = {
+        "Response": "Success",
+        "Message": "Command output follows",
+        "__raw__": (
+            "Response: Success\r\n"
+            "Message: Command output follows\r\n"
+            "Output: first\r\n"
+            "Output: \r\n"
+            "Output: second\r\n"
+        ),
+    }
+
+    assert _command_output(params) == "first\n\nsecond"

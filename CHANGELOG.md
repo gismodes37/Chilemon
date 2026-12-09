@@ -24,6 +24,14 @@ https://semver.org/lang/es/
 - La app escucha el estado de conexión del servicio (`onConnection`) y sincroniza
   los controles: **Connect node** queda deshabilitado sin conexión al bridge.
 
+### Corregido
+- El bridge no podía leer `rpt stats` por AMI: Asterisk 22 responde
+  `Action: Command` con campos `Output:` repetidos y el parser los colapsaba en
+  un dict (solo sobrevivía el último, vacío), así que el enlace se hacía pero la
+  app reportaba *Link failed, could not read link state*. Ahora el bloque crudo
+  se parsea en orden y se aceptan tanto `Output:` (Asterisk 22) como
+  `Line1..LineN` (builds anteriores).
+
 ### Cambiado
 - APK **0.5.4** (`versionCode 5`).
 
