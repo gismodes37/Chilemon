@@ -183,6 +183,25 @@ def _parse_ies(payload: bytes) -> dict[int, bytes]:
 # IAX2 Session
 # ---------------------------------------------------------------------------
 
+class _SessionProtocol(asyncio.DatagramProtocol):
+    """UDP protocol for :class:`IAX2Session`.
+
+    A write error reaches here through ``error_received`` (asyncio keeps
+    the socket open and just drops the frame), so the failure must be
+    remembered on the session or the transport stays dead forever.
+    """
+
+    def __init__(self, owner: IAX2Session) -> None:
+        self._owner = owner
+
+    def datagram_received(self, data: bytes, addr) -> None:  # type: ignore[type-untyped]
+        self._owner._on_datagram(data)
+
+    def error_received(self, exc: Exception) -> None:
+        logger.error("IAX2 transport error: [%s] %s", type(exc).__name__, exc)
+        self._owner._on_transport_error(exc)
+
+
 class IAX2Session:
     """Async IAX2 phone endpoint session.
 
@@ -219,6 +238,11 @@ class IAX2Session:
         self.local_addr = local_addr
 
         self._transport: Optional[asyncio.DatagramTransport] = None
+        # Set by error_received when a send/recv on the UDP socket fails.
+        # Windows invalidates a connected UDP socket across sleep/resume
+        # (WSAEINVAL on every later send), and asyncio keeps the dead
+        # socket, so without a rebuild every later call fails forever.
+        self._transport_error: bool = False
         self._state = self.STATE_IDLE
 
         # Source call numbers
@@ -301,26 +325,34 @@ class IAX2Session:
     # -- Transport lifecycle --
 
     async def connect(self) -> None:
-        """Open UDP transport to Asterisk IAX2 port."""
-        if self._transport is not None:
+        """Open UDP transport to Asterisk IAX2 port.
+
+        If a previous transport died (``error_received`` flagged it), the
+        stale socket is closed and a fresh one is created instead: a
+        connected UDP socket invalidated by a Windows sleep/resume fails
+        every later send with WSAEINVAL.
+        """
+        if self._transport is not None and not self._transport_error:
             return
+
+        if self._transport is not None:
+            logger.warning(
+                "Rebuilding IAX2 transport after error -> %s:%s",
+                self.host, self.port,
+            )
+            try:
+                self._transport.close()
+            except Exception:
+                pass
+            self._transport = None
+        self._transport_error = False
 
         self._loop = asyncio.get_running_loop()
         self._start_ts = time.monotonic()
 
-        class _Protocol(asyncio.DatagramProtocol):
-            def __init__(self, owner: IAX2Session) -> None:
-                self._owner = owner
-
-            def datagram_received(self, data: bytes, addr) -> None:  # type: ignore[type-untyped]
-                self._owner._on_datagram(data)
-
-            def error_received(self, exc: Exception) -> None:
-                logger.error("IAX2 transport error: [%s] %s", type(exc).__name__, exc)
-
         try:
             kwargs: dict = {
-                "protocol_factory": lambda: _Protocol(self),
+                "protocol_factory": lambda: _SessionProtocol(self),
                 "remote_addr": (self.host, self.port),
             }
             if self.local_addr is not None:
@@ -342,6 +374,10 @@ class IAX2Session:
             raise ConnectionError(
                 f"Cannot connect IAX2 to {self.host}:{self.port}: {exc}"
             ) from exc
+
+    def _on_transport_error(self, exc: Exception) -> None:
+        """Remember a UDP transport failure so the next setup rebuilds it."""
+        self._transport_error = True
 
     async def close(self) -> None:
         """Tear down: hang up, unregister, close transport."""
@@ -428,6 +464,10 @@ class IAX2Session:
         if not self.is_registered:
             raise RuntimeError("Cannot call: not registered")
 
+        # Rebuild a transport that died since the previous attempt
+        # (Windows sleep/resume invalidates the connected UDP socket).
+        await self.connect()
+
         # Default caller_number: extract digits from username
         if not caller_number:
             caller_number = "".join(c for c in self.username if c.isdigit()) or "0"
@@ -454,6 +494,18 @@ class IAX2Session:
         self._response_event.clear()
         self._response_data = None
         self._send_new(called_number, caller_number)
+        if self._transport_error:
+            # sendto failed synchronously (asyncio delivers an immediate
+            # write failure through error_received before sendto returns):
+            # the NEW never hit the wire, so rebuild the socket and resend
+            # it once with the same callno and sequence numbers.
+            await self.connect()
+            self._send_new(called_number, caller_number)
+            if self._transport_error:
+                self._state = self.STATE_REGISTERED
+                raise RuntimeError(
+                    "IAX2 transport is unusable — cannot send NEW"
+                )
         self._oseqno = (self._oseqno + 1) & 0xFF
 
         try:

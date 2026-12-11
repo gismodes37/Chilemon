@@ -1120,3 +1120,111 @@ def test_duplicate_frame_is_reaacked_without_dispatch() -> None:
     assert transport.sent[0][10] == iax2.IAX_TYPE_IAX
     assert transport.sent[0][11] & 0x7F == iax2.IAX_CMD_ACK
     assert transport.sent[0][9] == 2, "the re-ACK reports our current iseqno"
+
+
+# ---------------------------------------------------------------------------
+# 7. Transport error recovery (Windows sleep/resume kills the UDP socket)
+# ---------------------------------------------------------------------------
+
+
+class _ImmediateEvent:
+    """Stand-in for asyncio.Event that is always already signalled."""
+
+    def clear(self) -> None:
+        pass
+
+    def set(self) -> None:
+        pass
+
+    async def wait(self) -> bool:
+        return True
+
+
+def test_protocol_error_received_flags_transport_rebuild() -> None:
+    """``error_received`` must remember the failure.
+
+    Windows invalidates a connected UDP socket across sleep/resume
+    (WSAEINVAL on every later send). asyncio only *logs* through
+    ``error_received`` and keeps the dead socket, so the companion then
+    fails every call forever ("Call setup timeout (no NEWACK)").
+    """
+    sess, _transport = _session()
+
+    iax2._SessionProtocol(sess).error_received(OSError(10022, "invalid argument"))
+
+    assert sess._transport_error is True, (
+        "error_received must flag the transport for rebuild"
+    )
+
+
+def test_connect_rebuilds_transport_after_error() -> None:
+    """A flagged transport must be replaced by a fresh socket on connect."""
+    sess, dead = _session()
+    sess._transport_error = True
+    closed: list[bool] = []
+    dead.close = lambda: closed.append(True)  # type: ignore[method-assign]
+
+    async def _run() -> None:
+        await sess.connect()
+        assert sess._transport is not dead, "the dead socket must be replaced"
+        assert closed, "the dead socket must be closed"
+        assert sess._transport_error is False, "the rebuild must clear the flag"
+        sess._transport.close()  # type: ignore[union-attr]
+
+    asyncio.run(_run())
+
+
+def test_start_call_rebuilds_transport_after_previous_error() -> None:
+    """The NEXT call after a wedged socket must not reuse it."""
+    sess, dead = _session()
+    sess._state = sess.STATE_REGISTERED
+    sess._response_event = _ImmediateEvent()  # type: ignore[name-defined]
+    sess._on_transport_error(OSError(10022, "invalid argument"))
+    fresh = _CapturedTransport()
+
+    async def _fake_connect() -> None:
+        sess._transport = fresh  # type: ignore[assignment]
+        sess._transport_error = False
+
+    sess.connect = _fake_connect  # type: ignore[method-assign]
+
+    assert asyncio.run(sess.start_call("*0", "12345")) is True
+    assert dead.sent == [], "no frame may go out on the dead socket"
+    assert fresh.sent, "the NEW must go out on the rebuilt socket"
+    assert sess._transport_error is False
+
+
+def test_start_call_resends_new_when_send_fails_synchronously() -> None:
+    """If the NEW dies inside sendto, rebuild and resend once (same oseq)."""
+
+    class _FailingTransport(_CapturedTransport):
+        def __init__(self, owner: IAX2Session) -> None:
+            super().__init__()
+            self._owner = owner
+
+        def sendto(self, data: bytes, addr: object = None) -> None:  # noqa: D102
+            super().sendto(data, addr)
+            # asyncio delivers an immediate send failure synchronously
+            # through error_received (selector_events.py sendto).
+            self._owner._on_transport_error(OSError(10022, "invalid argument"))
+
+    sess, _ = _session()
+    sess._state = sess.STATE_REGISTERED
+    sess._response_event = _ImmediateEvent()  # type: ignore[name-defined]
+    failing = _FailingTransport(sess)
+    sess._transport = failing  # type: ignore[assignment]
+    fresh = _CapturedTransport()
+
+    async def _fake_connect() -> None:
+        sess._transport = fresh  # type: ignore[assignment]
+        sess._transport_error = False
+
+    sess.connect = _fake_connect  # type: ignore[method-assign]
+
+    assert asyncio.run(sess.start_call("*0", "12345")) is True
+    assert fresh.sent, "the NEW must be resent on the rebuilt socket"
+    frame = fresh.sent[0]
+    assert frame[10] == iax2.IAX_TYPE_IAX
+    assert frame[11] & 0x7F == iax2.IAX_CMD_NEW
+    oseqno = struct.unpack("!HHIBBBB", frame[:12])[3]
+    assert oseqno == 0, f"the resent NEW keeps the original oseq, got {oseqno}"
