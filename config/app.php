@@ -376,7 +376,7 @@ if (!defined('HUB_MODE')) {
 }
 
 if (!defined('DEFAULT_HUB_URL')) {
-    define('DEFAULT_HUB_URL', 'https://chilemon-map.lab-stg.com');
+    define('DEFAULT_HUB_URL', 'https://www.chilemon.app');
 }
 
 if (!defined('HUB_URL')) {

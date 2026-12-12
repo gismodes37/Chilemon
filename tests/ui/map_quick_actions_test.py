@@ -20,7 +20,7 @@ APP_CONFIG = (ROOT / "config" / "app.php").read_text(
 
 QUICK_ACTIONS_START = '<div class="d-flex flex-wrap justify-content-center gap-2">'
 QUICK_ACTIONS_END = "</div>\n            </div>\n        </div>\n    </div>"
-PUBLIC_HUB_URL = "https://chilemon-map.lab-stg.com"
+PUBLIC_HUB_URL = "https://www.chilemon.app"
 SHARED_BUTTON_CLASSES = "btn btn-outline-success btn-sm py-1 px-3"
 
 
