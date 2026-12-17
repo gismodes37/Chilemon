@@ -17,7 +17,6 @@ import math
 import struct
 import threading
 import time
-from collections import deque
 from typing import Any, Callable, Optional
 
 import numpy as np
@@ -101,16 +100,6 @@ AUDIO_CALLBACK_STALL_S = 3.0
 SILENT_INPUT_S = 15.0
 SILENT_INPUT_RMS = 0.0005
 RESTART_COOLDOWN_S = 30.0
-
-# Idle TX suppression. The mic stream stays open so voice can be detected,
-# but IAX2 frames stop flowing after a period without voice. Keeping the
-# stream open avoids a device restart and lets a short pre-roll cover the
-# first syllable when the operator starts speaking.
-TX_REST_S = 120.0
-TX_WAKE_RMS = 0.01
-TX_SLEEP_RMS = 0.005
-TX_WAKE_FRAMES = 3
-TX_PREROLL_FRAMES = 10
 
 # Visualizer spectrum (S7). Bands are log-spaced across the audible range and
 # mapped from a fixed dB full-scale window, so weak input stays visible (S2)
@@ -207,20 +196,9 @@ class AudioEngine:
         self,
         input_device: str = "",
         output_device: str = "",
-        tx_rest_s: float = TX_REST_S,
-        tx_wake_rms: float = TX_WAKE_RMS,
-        tx_sleep_rms: float = TX_SLEEP_RMS,
-        tx_wake_frames: int = TX_WAKE_FRAMES,
-        tx_preroll_frames: int = TX_PREROLL_FRAMES,
     ) -> None:
         self._input_device = input_device
         self._output_device = output_device
-
-        self._tx_rest_s = tx_rest_s
-        self._tx_wake_rms = tx_wake_rms
-        self._tx_sleep_rms = tx_sleep_rms
-        self._tx_wake_frames = tx_wake_frames
-        self._tx_preroll_frames = tx_preroll_frames
 
         self._running = False
         self._input_stream: Optional[sd.InputStream] = None
@@ -264,13 +242,8 @@ class AudioEngine:
         )
         self._frame_counter: int = 0
 
-        # Idle TX state machine. All mutation happens on the PortAudio input
-        # callback thread; is_ptt_active and on_tx_state are the only bridges
-        # to the asyncio side and follow the same pattern used for levels.
-        self._tx_state = "active"
-        self._tx_voice_frames = 0
-        self._tx_last_voice = time.monotonic()
-        self._tx_preroll: deque[bytes] = deque(maxlen=max(1, tx_preroll_frames))
+        # PTT state is read on the PortAudio input callback thread so the
+        # health check can tell intentional silence from a dead input.
         self.is_ptt_active: Optional[Callable[[], bool]] = None
 
         # Callbacks
@@ -278,7 +251,6 @@ class AudioEngine:
         # Receives (rms, spectrum) or (rms, spectrum, direction). The extra
         # argument is optional so pre-existing two-argument hooks keep working.
         self.on_levels: Optional[Callable[..., None]] = None
-        self.on_tx_state: Optional[Callable[[str], None]] = None
 
     def set_gain(self, rx: float = 1.0, tx: float = 1.0) -> None:
         """Set playback (RX) and microphone (TX) software gain.
@@ -585,7 +557,6 @@ class AudioEngine:
         self._last_output_callback = now
         self._input_silent_since = 0.0
         self._last_restart = now
-        self._reset_tx_state()
 
     def stop(self) -> None:
         """Close audio streams without overlapping a PortAudio refresh."""
@@ -620,77 +591,15 @@ class AudioEngine:
         """Discard buffered RX audio so nothing plays after a hangup."""
         self._jitter_buffer.reset()
 
-    def _reset_tx_state(self) -> None:
-        """Return TX to active after a start or device restart."""
-        self._tx_state = "active"
-        self._tx_voice_frames = 0
-        self._tx_last_voice = time.monotonic()
-        self._tx_preroll.clear()
+    def _handle_tx(self, ulaw_payload: bytes) -> None:
+        """Forward mic frames for the whole call.
 
-    @property
-    def tx_state(self) -> str:
-        """Current TX state: 'active' or 'resting'."""
-        return self._tx_state
-
-    def _notify_tx_state(self) -> None:
-        if self.on_tx_state is None:
-            return
-        try:
-            self.on_tx_state(self._tx_state)
-        except Exception:
-            pass  # Never let a UI callback break the audio thread.
-
-    def _handle_tx(self, ulaw_payload: bytes, rms: float) -> None:
-        """Gate mic frames on voice activity and explicit PTT.
-
-        Runs on the PortAudio input callback thread. While resting, frames
-        are only kept in a short pre-roll so the first syllable is not lost
-        when the operator starts speaking.
+        Runs on the PortAudio input callback thread. The PTT transmit gate
+        lives in CompanionSession.send_audio, so quiet periods must never
+        stop the stream or suppress frames here.
         """
-        if not self._running or not ulaw_payload:
-            return
-
-        now = time.monotonic()
-        ptt_active = bool(self.is_ptt_active and self.is_ptt_active())
-
-        if rms >= self._tx_wake_rms:
-            self._tx_voice_frames += 1
-        else:
-            self._tx_voice_frames = 0
-        # PTT counts as activity: after waking from rest the operator may be
-        # silent (thinking/releasing), and the timer must not bounce TX back to
-        # resting on the very next frame.
-        if ptt_active or rms >= self._tx_sleep_rms:
-            self._tx_last_voice = now
-
-        if self._tx_state == "resting":
-            should_wake = (
-                ptt_active or self._tx_voice_frames >= self._tx_wake_frames
-            )
-            if not should_wake:
-                self._tx_preroll.append(ulaw_payload)
-                return
-
-            # The current frame is sent live, not from the pre-roll.
-            buffered = list(self._tx_preroll)
-            self._tx_preroll.clear()
-            self._tx_voice_frames = 0
-            self._tx_state = "active"
-            logger.info("TX active (%s)", "PTT" if ptt_active else "voice")
-            self._notify_tx_state()
-            for frame in buffered:
-                self.send_audio(frame)
+        if self._running and ulaw_payload:
             self.send_audio(ulaw_payload)
-            return
-
-        if not ptt_active and now - self._tx_last_voice > self._tx_rest_s:
-            self._tx_state = "resting"
-            self._tx_preroll.clear()
-            logger.info("TX resting - no voice for %.0fs", self._tx_rest_s)
-            self._notify_tx_state()
-            return
-
-        self.send_audio(ulaw_payload)
 
     def check_health(self) -> bool:
         """Reopen streams when a device changes, goes silent or stops firing.
@@ -714,14 +623,12 @@ class AudioEngine:
             self._default_device_ids[0] >= 0
             and self._current_device_ids() != self._default_device_ids
         )
-        # Silence is intentional while listening (PTT up) or while TX is
-        # resting. Restarting on that silence drops RX audio and creates a
-        # repeating 30s glitch, so only treat it as a dead input while the
-        # operator is actively keyed.
+        # Silence is intentional while listening (PTT up). Restarting on that
+        # silence drops RX audio and creates a repeating 30s glitch, so only
+        # treat it as a dead input while the operator is actively keyed.
         ptt_active = bool(self.is_ptt_active and self.is_ptt_active())
         input_silent = (
             ptt_active
-            and self._tx_state != "resting"
             and self._input_silent_since > 0.0
             and now - self._input_silent_since > SILENT_INPUT_S
         )
@@ -752,8 +659,6 @@ class AudioEngine:
         self.stop()
         self.start()
         self._input_silent_since = 0.0
-        self._reset_tx_state()
-        self._notify_tx_state()
         return True
 
     def _current_device_ids(self) -> tuple[int, int]:
@@ -848,10 +753,10 @@ class AudioEngine:
         pcm_bytes = indata.tobytes()
         ulaw_payload = lin2ulaw(pcm_bytes)
 
-        # Emit audio levels for visualizer and reuse the measured RMS for
-        # the idle-TX decision instead of decoding the frame twice.
-        rms = self._emit_levels(ulaw_payload)
-        self._handle_tx(ulaw_payload, rms)
+        # Emit audio levels for the visualizer, then forward the frame. The
+        # transmit gate is the operator's PTT in CompanionSession.send_audio.
+        self._emit_levels(ulaw_payload)
+        self._handle_tx(ulaw_payload)
 
     def _output_callback(
         self,
@@ -1344,7 +1249,6 @@ class AudioEngine:
             "running": self._running,
             "input_stream": self._input_stream is not None,
             "output_stream": self._output_stream is not None,
-            "tx_state": self._tx_state,
             "jitter_buffer": self.get_jitter_stats(),
         }
 

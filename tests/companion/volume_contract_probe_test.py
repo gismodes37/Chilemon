@@ -16,7 +16,7 @@ def test_default_does_not_touch_byte_path(monkeypatch):
     e.on_tx_audio = lambda p: None
     e._emit_levels = lambda p, direction="tx": 0.0
     got = []
-    e._handle_tx = lambda p, rms: got.append(p)
+    e._handle_tx = lambda p: got.append(p)
 
     def boom(*args, **kw):
         raise AssertionError("apply_gain called at 100%")
@@ -53,7 +53,7 @@ def test_dB_boost_extends_gain_without_touching_default_path(monkeypatch):
     e._running = True
     e.on_tx_audio = lambda p: None
     e._emit_levels = lambda p, direction="tx": 0.0
-    e._handle_tx = lambda p, rms: None
+    e._handle_tx = lambda p: None
     indata = np.arange(160, dtype=np.int16).reshape(-1, 1)
     e._input_callback(indata, 160, None, None)
     assert applied and applied[-1] > 50.0

@@ -124,23 +124,24 @@ def test_on_levels_inspection_failure_falls_back_to_legacy_call(
     assert len(calls[0][1]) == 16
 
 
-def test_input_callback_still_feeds_raw_rms_to_tx_gate() -> None:
-    """S6: raw RMS from _compute_levels must keep driving _handle_tx."""
+def test_input_callback_forwards_payload_after_emitting_levels() -> None:
+    """The visualizer gets levels and TX forwards the same mic payload."""
     engine = AudioEngine()
     engine._running = True
     engine.on_tx_audio = lambda payload: None
-    seen: list[float] = []
-    engine._handle_tx = (  # type: ignore[method-assign]
-        lambda payload, rms: seen.append(rms)
+    seen_levels: list[bytes] = []
+    seen_tx: list[bytes] = []
+    engine._emit_levels = (  # type: ignore[method-assign]
+        lambda payload, direction="tx": seen_levels.append(payload) or 0.0
     )
+    engine._handle_tx = seen_tx.append  # type: ignore[method-assign]
     indata = np.frombuffer(ulaw2lin(_tone_payload()), dtype=np.int16).reshape(-1, 1)
 
     engine._input_callback(indata, 160, None, None)  # type: ignore[arg-type]
 
     payload = lin2ulaw(indata.tobytes())
-    expected, spectrum = AudioEngine._compute_levels(payload)
-    assert seen == [expected]
-    assert len(spectrum) == 16
+    assert seen_levels == [payload]
+    assert seen_tx == [payload]
 
 
 def test_rx_levels_do_not_touch_mic_silence_timer(monkeypatch: Any) -> None:

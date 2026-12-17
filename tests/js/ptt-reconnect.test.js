@@ -229,7 +229,7 @@ test('an explicit hangup does not reopen the call on a later reconnect', () => {
   );
 });
 
-test('a resting mic is shown as a normal ready state, not a failure', () => {
+test('a legacy resting status no longer changes the call label', () => {
   const { widget } = makeWidget();
   widget._handleJSON({
     type: 'status',
@@ -239,14 +239,10 @@ test('a resting mic is shown as a normal ready state, not a failure', () => {
     tx_state: 'resting',
   });
 
-  assert.equal(widget.txState, 'resting');
-  assert.equal(
-    widget.statusText.textContent,
-    'Mic en reposo - listo para transmitir',
-  );
+  assert.equal(widget.statusText.textContent, 'Call active');
 });
 
-test('the resting state also arrives nested in audio stats', () => {
+test('a legacy nested resting status is ignored too', () => {
   const { widget } = makeWidget();
   widget._handleJSON({
     type: 'status',
@@ -256,11 +252,7 @@ test('the resting state also arrives nested in audio stats', () => {
     audio: { tx_state: 'resting' },
   });
 
-  assert.equal(widget.txState, 'resting');
-  assert.equal(
-    widget.statusText.textContent,
-    'Mic en reposo - listo para transmitir',
-  );
+  assert.equal(widget.statusText.textContent, 'Call active');
 });
 
 test('PTT without an IAX2 call refuses to key and explains why', () => {

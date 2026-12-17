@@ -73,7 +73,6 @@ def test_mic_silence_without_ptt_does_not_restart_streams() -> None:
     now = time.monotonic()
     engine._last_input_callback = now
     engine._last_output_callback = now
-    engine._tx_state = "active"
     engine._input_silent_since = now - SILENT_INPUT_S - 1
     engine.is_ptt_active = lambda: False  # type: ignore[method-assign]
 
@@ -96,7 +95,6 @@ def test_listening_silence_does_not_age_into_a_keyed_restart() -> None:
     now = time.monotonic()
     engine._last_input_callback = now
     engine._last_output_callback = now
-    engine._tx_state = "active"
     engine._compute_levels = lambda _payload: (0.0, [])  # type: ignore[method-assign]
     engine.on_levels = None
 
@@ -125,7 +123,6 @@ def test_mic_silence_while_keyed_still_restarts_streams() -> None:
     now = time.monotonic()
     engine._last_input_callback = now
     engine._last_output_callback = now
-    engine._tx_state = "active"
     engine._input_silent_since = now - SILENT_INPUT_S - 1
     engine.is_ptt_active = lambda: True  # type: ignore[method-assign]
 

@@ -37,7 +37,6 @@ class PTTWidget {
         this.connected = false;
         this.pttActive = false;
         this.callActive = false;
-        this.txState = 'active';
         this.reconnectAttempts = 0;
         this.reconnectBaseDelay = 1000;
         this.reconnectTimer = null;
@@ -290,9 +289,6 @@ class PTTWidget {
     _handleStatus(msg) {
         this.callActive = msg.call_active === true;
         this.pttActive = msg.ptt === true;
-        this.txState = msg.tx_state
-            || (msg.audio && msg.audio.tx_state)
-            || 'active';
 
         // Any companion status ends a pending reconnect attempt, successful
         // or not, so the button can never stay stuck in "Llamando...".
@@ -616,11 +612,8 @@ class PTTWidget {
     //  UI — Status
     // ---------------------------------------------------------------
 
-    // A resting mic is a normal state, not an error. Say so in plain words.
     _callStatusText() {
-        return this.txState === 'resting'
-            ? 'Mic en reposo - listo para transmitir'
-            : 'Call active';
+        return 'Call active';
     }
 
     // A live WebSocket is not an audio channel. Once a node was linked, a
