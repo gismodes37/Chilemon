@@ -63,21 +63,25 @@ def test_silent_input_reopens_streams() -> None:
     assert engine._input_silent_since == 0.0, "silence timer must reset on restart"
 
 
-class _ProbeSoundDevice:
-    """Minimal sounddevice stand-in with generic device names and known levels."""
+class _FakeSoundDevice:
+    """Sounddevice stand-in with generic names and known RMS readings.
+
+    ``rec`` stays in the fake so a regression that reintroduces the input probe
+    becomes visible: call start must never measure another microphone.
+    """
 
     def __init__(self, levels: dict[int, int]) -> None:
         self.levels = levels
         self.default = SimpleNamespace(device=(0, 3))
         self.probed: list[int] = []
 
-    def query_devices(self) -> list[dict]:
+    def query_devices(self, index: int | None = None):
         common = {
             "hostapi": 0,
             "default_samplerate": 44100.0,
             "max_output_channels": 0,
         }
-        return [
+        devices = [
             {**common, "name": "System Capture", "max_input_channels": 2},
             {**common, "name": "Generic Headset", "max_input_channels": 1},
             {**common, "name": "Generic Camera", "max_input_channels": 1},
@@ -89,6 +93,7 @@ class _ProbeSoundDevice:
                 "max_output_channels": 2,
             },
         ]
+        return devices[index] if index is not None else devices
 
     def query_hostapis(self) -> list[dict]:
         return [{"name": "Generic Audio"}]
@@ -101,71 +106,31 @@ class _ProbeSoundDevice:
         return None
 
 
-def test_auto_input_selection_skips_dead_default(monkeypatch) -> None:
-    """Auto-detection must pick a live mic, not follow a digital-zero default."""
-    fake = _ProbeSoundDevice({0: 0, 1: 900, 2: 300})
-    monkeypatch.setattr(audio, "sd", fake)
-
-    assert AudioEngine()._pick_input_device() == 1
-    assert 0 in fake.probed and 1 in fake.probed
-
-
-def test_auto_input_selection_keeps_live_default_over_noisy_camera(monkeypatch) -> None:
-    """A quiet but live default must win over a louder room-noise microphone."""
-    fake = _ProbeSoundDevice({0: 5, 1: 900, 2: 300})
+def test_auto_input_follows_os_default_without_substitution(monkeypatch) -> None:
+    """Automatic means the OS default, not the loudest mic in a 100 ms sample."""
+    fake = _FakeSoundDevice({0: 0, 1: 900, 2: 300})
     monkeypatch.setattr(audio, "sd", fake)
 
     assert AudioEngine()._pick_input_device() == 0
-    assert fake.probed == [0]
+    assert fake.probed == [], "call start must not probe other microphones"
 
 
-def test_auto_input_selection_keeps_default_when_all_mics_are_dead(monkeypatch) -> None:
-    """A device that reads digital zero cannot be rescued by switching."""
-    fake = _ProbeSoundDevice({0: 0, 1: 0, 2: 0})
-    monkeypatch.setattr(audio, "sd", fake)
-
-    assert AudioEngine()._pick_input_device() == 0
-
-
-def test_live_explicit_input_is_kept(monkeypatch) -> None:
-    """A healthy explicit device stays selected; the probe only verifies it."""
-    fake = _ProbeSoundDevice({0: 1, 1: 900, 2: 300})
+def test_explicit_input_is_used_exactly(monkeypatch) -> None:
+    """The configured microphone is used even when another input is louder."""
+    fake = _FakeSoundDevice({0: 900, 1: 300, 2: 0})
     monkeypatch.setattr(audio, "sd", fake)
 
     assert AudioEngine(input_device="Generic Camera")._pick_input_device() == 2
-    assert fake.probed == [2]
+    assert fake.probed == []
 
 
-def test_dead_explicit_input_falls_back_to_a_live_mic(monkeypatch) -> None:
-    """A digital-zero explicit input must not leave TX and levels dead."""
-    fake = _ProbeSoundDevice({0: 0, 1: 900, 2: 0})
+def test_explicit_default_name_is_not_substituted(monkeypatch) -> None:
+    """Choosing the OS default by name must not re-run automatic fallback."""
+    fake = _FakeSoundDevice({0: 0, 1: 900, 2: 300})
     monkeypatch.setattr(audio, "sd", fake)
 
-    assert AudioEngine(input_device="Generic Camera")._pick_input_device() == 1
-    assert 2 in fake.probed and 1 in fake.probed
-
-
-def test_residual_noise_explicit_input_falls_back_to_a_live_mic(monkeypatch) -> None:
-    """A mic reading a fraction of an LSB is dead, not a live selection.
-
-    The Windows MME input for "Micrófono (High Definition Audio)" opens and
-    reads 0.5 LSB of residual noise while real mics read 9+ LSB. Treating that
-    noise as live keeps TX silent while the call state still says active.
-    """
-    fake = _ProbeSoundDevice({0: 1, 1: 10, 2: 0})
-    monkeypatch.setattr(audio, "sd", fake)
-
-    assert AudioEngine(input_device="System Capture")._pick_input_device() == 1
-    assert 0 in fake.probed and 1 in fake.probed
-
-
-def test_explicit_os_default_still_probes_for_a_live_mic(monkeypatch) -> None:
-    """Selecting the dead OS default by name must not disable the live probe."""
-    fake = _ProbeSoundDevice({0: 0, 1: 900, 2: 300})
-    monkeypatch.setattr(audio, "sd", fake)
-
-    assert AudioEngine(input_device="System Capture")._pick_input_device() == 1
-    assert 0 in fake.probed and 1 in fake.probed
+    assert AudioEngine(input_device="System Capture")._pick_input_device() == 0
+    assert fake.probed == []
 
 
 class _RecordingStream:
@@ -185,7 +150,7 @@ class _RecordingStream:
         return None
 
 
-class _BlockingRefreshSoundDevice(_ProbeSoundDevice):
+class _BlockingRefreshSoundDevice(_FakeSoundDevice):
     """PortAudio stand-in that holds teardown open until the test releases it."""
 
     def __init__(self) -> None:
@@ -254,10 +219,10 @@ def test_portaudio_refresh_never_overlaps_stream_open(monkeypatch) -> None:
     assert not overlap, "stream opened during active teardown: %s" % fake.stream_events
 
 
-def test_probed_device_is_not_a_default_change() -> None:
-    """Choosing a live mic must not look like the OS default changed."""
+def test_explicit_device_is_not_a_default_change() -> None:
+    """A chosen mic must not look like the OS default changed."""
     engine = _engine()
-    engine._input_device_id = 1  # probed live mic
+    engine._input_device_id = 1  # explicitly chosen mic
     engine._default_device_ids = (0, 0)
     calls = _spy_restart(engine)
 

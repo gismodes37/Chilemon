@@ -10,6 +10,16 @@ https://semver.org/lang/es/
 
 ---
 
+# [Unreleased]
+
+### Corregido
+- **Selección de micrófono automática e inestable**: al iniciar cada llamada se
+  medía el RMS de cada entrada durante 100 ms y se elegía la más alta. Eso
+  medía el ruido del momento, no la sensibilidad del micrófono, y podía
+  reemplazar al mic elegido por el usuario con otro dispositivo. Ahora
+  **Automático** sigue el default del sistema y una elección explícita se usa
+  exactamente como se seleccionó, sin sonda ni reemplazo.
+
 # [0.5.4] - 2026-12-09
 
 ## Desconectar el bridge y ver el nodo conectado

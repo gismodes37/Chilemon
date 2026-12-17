@@ -63,19 +63,12 @@ FRAMES_PER_BUFFER = 160  # 20 ms at 8000 Hz
 DTYPE = "int16"  # 16-bit PCM
 ULAW_INPUT_SCALE = 1 / 32768.0  # s16 -> float for RMS
 
-# Short mic probe at call start. The OS default stays authoritative whenever
-# it produces signal, even if another input is louder (a camera mic picking up
-# room noise must not displace the active lapel mic). An explicit selection is
-# verified the same way: a digital-zero device, default or not, must not leave
-# TX and the visualizer silently dead. No device name or index is ever pinned.
-INPUT_PROBE_MS = 100
-# A Windows MME input can open successfully while delivering only residual
-# noise (~0.5 LSB) instead of audio. That is dead for TX purposes: keeping it
-# sends silence with an active call. Real microphones read several LSB even at
-# a quiet speaking level, so 2 LSB separates a live mic from endpoint noise.
-DEAD_INPUT_RMS = 2.0  # LSB; a selected input must be clearly live to be kept
-MIN_LIVE_INPUT_RMS = 2.0  # LSB; a fallback candidate must be clearly live
-AUTO_DEVICE = ""  # "Automático": no explicit override, use the current detection
+# Input device selection is deliberately explicit. A dashboard choice is used
+# exactly as selected; "Automático" follows the OS default. A short RMS probe
+# measured whatever noise happened during the sample and could silently swap
+# the operator's microphone for a different one, so no probing or fallback
+# remains here. A silent device is reopened by check_health(), never replaced.
+AUTO_DEVICE = ""  # "Automático": follow the OS default without substitution
 
 
 def _clean_device_name(value: Any) -> str:
@@ -279,9 +272,10 @@ class AudioEngine:
         """Remember explicit device names for the next stream start.
 
         The dashboard selector sends live names, never indices. An empty name
-        means "Automático" and restores the existing default/probe behavior.
-        Returns True only when the choice actually changed, so a reconnect
-        replaying the same selection cannot restart a healthy stream.
+        means "Automático" and follows the OS default. An explicit name is used
+        exactly as chosen, with no liveness probe or fallback. Returns True only
+        when the choice actually changed, so a reconnect replaying the same
+        selection cannot restart a healthy stream.
         """
         input_name = _clean_device_name(input_device)
         output_name = _clean_device_name(output_device)
@@ -422,8 +416,9 @@ class AudioEngine:
             return
         self._running = True
 
-        # Resolve device IDs. Remember the OS defaults separately: a live mic
-        # chosen by probe can differ from the default without being a change.
+        # Resolve device IDs once: an explicit input is honored exactly, and
+        # "Automático" follows the OS default. The health check resolves the
+        # same names so a chosen mic is never mistaken for a default change.
         default_input_id = self._resolve_device(
             self._input_device, is_input=True, log=False
         )
@@ -1009,102 +1004,16 @@ class AudioEngine:
             return f"id={index}"
 
     def _pick_input_device(self) -> int:
-        """Pick a live microphone, verifying any explicit dashboard choice.
+        """Return the chosen microphone without probing or substitution.
 
-        Windows can report a disconnected or muted capture device as live: it
-        opens without error but every sample is digital zero. The OS default
-        stays authoritative whenever it has signal. An explicit input is
-        honored when its own probe has signal; a digital-zero explicit input
-        falls back to the next live mic on the same host API so TX and the
-        visualizer are not silently dead. No name or index is pinned in code.
+        A dashboard selection is used exactly as selected. The companion never
+        swaps it for a device that happened to be louder during a short sample:
+        that measured room noise, not the operator's intent, and could silently
+        reassign a microphone reserved for another purpose. "Automático" simply
+        follows the OS default. A silent device is reopened by check_health(),
+        which re-resolves the same choice instead of changing it.
         """
-        os_default_id = self._resolve_device("", is_input=True, log=False)
-        if sd is None:
-            return os_default_id
-
-        preferred_id = os_default_id
-        if self._input_device:
-            preferred_id = self._resolve_device(
-                self._input_device, is_input=True, log=False
-            )
-
-        try:
-            devices = list(sd.query_devices())
-            hostapi = devices[preferred_id]["hostapi"]
-        except Exception as exc:
-            logger.debug("Cannot probe input devices: %s", exc)
-            return preferred_id
-
-        candidates = [
-            index
-            for index, dev in enumerate(devices)
-            if dev.get("hostapi") == hostapi
-            and dev.get("max_input_channels", 0) > 0
-        ]
-        ordered = [preferred_id]
-        if os_default_id != preferred_id:
-            ordered.append(os_default_id)
-        ordered.extend(index for index in candidates if index not in ordered)
-
-        best_id = preferred_id
-        best_rms = -1.0
-        readings: dict[int, float] = {}
-        for index in ordered:
-            try:
-                frames = sd.rec(
-                    int(RATE * INPUT_PROBE_MS / 1000),
-                    samplerate=RATE,
-                    channels=1,
-                    dtype=DTYPE,
-                    device=index,
-                )
-                sd.wait()
-                samples = np.asarray(frames).reshape(-1).astype(np.float64)
-                rms = (
-                    float(np.sqrt(np.mean(samples * samples)))
-                    if samples.size
-                    else 0.0
-                )
-            except Exception as exc:
-                logger.debug(
-                    "Input probe failed for %s: %s",
-                    self._describe_device(index),
-                    exc,
-                )
-                continue
-            readings[index] = rms
-            if index == preferred_id and rms >= DEAD_INPUT_RMS:
-                logger.debug(
-                    "Keeping live selected input %s (probe RMS %.1f)",
-                    self._describe_device(preferred_id),
-                    rms,
-                )
-                return preferred_id
-            if index == os_default_id and rms >= DEAD_INPUT_RMS:
-                if preferred_id != os_default_id:
-                    logger.info(
-                        "Selected input %s is dead (probe RMS %.1f); "
-                        "falling back to live OS default %s",
-                        self._describe_device(preferred_id),
-                        readings.get(preferred_id, -1.0),
-                        self._describe_device(os_default_id),
-                    )
-                return os_default_id
-            if rms >= MIN_LIVE_INPUT_RMS and rms > best_rms:
-                best_id, best_rms = index, rms
-
-        if best_id != preferred_id:
-            logger.info(
-                "Selected input %s is dead (probe RMS %.1f); "
-                "auto-selected live input %s (probe RMS %.1f)",
-                self._describe_device(preferred_id),
-                readings.get(preferred_id, -1.0),
-                self._describe_device(best_id),
-                best_rms,
-            )
-        else:
-            logger.debug("Input probe readings: %s", readings)
-        return best_id
+        return self._resolve_device(self._input_device, is_input=True, log=False)
 
     @staticmethod
     def _rank_device_candidates(name: str, devices: list, is_input: bool) -> list[int]:

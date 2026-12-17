@@ -53,8 +53,8 @@ class PTTWidget {
         this.txGain = this._readGain('chilemon_tx_gain');
         this.txBoostDb = this._readBoost('chilemon_tx_boost_db');
 
-        // Audio device selection. Empty means "Automático": the companion
-        // keeps using its default/probe detection.
+        // Audio device selection. Empty means "Automático": follow the OS
+        // default. An explicit choice is used as-is, with no probe or fallback.
         this.audioInputDevice = this._readDevice(AUDIO_INPUT_DEVICE_KEY);
         this.audioOutputDevice = this._readDevice(AUDIO_OUTPUT_DEVICE_KEY);
         this.audioDeviceList = { inputs: [], outputs: [] };
