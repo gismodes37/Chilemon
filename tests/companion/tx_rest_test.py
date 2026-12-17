@@ -98,6 +98,24 @@ def test_ptt_wakes_resting_tx_immediately() -> None:
     assert sent == [b"0", b"1", b"p"]
 
 
+def test_ptt_release_does_not_reenter_rest_immediately() -> None:
+    """Releasing PTT after a wake must not bounce TX back to resting."""
+    engine, sent = _engine()
+    engine._tx_state = "resting"
+    engine._tx_last_voice = time.monotonic() - TX_REST_S - 1
+    engine.is_ptt_active = lambda: True  # type: ignore[method-assign]
+    engine._handle_tx(b"p", 0.0)
+    assert engine.tx_state == "active"
+
+    # Operator releases PTT and stays silent; the wake must hold long enough
+    # for the next transmission, not collapse on the next frame.
+    engine.is_ptt_active = lambda: False  # type: ignore[method-assign]
+    engine._handle_tx(b"s", 0.0)
+
+    assert engine.tx_state == "active"
+    assert sent == [b"p", b"s"]
+
+
 def test_preroll_buffer_is_bounded() -> None:
     """The pre-roll must never grow without limit while resting."""
     engine, sent = _engine()

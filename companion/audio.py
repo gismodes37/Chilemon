@@ -657,7 +657,10 @@ class AudioEngine:
             self._tx_voice_frames += 1
         else:
             self._tx_voice_frames = 0
-        if rms >= self._tx_sleep_rms:
+        # PTT counts as activity: after waking from rest the operator may be
+        # silent (thinking/releasing), and the timer must not bounce TX back to
+        # resting on the very next frame.
+        if ptt_active or rms >= self._tx_sleep_rms:
             self._tx_last_voice = now
 
         if self._tx_state == "resting":
