@@ -53,6 +53,23 @@ El orden de búsqueda de la configuración es `--config`, luego `~/.chilemon/con
 
 **Inicio automático al iniciar sesión.** Ejecutar `start-companion.bat` una vez (o `install-autostart.bat` directamente) registra `ChileMon Companion` para cada inicio de sesión. La rutina es idempotente: consulta el registro existente y solo lo crea si falta. Se prefiere el Programador de tareas de Windows; cuando el usuario no puede crear tareas, la rutina usa como respaldo una entrada `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` que apunta a `autostart-companion.bat` con una ruta absoluta. Ambos caminos llaman a `start-companion.bat --autostart`, donde la bandera solo evita el aviso de "ya está corriendo". Un acceso directo previo en Startup es inofensivo: si 9093 ya está escuchando, el objetivo de autostart sale silenciosamente.
 
+### Actualización del companion instalado (backup obligatorio)
+
+Nunca copies archivos a mano en `%USERPROFILE%\.chilemon\src`. Cualquier cambio sobre el companion instalado pasa por:
+
+```bat
+python bin/deploy_companion.py
+```
+
+Compila las fuentes del repositorio en memoria, snapshot del runtime actual en `%USERPROFILE%\.chilemon\backups\companion\<UTC-timestamp>\`, sobrescribe los archivos empaquetados (`.py`, `.bat`, `.tpl`, `.toml`) desde el repositorio, verifica la paridad SHA-256, reinicia el companion y espera hasta que el puerto 9093 acepte conexiones. Si algún paso falla después del snapshot, se restaura el snapshot, se reinicia el companion y el script sale con código distinto de cero indicando el paso fallido. `config.toml`, los logs y `__pycache__` nunca se tocan.
+
+- `--list` — muestra los snapshots (timestamp UTC y cantidad de archivos).
+- `--restore [TIMESTAMP]` — restaura un snapshot (por defecto el más reciente) y reinicia.
+- `--keep N` — snapshots a conservar (por defecto 10; los más viejos se depuran solos).
+- `--no-restart` — solo copia y verifica, para depuración.
+
+Tests unitarios: `python -m pytest tests/companion/deploy_backup_test.py -q` (usa directorios temporales; nunca toca el runtime real).
+
 ### Desinstalación
 
 Cuando el usuario decide dejar de usar ChileMon, ejecuta `companion/uninstall-companion.bat` (o `python -m companion.uninstall`). Por defecto muestra el plan exacto, pide confirmación y luego quita la tarea de inicio de sesión, el valor `HKCU\...\Run`, el acceso directo de Startup, todo el directorio `%USERPROFILE%\.chilemon` (config, logs, `src` descargado y bytecode) y los directorios temporales `%TEMP%\chilemon-install-*`. Un proceso solo se detiene si su línea de comandos contiene `-m companion.main`; otra aplicación que escuche en el puerto 9093 se informa y se deja corriendo.

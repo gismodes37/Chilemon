@@ -53,6 +53,23 @@ The configuration search order is `--config`, then `~/.chilemon/config.toml`, th
 
 **Login autostart.** Running `start-companion.bat` once (or `install-autostart.bat` directly) registers `ChileMon Companion` for every logon. The routine is idempotent: it queries the registration first and only creates it when missing. Windows Task Scheduler is preferred; when the user cannot create tasks, the routine falls back to an `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` entry pointing to `autostart-companion.bat` with an absolute path. Both paths call `start-companion.bat --autostart`, where the flag only suppresses the "already running" prompt. A pre-existing Startup shortcut is harmless: if 9093 is already listening, the autostart target exits quietly.
 
+### Updating the installed companion (mandatory backup)
+
+Never copy files into `%USERPROFILE%\.chilemon\src` by hand. Every change to the installed companion goes through:
+
+```bat
+python bin/deploy_companion.py
+```
+
+It byte-compiles the repo sources in memory, snapshots the current runtime to `%USERPROFILE%\.chilemon\backups\companion\<UTC-timestamp>\`, overwrites the packaged files (`.py`, `.bat`, `.tpl`, `.toml`) from the repo, verifies SHA-256 parity, restarts the companion and waits until port 9093 accepts connections. If any step fails after the snapshot, the snapshot is restored, the companion is restarted and the script exits non-zero naming the failing step. `config.toml`, the logs and `__pycache__` are never touched.
+
+- `--list` — show snapshots (UTC timestamp and file count).
+- `--restore [TIMESTAMP]` — restore a snapshot (default: the latest) and restart.
+- `--keep N` — snapshots to keep (default 10; older ones are pruned automatically).
+- `--no-restart` — copy and verify only, for debugging.
+
+Unit tests: `python -m pytest tests/companion/deploy_backup_test.py -q` (temp directories only; it never touches the live runtime).
+
 ### Uninstall
 
 When a user decides to stop using ChileMon, run `companion/uninstall-companion.bat` (or `python -m companion.uninstall`). By default it prints the exact plan, asks for confirmation and then removes the logon task, the `HKCU\...\Run` value, the Startup shortcut, the whole `%USERPROFILE%\.chilemon` directory (config, logs, downloaded `src` and bytecode) and the `%TEMP%\chilemon-install-*` staging directories. A process is stopped only when its command line contains `-m companion.main`; another application listening on port 9093 is reported and left running.

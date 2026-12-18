@@ -19,6 +19,21 @@ https://semver.org/lang/es/
   reemplazar al mic elegido por el usuario con otro dispositivo. Ahora
   **Automático** sigue el default del sistema y una elección explícita se usa
   exactamente como se seleccionó, sin sonda ni reemplazo.
+- **La selección del micrófono podía revertirse sola**: el widget adoptaba el
+  `input` que el companion devolvía en cada lista de dispositivos; una
+  respuesta pedida antes del último cambio llegaba tarde, devolvía el mic
+  muerto al desplegable y el siguiente toque en el modal lo reenviaba (incidente
+  2026-12-18: KSP4 aplicado a las 12:37:54, revertido a las 12:38:34). Ahora el
+  eco del companion solo alimenta el inventario del desplegable: la selección
+  cambia únicamente con `setAudioDevices` y el replay en (re)conexión lee la
+  elección persistida en `localStorage`.
+
+### Agregado
+- **Backup automático antes de cada modificación del companion**:
+  `python bin/deploy_companion.py` valida las fuentes, snapshot del runtime en
+  `~/.chilemon/backups/companion/<UTC>/`, copia empaquetada, verifica SHA-256,
+  reinicia y comprueba el puerto 9093; si algo falla restaura el snapshot y
+  revierte. `--list`, `--restore [TIMESTAMP]`, `--keep N`, `--no-restart`.
 
 # [0.5.4] - 2026-12-09
 
