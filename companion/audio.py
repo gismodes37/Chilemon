@@ -94,6 +94,17 @@ SILENT_INPUT_S = 15.0
 SILENT_INPUT_RMS = 0.0005
 RESTART_COOLDOWN_S = 30.0
 
+# Automatic microphone selection (only when no device is pinned). The OS
+# default can open cleanly yet deliver nothing but residual noise, so a silent
+# stream is the signal that another input must be tried. No device name or
+# index is fixed here: candidates come from the live PortAudio device list.
+# The threshold sits just above a dead mic's noise floor (~0.5 LSB) and below
+# the quietest working mic measured on real hardware (~2.4 LSB).
+AUTO_INPUT_SIGNAL_RMS = 0.00004
+AUTO_SIGNAL_FRAMES = 10       # ~200 ms of speech before a mic is locked
+AUTO_INPUT_ROTATE_S = 3.0     # keyed silence before trying the next input
+AUTO_ROTATE_COOLDOWN_S = 1.0  # let a freshly opened stream produce callbacks
+
 # Visualizer spectrum (S7). Bands are log-spaced across the audible range and
 # mapped from a fixed dB full-scale window, so weak input stays visible (S2)
 # without touching the raw RMS that still gates TX (S6).
@@ -176,7 +187,7 @@ def lin2ulaw(pcm_data: bytes) -> bytes:
 
 
 class AudioEngine:
-    _device_lock_guard = threading.Lock()
+    _device_lock_guard = threading.RLock()
     """Manages mic capture and speaker playback via sounddevice.
 
     Provides callbacks for:
@@ -196,6 +207,7 @@ class AudioEngine:
         self._running = False
         self._input_stream: Optional[sd.InputStream] = None
         self._output_stream: Optional[sd.OutputStream] = None
+        self._input_rate: int = RATE  # actual input sample rate (may differ from RATE)
         self._output_rate: int = RATE  # actual output sample rate (may differ from RATE)
         self._last_input_callback = 0.0
         self._last_output_callback = 0.0
@@ -217,13 +229,26 @@ class AudioEngine:
         self._input_silent_since = 0.0
         self._last_restart = 0.0
 
+        # One automatic mic decision per call. Populated only when no device is
+        # pinned; all candidates come from the live PortAudio device list.
+        self._auto_candidates: list[int] = []
+        self._auto_index = 0
+        self._auto_locked = False
+        self._auto_pinned_id = -1
+        self._auto_override_id = -1
+        self._auto_keyed_since = 0.0
+        self._auto_signal_frames = 0
+        self._auto_last_rotate = 0.0
+        self._auto_internal_restart = False
+
         # Thread safety for RX queue
         self._lock = threading.Lock()
         self._rx_queue: list[bytes] = []
 
         # Serializes PortAudio reinitialization used to refresh the hot-plug
-        # device snapshot without touching live streams.
-        self._device_lock = threading.Lock()
+        # device snapshot without touching live streams. RLock allows reentrant
+        # calls from _start_streams -> _build_auto_candidates.
+        self._device_lock = threading.RLock()
 
         # Jitter buffer for RX
         self._jitter_buffer = JitterBuffer(
@@ -425,6 +450,18 @@ class AudioEngine:
         output_id = self._resolve_device(self._output_device, is_input=False)
         self._default_device_ids = (default_input_id, output_id)
 
+        # A new call starts a fresh automatic decision. Health-driven
+        # restarts keep the mic already locked onto a speaking device.
+        if not self._auto_internal_restart:
+            self._auto_candidates = self._build_auto_candidates(default_input_id)
+            self._auto_index = 0
+            self._auto_locked = False
+            self._auto_pinned_id = -1
+            self._auto_override_id = -1
+            self._auto_keyed_since = 0.0
+            self._auto_signal_frames = 0
+            self._auto_last_rotate = 0.0
+
         input_id = self._pick_input_device()
         logger.info("Using input device: %s", self._describe_device(input_id))
         self._input_device_id = input_id
@@ -438,20 +475,87 @@ class AudioEngine:
             self._describe_device(output_id),
         )
 
-        # Input stream (mic) — callback pushes TX audio
+        # Input stream (mic) — callback pushes TX audio.
+        #
+        # Windows exposes one physical mic several times (MME/DirectSound/
+        # WASAPI/WDM-KS). If the resolved variant rejects 8 kHz or is invalid,
+        # try every other variant of the SAME device before giving up. This is
+        # not a mic substitution: no different name or index is considered.
         try:
-            self._input_stream = sd.InputStream(
-                samplerate=RATE,
-                blocksize=FRAMES_PER_BUFFER,
-                device=input_id,
-                channels=1,
-                dtype=DTYPE,
-                callback=self._input_callback,
-            )
-            self._input_stream.start()
+            def _open_input(device_id: int, samplerate: int):
+                blocksize = (
+                    FRAMES_PER_BUFFER
+                    if samplerate == RATE
+                    else max(FRAMES_PER_BUFFER, int(samplerate * 0.02))
+                )
+                return sd.InputStream(
+                    samplerate=samplerate,
+                    blocksize=blocksize,
+                    device=device_id,
+                    channels=1,
+                    dtype=DTYPE,
+                    callback=self._input_callback,
+                )
+
+            candidate_ids = [input_id]
+            needle = self._input_device
+            if not needle:
+                try:
+                    needle = str(sd.query_devices(input_id).get("name", ""))
+                except Exception:
+                    needle = ""
+            if needle:
+                try:
+                    for cand in AudioEngine._rank_device_candidates(
+                        needle, list(sd.query_devices()), is_input=True
+                    ):
+                        if cand not in candidate_ids:
+                            candidate_ids.append(cand)
+                except Exception:
+                    pass
+
+            opened = False
+            last_error: Optional[Exception] = None
+            for device_id in candidate_ids:
+                try:
+                    self._input_stream = _open_input(device_id, RATE)
+                    self._input_rate = RATE
+                    opened = True
+                    if device_id != input_id:
+                        logger.info(
+                            "Opened input variant %s at %d Hz",
+                            AudioEngine._describe_device(device_id), RATE,
+                        )
+                    break
+                except Exception as exc:
+                    last_error = exc
+                    self._input_stream = None
+
+            if not opened:
+                native_rate = int(
+                    sd.query_devices(input_id).get("default_samplerate", RATE)
+                )
+                if native_rate > 0 and native_rate != RATE:
+                    try:
+                        self._input_stream = _open_input(input_id, native_rate)
+                        self._input_rate = native_rate
+                        opened = True
+                        logger.info(
+                            "No %d Hz input variant (%s) — using native %d Hz "
+                            "with resampling", RATE, last_error, native_rate,
+                        )
+                    except Exception as exc:
+                        last_error = exc
+                if not opened:
+                    logger.warning("Failed to open input stream: %s", last_error)
+                    self._input_stream = None
+                    self._input_rate = RATE
+            if self._input_stream is not None:
+                self._input_stream.start()
         except Exception as exc:
             logger.warning("Failed to open input stream: %s", exc)
             self._input_stream = None
+            self._input_rate = RATE
 
         # Output stream (speaker) — callback pulls RX audio
         try:
@@ -563,6 +667,7 @@ class AudioEngine:
         if not self._running:
             return
         self._running = False
+        self._input_rate = RATE
 
         if self._input_stream is not None:
             try:
@@ -614,6 +719,25 @@ class AudioEngine:
             return False
 
         now = time.monotonic()
+        ptt_active = bool(self.is_ptt_active and self.is_ptt_active())
+
+        # Automatic mic selection. Only reachable when the user pinned nothing:
+        # an explicit choice is never rotated or replaced. A keyed mic that
+        # produces no signal (or never opened at all) is treated as dead and
+        # the next input from the live device list is tried. Once speech is
+        # seen, the decision is locked for this call.
+        auto_mode = not self._input_device
+        if auto_mode and not self._auto_locked and ptt_active:
+            keyed_silence = (
+                self._auto_keyed_since > 0.0
+                and now - self._auto_keyed_since > AUTO_INPUT_ROTATE_S
+            )
+            input_missing = self._input_stream is None
+            ready_to_rotate = now - self._auto_last_rotate >= AUTO_ROTATE_COOLDOWN_S
+            if (keyed_silence or input_missing) and ready_to_rotate:
+                self._rotate_auto_input(now)
+                return True
+
         device_changed = (
             self._default_device_ids[0] >= 0
             and self._current_device_ids() != self._default_device_ids
@@ -621,9 +745,11 @@ class AudioEngine:
         # Silence is intentional while listening (PTT up). Restarting on that
         # silence drops RX audio and creates a repeating 30s glitch, so only
         # treat it as a dead input while the operator is actively keyed.
-        ptt_active = bool(self.is_ptt_active and self.is_ptt_active())
+        # When auto mode has locked onto a mic, treat it like a pinned device:
+        # silence while keyed is intentional, not a failure.
         input_silent = (
             ptt_active
+            and not self._auto_locked
             and self._input_silent_since > 0.0
             and now - self._input_silent_since > SILENT_INPUT_S
         )
@@ -666,6 +792,70 @@ class AudioEngine:
             self._resolve_device(self._input_device, is_input=True, log=False),
             self._resolve_device(self._output_device, is_input=False, log=False),
         )
+
+    def _build_auto_candidates(self, default_input_id: int) -> list[int]:
+        """Return input candidates for automatic mode, best-first.
+
+        Uses the live PortAudio device list and the same ranking as the
+        explicit resolver. No hardcoded name or index is ever inserted.
+        """
+        if sd is None:
+            return []
+        with self._get_device_lock():
+            self._refresh_audio_devices()
+            try:
+                devices = list(sd.query_devices())
+            except Exception as exc:
+                logger.debug("Cannot enumerate audio devices for auto mode: %s", exc)
+                return []
+        # Prefer the OS default first, then remaining same-named variants
+        # ranked by channels/rate/index, then other inputs by the same order.
+        candidates = []
+        if default_input_id >= 0:
+            candidates.append(default_input_id)
+        # Same-named variants of the default (other host APIs for the same mic).
+        if default_input_id >= 0:
+            default_name = str(sd.query_devices(default_input_id).get("name", ""))
+            for cand in AudioEngine._rank_device_candidates(
+                default_name, devices, is_input=True
+            ):
+                if cand not in candidates:
+                    candidates.append(cand)
+        # All other input devices, ranked by channels/rate/index (no name filter).
+        channel_key = "max_input_channels"
+        all_inputs = [
+            (i, dev) for i, dev in enumerate(devices)
+            if dev.get(channel_key, 0) > 0
+        ]
+        all_inputs.sort(
+            key=lambda item: (
+                item[1][channel_key],
+                item[1].get("default_samplerate") or 0,
+                -item[0],
+            ),
+            reverse=True,
+        )
+        for cand, _ in all_inputs:
+            if cand not in candidates:
+                candidates.append(cand)
+        return candidates
+
+    def _rotate_auto_input(self, now: float) -> None:
+        """Close current input and open the next automatic candidate."""
+        if not self._auto_candidates:
+            return
+        self._auto_index = (self._auto_index + 1) % len(self._auto_candidates)
+        next_id = self._auto_candidates[self._auto_index]
+        if next_id == self._input_device_id:
+            return
+        self._auto_override_id = next_id
+        self._auto_last_rotate = now
+        self._auto_internal_restart = True
+        try:
+            self.stop()
+            self.start()
+        finally:
+            self._auto_internal_restart = False
 
     @property
     def is_running(self) -> bool:
@@ -752,6 +942,35 @@ class AudioEngine:
         # transmit gate is the operator's PTT in CompanionSession.send_audio.
         self._emit_levels(ulaw_payload)
         self._handle_tx(ulaw_payload)
+
+        # Automatic mic decision: count frames with real signal while keyed.
+        # Only used when no device is pinned, no decision is locked yet,
+        # and the operator is actively transmitting.
+        auto_mode = not self._input_device
+        if auto_mode and not self._auto_locked:
+            ptt_active = bool(self.is_ptt_active and self.is_ptt_active())
+            if ptt_active:
+                if self._auto_keyed_since == 0.0:
+                    self._auto_keyed_since = time.monotonic()
+                rms, _ = self._compute_levels(ulaw_payload)
+                if rms > AUTO_INPUT_SIGNAL_RMS:
+                    self._auto_signal_frames += 1
+                    if self._auto_signal_frames >= AUTO_SIGNAL_FRAMES:
+                        self._auto_locked = True
+                        self._auto_pinned_id = self._input_device_id
+                        logger.info(
+                            "Automatic mic locked to %s after %d speech frames",
+                            self._describe_device(self._input_device_id),
+                            self._auto_signal_frames,
+                        )
+                else:
+                    # Keep the silence timer for check_health rotation.
+                    if self._input_silent_since == 0.0:
+                        self._input_silent_since = time.monotonic()
+            else:
+                # Listening clears the keyed timer and signal count.
+                self._auto_keyed_since = 0.0
+                self._auto_signal_frames = 0
 
     def _output_callback(
         self,
@@ -1012,7 +1231,13 @@ class AudioEngine:
         reassign a microphone reserved for another purpose. "Automático" simply
         follows the OS default. A silent device is reopened by check_health(),
         which re-resolves the same choice instead of changing it.
+
+        In automatic mode with a health-driven override, the next candidate is
+        used exactly once; the subsequent start() will rebuild candidates and
+        the locked mic will be the override target.
         """
+        if self._auto_override_id >= 0:
+            return self._auto_override_id
         return self._resolve_device(self._input_device, is_input=True, log=False)
 
     @staticmethod
