@@ -30,6 +30,14 @@ class CompanionSession:
     Provides callbacks for audio frames and status changes.
     """
 
+    # TX observability per key period. Class defaults so instances (and
+    # tests that build one without __init__) read sane zeros; ptt_key
+    # resets them on the instance for each new key.
+    _tx_sent_frames: int = 0
+    _tx_refused_frames: int = 0
+    _tx_flow_logged: bool = False
+    _tx_refusal_logged: bool = False
+
     def __init__(
         self,
         host: str = "127.0.0.1",
@@ -294,9 +302,19 @@ class CompanionSession:
     async def ptt_key(self) -> None:
         """Key the transmitter via DTMF * (simplex toggle)."""
         if not self._in_call or self._session is None:
+            logger.warning(
+                "PTT key ignored: in_call=%s, session=%s",
+                self._in_call,
+                self._session is not None,
+            )
             return
-        self._session.send_dtmf("*")
+        sent = self._session.send_dtmf("*")
         self.ptt_active = True
+        self._tx_sent_frames = 0
+        self._tx_refused_frames = 0
+        self._tx_flow_logged = False
+        self._tx_refusal_logged = False
+        logger.info("PTT keyed (DTMF * sent=%s)", sent)
         await self._emit_status()
 
     async def ptt_unkey(self) -> None:
@@ -311,6 +329,11 @@ class CompanionSession:
         if self._session is not None:
             self._session.send_dtmf("#")
         self.ptt_active = False
+        logger.info(
+            "PTT unkeyed: %d frames sent, %d refused",
+            self._tx_sent_frames,
+            self._tx_refused_frames,
+        )
         await self._emit_status()
 
     # -- DTMF --
@@ -341,7 +364,23 @@ class CompanionSession:
             and self._in_call
             and self.ptt_active
         ):
-            return self._session.send_voice(ulaw_payload)
+            ok = self._session.send_voice(ulaw_payload)
+            if ok:
+                self._tx_sent_frames += 1
+                if not self._tx_flow_logged:
+                    self._tx_flow_logged = True
+                    logger.info("TX voice flowing: first frame handed to IAX2")
+            else:
+                # IAX2Session.send_voice returns False silently when its own
+                # call state was lost; make that visible exactly once.
+                self._tx_refused_frames += 1
+                if not self._tx_refusal_logged:
+                    self._tx_refusal_logged = True
+                    logger.warning(
+                        "TX voice refused by IAX2 (session in_call=%s) while PTT keyed",
+                        getattr(self._session, "in_call", "unknown"),
+                    )
+            return ok
         return False
 
     async def _on_audio_rx(self, ulaw_payload: bytes, ts_ms: int) -> None:
@@ -357,6 +396,12 @@ class CompanionSession:
     async def _on_disconnect(self) -> None:
         """Remote disconnect from Asterisk."""
         logger.info("Remote disconnect received")
+        if self.ptt_active:
+            logger.info(
+                "PTT dropped by remote disconnect: %d frames sent, %d refused",
+                self._tx_sent_frames,
+                self._tx_refused_frames,
+            )
         self._in_call = False
         self.ptt_active = False
         self._last_audio_time = 0.0
