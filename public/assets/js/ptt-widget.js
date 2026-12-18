@@ -323,12 +323,10 @@ class PTTWidget {
             inputs: this._cleanDeviceList(msg.inputs),
             outputs: this._cleanDeviceList(msg.outputs),
         };
-        if (typeof msg.input === 'string') {
-            this.audioInputDevice = this._cleanDevice(msg.input);
-        }
-        if (typeof msg.output === 'string') {
-            this.audioOutputDevice = this._cleanDevice(msg.output);
-        }
+        // msg.input / msg.output echo the companion's applied state and can
+        // be stale (a list requested before the operator's last pick was
+        // applied). They never rewrite the operator's selection: the choice
+        // changes only through setAudioDevices, so an echo can't revert it.
         if (typeof this.onAudioDevices === 'function') {
             this.onAudioDevices(this.audioDeviceList);
         }
@@ -515,12 +513,29 @@ class PTTWidget {
 
     _sendAudioDeviceSelection() {
         if (!this.connected) return;
+        // Send the persisted choice: another tab may have picked a newer
+        // device after this widget instance loaded its own copy.
+        this.audioInputDevice = this._readPersistedDevice(
+            AUDIO_INPUT_DEVICE_KEY, this.audioInputDevice
+        );
+        this.audioOutputDevice = this._readPersistedDevice(
+            AUDIO_OUTPUT_DEVICE_KEY, this.audioOutputDevice
+        );
         this._send({
             type: 'audio_devices',
             action: 'select',
             input: this.audioInputDevice,
             output: this.audioOutputDevice,
         });
+    }
+
+    _readPersistedDevice(key, fallback) {
+        try {
+            const stored = localStorage.getItem(key);
+            return stored === null ? fallback : this._cleanDevice(stored);
+        } catch (e) {
+            return fallback;
+        }
     }
 
     setAudioDevices(input, output) {
