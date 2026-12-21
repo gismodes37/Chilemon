@@ -16,7 +16,7 @@ HEAD = src("public", "views", "partials", "head.php")
 def parse(cookie: str, legacy: str | None = None) -> tuple[str, str]:
     """Faithful model of index.php; PHP is unavailable locally."""
     parts = cookie.split(":", 1)
-    if len(parts) == 2 and parts[0] in ("clasico", "obsidian") and parts[1] in ("light", "dark"):
+    if len(parts) == 2 and parts[0] in ("clasico", "obsidian", "allstar") and parts[1] in ("light", "dark"):
         return parts[0], parts[1]
     return "clasico", "dark" if legacy == "true" else "light"
 
@@ -30,7 +30,7 @@ def test_php_uses_strict_allowlist_and_two_part_split() -> None:
 
 def test_html_attributes_cannot_carry_raw_cookie_values() -> None:
     assert "$_COOKIE" not in HEAD
-    assert "'clasico', 'obsidian'" in HEAD and "'light', 'dark'" in HEAD
+    assert "'clasico', 'obsidian', 'allstar'" in HEAD and "'light', 'dark'" in HEAD
     assert 'data-bs-theme="<?= $mode ?>" data-skin="<?= $skin ?>"' in HEAD
 
 
@@ -43,6 +43,10 @@ def test_cookie_boundaries_fall_back() -> None:
         ("<script>:dark", None, ("clasico", "light")),
         ("x" * 100000 + ":dark", None, ("clasico", "light")),
         ("obsidian:dark", "true", ("obsidian", "dark")),
+        ("allstar:dark", None, ("allstar", "dark")),
+        ("allstar:light", None, ("allstar", "light")),
+        ("allstar", None, ("clasico", "light")),
+        ("ALLSTAR:dark", None, ("clasico", "light")),
         ("garbage", "true", ("clasico", "dark")),
     ]
     for value, legacy, expected in cases:

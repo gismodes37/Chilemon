@@ -597,7 +597,7 @@ function openRemoteNodesModal(directNode, remoteNodes, remoteScope = "direct") {
  * 6. APARIENCIA — skins + modo claro/oscuro
  * -------------------------------------------------------------
  * El servidor es la fuente de verdad: PHP renderiza <html
- * data-bs-theme="light|dark" data-skin="clasico|obsidian"> desde
+ * data-bs-theme="light|dark" data-skin="clasico|obsidian|allstar"> desde
  * la cookie chilemon_theme (con fallback de chilemon_darkmode).
  *
  * JS solo sincroniza los controles, persiste valores allowlisted
@@ -611,7 +611,7 @@ function openRemoteNodesModal(directNode, remoteNodes, remoteScope = "direct") {
  *   data-theme-mode  → opción de modo (aria-checked)
  * ============================================================= */
 
-const THEME_SKINS = ["clasico", "obsidian"];
+const THEME_SKINS = ["clasico", "obsidian", "allstar"];
 const THEME_MODES = ["light", "dark"];
 const THEME_COOKIE = "chilemon_theme";
 

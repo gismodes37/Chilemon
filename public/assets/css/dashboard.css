@@ -158,6 +158,131 @@
             --bs-border-color: #313949;
             --cm-modal-bg: rgba(3, 4, 6, 0.94);
         }
+
+        /* Skin data only. Structural selectors consume these tokens. */
+        /* AllStarLink 3: fondo blanco y tipografía negra, estructura en
+           verde bosque y acentos verde lima de la estrella ASL. */
+        [data-skin="allstar"] {
+            color-scheme: light;
+            --bs-body-bg: #ffffff;
+            --bs-body-color: #000000;
+            --bs-secondary-bg: #f1f5ef;
+            --bs-tertiary-bg: #e6ece3;
+            --bs-border-color: #cbd8c9;
+            --bs-primary: #1e6b1e;
+            --bs-secondary: #145214;
+            --bs-success: #1e6b1e;
+            --bs-info: #145214;
+            --bs-warning: #a86a00;
+            --bs-danger: #c43d4b;
+            --bs-link-color: #1e6b1e;
+            --bs-link-hover-color: #145214;
+            --bs-emphasis-color: #000000;
+            --bs-secondary-color: #4a5a4a;
+            --bs-heading-color: #000000;
+            --asl-green: #1e6b1e;
+            --asl-blue: #59981a;
+            --asl-red: #c43d4b;
+            --asl-yellow: #8a6a00;
+            --asl-dark: #145214;
+            --asl-skyblue: #59981a;
+            --asl-lime: #4d7c0f;
+            --asl-green-dark: #145214;
+            --chile-blue: #1e6b1e;
+            --chile-red: #59981a;
+            --cm-header-deep: #145214;
+            --cm-header-overlay-start: rgba(20, 82, 20, 0.94);
+            --cm-header-overlay-end: rgba(30, 107, 30, 0.86);
+            --cm-modal-bg: rgba(255, 255, 255, 0.96);
+            --cm-modal-border: rgba(20, 82, 20, 0.25);
+            --cm-modal-fg: #000000;
+            --cm-modal-header-bg: rgba(30, 107, 30, 0.08);
+            --cm-modal-header-border: rgba(30, 107, 30, 0.15);
+            --cm-modal-title-shadow: rgba(255, 255, 255, 0.5);
+            --cm-modal-table-border: rgba(30, 107, 30, 0.15);
+            --cm-modal-footer-start: rgba(30, 107, 30, 0.06);
+            --cm-modal-footer-end: rgba(30, 107, 30, 0.02);
+            --cm-modal-danger-bg: rgba(255, 236, 238, 0.96);
+            --cm-modal-danger-border: rgba(196, 61, 75, 0.3);
+            --cm-modal-danger-header-bg: rgba(196, 61, 75, 0.08);
+            --cm-modal-info-bg: rgba(235, 247, 235, 0.96);
+            --cm-modal-info-border: rgba(30, 107, 30, 0.3);
+            --cm-modal-info-header-bg: rgba(30, 107, 30, 0.08);
+            --cm-modal-control-bg: #ffffff;
+            --cm-modal-control-border: rgba(20, 82, 20, 0.25);
+            --cm-modal-control-focus-bg: #ffffff;
+            --cm-modal-control-focus-border: #1e6b1e;
+            --cm-modal-control-focus-shadow: rgba(30, 107, 30, 0.18);
+            --cm-modal-muted: rgba(0, 0, 0, 0.62);
+            --cm-modal-hr: rgba(20, 82, 20, 0.15);
+        }
+
+        /* ASL3 claro: la especificación de marca, fondo #ffffff y texto #000000. */
+        [data-skin="allstar"][data-bs-theme="light"] {
+            color-scheme: light;
+            --bs-body-bg: #ffffff;
+            --bs-body-color: #000000;
+            --bs-emphasis-color: #000000;
+            --bs-heading-color: #000000;
+            --cm-modal-fg: #000000;
+        }
+
+        /* ASL3 oscuro: verde muy profundo como base, lima neón para
+           enlaces, estados y el borde inferior del header. */
+        [data-skin="allstar"][data-bs-theme="dark"] {
+            color-scheme: dark;
+            --bs-body-bg: #0d1a0d;
+            --bs-body-color: #f2f7f2;
+            --bs-secondary-bg: #142614;
+            --bs-tertiary-bg: #1a3018;
+            --bs-border-color: #2d4a2b;
+            --bs-primary: #1e6b1e;
+            --bs-secondary: #2a7d2a;
+            --bs-success: #59981a;
+            --bs-info: #76b900;
+            --bs-warning: #f0b429;
+            --bs-danger: #ff5c66;
+            --bs-link-color: #76b900;
+            --bs-link-hover-color: #a3e635;
+            --bs-emphasis-color: #ffffff;
+            --bs-secondary-color: #a8bfa8;
+            --bs-heading-color: #ffffff;
+            --asl-green: #59981a;
+            --asl-blue: #59981a;
+            --asl-red: #ff5c66;
+            --asl-yellow: #f0b429;
+            --asl-dark: #071407;
+            --asl-skyblue: #76b900;
+            --asl-lime: #76b900;
+            --asl-green-dark: #2a7d2a;
+            --chile-blue: #0f2a0f;
+            --chile-red: #76b900;
+            --cm-header-deep: #071407;
+            --cm-header-overlay-start: rgba(7, 20, 7, 0.94);
+            --cm-header-overlay-end: rgba(15, 42, 15, 0.86);
+            --cm-modal-bg: rgba(8, 16, 8, 0.94);
+            --cm-modal-border: rgba(118, 185, 0, 0.25);
+            --cm-modal-fg: #f2f7f2;
+            --cm-modal-header-bg: rgba(89, 152, 26, 0.12);
+            --cm-modal-header-border: rgba(89, 152, 26, 0.3);
+            --cm-modal-title-shadow: rgba(0, 0, 0, 0.6);
+            --cm-modal-table-border: rgba(255, 255, 255, 0.1);
+            --cm-modal-footer-start: rgba(0, 0, 0, 0.22);
+            --cm-modal-footer-end: rgba(0, 0, 0, 0.08);
+            --cm-modal-danger-bg: rgba(46, 8, 15, 0.94);
+            --cm-modal-danger-border: rgba(255, 92, 102, 0.38);
+            --cm-modal-danger-header-bg: rgba(255, 92, 102, 0.12);
+            --cm-modal-info-bg: rgba(6, 24, 10, 0.94);
+            --cm-modal-info-border: rgba(89, 152, 26, 0.35);
+            --cm-modal-info-header-bg: rgba(89, 152, 26, 0.1);
+            --cm-modal-control-bg: rgba(255, 255, 255, 0.06);
+            --cm-modal-control-border: rgba(255, 255, 255, 0.16);
+            --cm-modal-control-focus-bg: rgba(255, 255, 255, 0.1);
+            --cm-modal-control-focus-border: rgba(118, 185, 0, 0.6);
+            --cm-modal-control-focus-shadow: rgba(118, 185, 0, 0.16);
+            --cm-modal-muted: rgba(242, 247, 242, 0.6);
+            --cm-modal-hr: rgba(255, 255, 255, 0.1);
+        }
         
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;

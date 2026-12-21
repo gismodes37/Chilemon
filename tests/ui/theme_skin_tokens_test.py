@@ -121,3 +121,58 @@ def test_modal_and_header_colors_are_tokenized() -> None:
         r"var\(--cm-header-overlay-end\)\s*\)",
         CSS,
     )
+
+
+def test_allstar_defines_asl3_light_token_layer() -> None:
+    tokens = _declarations(_block(r'\[data-skin="allstar"\]'))
+
+    assert tokens.get("color-scheme") == "light"
+    assert tokens.get("--bs-body-bg") == "#ffffff"
+    assert tokens.get("--bs-body-color") == "#000000"
+    assert tokens.get("--bs-primary") == "#1e6b1e"
+    assert tokens.get("--asl-blue") == "#59981a"
+    assert tokens.get("--chile-blue") == "#1e6b1e"
+    assert tokens.get("--chile-red") == "#59981a"
+    assert tokens.get("--cm-header-deep") == "#145214"
+
+
+def test_allstar_light_mode_pins_the_asl3_spec_colors() -> None:
+    light = _declarations(
+        _block(r'\[data-skin="allstar"\]\[data-bs-theme="light"\]')
+    )
+    dark = _declarations(
+        _block(r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]')
+    )
+
+    assert light.get("--bs-body-bg") == "#ffffff"
+    assert light.get("--bs-body-color") == "#000000"
+    assert light.get("--bs-body-bg") != dark.get("--bs-body-bg")
+
+
+def test_allstar_dark_mode_uses_forest_and_lime() -> None:
+    tokens = _declarations(
+        _block(r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]')
+    )
+
+    assert tokens.get("color-scheme") == "dark"
+    assert tokens.get("--bs-body-bg") == "#0d1a0d"
+    assert tokens.get("--bs-body-color") == "#f2f7f2"
+    assert tokens.get("--bs-link-color") == "#76b900"
+    assert tokens.get("--chile-red") == "#76b900"
+    assert tokens.get("--asl-green") == "#59981a"
+
+
+def test_allstar_blocks_contain_tokens_only() -> None:
+    selectors = (
+        r'\[data-skin="allstar"\]',
+        r'\[data-skin="allstar"\]\[data-bs-theme="light"\]',
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]',
+    )
+
+    for selector in selectors:
+        for line in _block(selector).splitlines():
+            declaration = line.strip()
+            if not declaration or declaration.startswith("/*"):
+                continue
+            prop = declaration.split(":", 1)[0].strip()
+            assert prop.startswith("--") or prop == "color-scheme", declaration

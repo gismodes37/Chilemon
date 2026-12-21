@@ -163,6 +163,13 @@ $headerStyle = $headerImgUrl
                   <span><i class="bi bi-moon-stars me-2"></i>Obsidian</span>
                   <i class="bi bi-check2 theme-check" aria-hidden="true"></i>
                 </button>
+                <button type="button" role="radio"
+                        class="dropdown-item d-flex justify-content-between align-items-center gap-2"
+                        aria-checked="<?= $skin === 'allstar' ? 'true' : 'false' ?>"
+                        data-theme-skin="allstar" >
+                  <span><i class="bi bi-star me-2"></i>AllStar</span>
+                  <i class="bi bi-check2 theme-check" aria-hidden="true"></i>
+                </button>
               </div>
 
               <hr class="dropdown-divider">

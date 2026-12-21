@@ -13,7 +13,7 @@ def test_english_readme_documents_skin_selection() -> None:
     readme = _read("README.md")
 
     assert "Appearance" in readme
-    for token in ("clasico", "obsidian", "chilemon_theme"):
+    for token in ("clasico", "obsidian", "allstar", "chilemon_theme"):
         assert token in readme, token
 
 
@@ -21,5 +21,5 @@ def test_spanish_readme_documents_skin_selection() -> None:
     readme = _read("README_ES.md")
 
     assert "Apariencia" in readme
-    for token in ("clasico", "obsidian", "chilemon_theme"):
+    for token in ("clasico", "obsidian", "allstar", "chilemon_theme"):
         assert token in readme, token

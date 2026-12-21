@@ -25,6 +25,7 @@ DEAD_JS = read("public", "assets", "js", "chilemon.js")
 def test_single_cookie_is_allowlisted_server_side() -> None:
     assert "chilemon_theme" in INDEX
     assert "'clasico'" in INDEX and "'obsidian'" in INDEX
+    assert "'allstar'" in INDEX
     assert "'light'" in INDEX and "'dark'" in INDEX
     assert INDEX.count("in_array(") >= 2
     assert "chilemon_darkmode" in INDEX  # legacy fallback still honoured
@@ -39,9 +40,9 @@ def test_html_emits_both_theme_attributes() -> None:
 def test_header_exposes_both_skins_and_modes_as_radiogroups() -> None:
     assert 'data-bs-toggle="dropdown"' in HEADER
     assert 'aria-labelledby="appearance-menu"' in HEADER
-    for value in ("clasico", "obsidian", "light", "dark"):
-        assert f'data-theme-{"skin" if value in ("clasico", "obsidian") else "mode"}="{value}"' in HEADER
-    assert HEADER.count('role="radio"') == 4
+    for value in ("clasico", "obsidian", "allstar", "light", "dark"):
+        assert f'data-theme-{"skin" if value in ("clasico", "obsidian", "allstar") else "mode"}="{value}"' in HEADER
+    assert HEADER.count('role="radio"') == 5
     assert 'aria-checked=' in HEADER
 
 
@@ -61,7 +62,7 @@ def test_js_has_a_single_theme_manager() -> None:
     assert "chilemon_theme" in JS
     assert "migrateLegacyTheme" in JS
     assert "bindControls" in JS
-    assert '"clasico"' in JS and '"obsidian"' in JS
+    assert '"clasico"' in JS and '"obsidian"' in JS and '"allstar"' in JS
     assert JS.count("function toggleTheme") == 1
 
 

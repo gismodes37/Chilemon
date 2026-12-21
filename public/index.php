@@ -23,7 +23,7 @@ $username = Auth::getUsername() ?: 'Usuario';
 
 // Apariencia: una sola cookie con allowlist. El flag viejo
 // chilemon_darkmode se respeta como fallback y se migra en el cliente.
-$validSkins = ['clasico', 'obsidian'];
+$validSkins = ['clasico', 'obsidian', 'allstar'];
 $validModes = ['light', 'dark'];
 $themeCookie = isset($_COOKIE['chilemon_theme']) ? (string)$_COOKIE['chilemon_theme'] : '';
 $themeParts = explode(':', $themeCookie, 2);

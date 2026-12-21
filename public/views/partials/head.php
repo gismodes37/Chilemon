@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Valores por defecto si el partial se incluye fuera del front controller.
-$skin = in_array($skin ?? '', ['clasico', 'obsidian'], true) ? $skin : 'clasico';
+$skin = in_array($skin ?? '', ['clasico', 'obsidian', 'allstar'], true) ? $skin : 'clasico';
 $mode = in_array($mode ?? '', ['light', 'dark'], true) ? $mode : 'light';
 $darkMode = ($mode === 'dark');
 ?>
