@@ -160,13 +160,13 @@
         }
 
         /* Skin data only. Structural selectors consume these tokens. */
-        /* AllStarLink 3: fondo blanco y tipografía negra, estructura en
-           verde bosque y acentos verde lima de la estrella ASL. */
+        /* AllStarLink 3: fondo verde #659f1b con tipografía negra en la
+           versión clara, estructura en verde bosque y acentos verde lima. */
         [data-skin="allstar"] {
             color-scheme: light;
-            --bs-body-bg: #ffffff;
+            --bs-body-bg: #659f1b;
             --bs-body-color: #000000;
-            --bs-secondary-bg: #f1f5ef;
+            --bs-secondary-bg: #292929;
             --bs-tertiary-bg: #e6ece3;
             --bs-border-color: #cbd8c9;
             --bs-primary: #1e6b1e;
@@ -175,10 +175,10 @@
             --bs-info: #145214;
             --bs-warning: #a86a00;
             --bs-danger: #c43d4b;
-            --bs-link-color: #1e6b1e;
-            --bs-link-hover-color: #145214;
+            --bs-link-color: #000000;
+            --bs-link-hover-color: #0e260e;
             --bs-emphasis-color: #000000;
-            --bs-secondary-color: #4a5a4a;
+            --bs-secondary-color: #0e260e;
             --bs-heading-color: #000000;
             --asl-green: #1e6b1e;
             --asl-blue: #59981a;
@@ -189,7 +189,7 @@
             --asl-lime: #4d7c0f;
             --asl-green-dark: #145214;
             --chile-blue: #1e6b1e;
-            --chile-red: #59981a;
+            --chile-red: #659f1b;
             --cm-header-deep: #145214;
             --cm-header-overlay-start: rgba(20, 82, 20, 0.94);
             --cm-header-overlay-end: rgba(30, 107, 30, 0.86);
@@ -217,23 +217,28 @@
             --cm-modal-hr: rgba(20, 82, 20, 0.15);
         }
 
-        /* ASL3 claro: la especificación de marca, fondo #ffffff y texto #000000. */
+        /* ASL3 claro: la especificación de marca, fondo verde #659f1b y
+           texto #000000; las tablas usan la superficie gris #292929. */
         [data-skin="allstar"][data-bs-theme="light"] {
             color-scheme: light;
-            --bs-body-bg: #ffffff;
+            --bs-body-bg: #659f1b;
             --bs-body-color: #000000;
+            --bs-secondary-bg: #292929;
+            --bs-secondary-color: #0e260e;
+            --bs-link-color: #000000;
+            --bs-link-hover-color: #0e260e;
             --bs-emphasis-color: #000000;
             --bs-heading-color: #000000;
             --cm-modal-fg: #000000;
         }
 
-        /* ASL3 oscuro: verde muy profundo como base, lima neón para
-           enlaces, estados y el borde inferior del header. */
+        /* ASL3 oscuro: gris #151515 como base y lima neón para enlaces y
+           estados; el borde inferior del header sigue el fondo. */
         [data-skin="allstar"][data-bs-theme="dark"] {
             color-scheme: dark;
-            --bs-body-bg: #0d1a0d;
+            --bs-body-bg: #151515;
             --bs-body-color: #f2f7f2;
-            --bs-secondary-bg: #142614;
+            --bs-secondary-bg: #292929;
             --bs-tertiary-bg: #1a3018;
             --bs-border-color: #2d4a2b;
             --bs-primary: #1e6b1e;
@@ -256,7 +261,7 @@
             --asl-lime: #76b900;
             --asl-green-dark: #2a7d2a;
             --chile-blue: #0f2a0f;
-            --chile-red: #76b900;
+            --chile-red: #151515;
             --cm-header-deep: #071407;
             --cm-header-overlay-start: rgba(7, 20, 7, 0.94);
             --cm-header-overlay-end: rgba(15, 42, 15, 0.86);
@@ -282,6 +287,30 @@
             --cm-modal-control-focus-shadow: rgba(118, 185, 0, 0.16);
             --cm-modal-muted: rgba(242, 247, 242, 0.6);
             --cm-modal-hr: rgba(255, 255, 255, 0.1);
+        }
+
+        /* allstar: superficie de tabla en ambas versiones — gris #292929
+           con texto claro #f8ffff en cabeceras y celdas. El texto atenuado
+           y el enlace de nodo dentro de la tabla heredan el mismo tono. */
+        [data-skin="allstar"] .table > :not(caption) > * > * {
+            background-color: #292929;
+            color: #f8ffff;
+        }
+
+        [data-skin="allstar"] .table > tbody > tr:hover > * {
+            background-color: #252525;
+        }
+
+        [data-skin="allstar"] .table .text-muted {
+            color: #f8ffff !important;
+        }
+
+        [data-skin="allstar"] .supermon-table .btn-link {
+            color: #f8ffff;
+        }
+
+        [data-skin="allstar"] .supermon-table .btn-link:hover {
+            color: #76b900;
         }
         
         body {
