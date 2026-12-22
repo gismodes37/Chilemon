@@ -206,7 +206,7 @@ It also allows you to:
 
 ### Appearance
 
-The **Appearance** menu in the dashboard header selects the skin and the light/dark mode. Three skins are available: `clasico` (the improved original look), `obsidian` (a cool slate palette with real light and dark modes), and `allstar` (the AllStarLink 3 identity: a green page background with black text in light mode, a dark-gray background in dark mode, forest-green header bars, and dark-gray table surfaces with light text in both modes). The choice is stored in the `chilemon_theme` cookie as `<skin>:<mode>` and rendered by PHP before the page is sent to the browser, so the layout is correct even before JavaScript loads. Existing `chilemon_darkmode` cookies are migrated automatically.
+The **Appearance** menu in the dashboard header selects the skin and the light/dark mode. Three skins are available: `clasico` (the improved original look), `obsidian` (a cool slate palette with real light and dark modes), and `allstar` (the AllStarLink 3 identity: a green page background with black text in light mode, a dark-gray background in dark mode, and dark-gray surfaces with light text in both modes for tables, dashboard boxes and card titles). The choice is stored in the `chilemon_theme` cookie as `<skin>:<mode>` and rendered by PHP before the page is sent to the browser, so the layout is correct even before JavaScript loads. Existing `chilemon_darkmode` cookies are migrated automatically.
 
 ---
 

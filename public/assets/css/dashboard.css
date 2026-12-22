@@ -312,6 +312,44 @@
         [data-skin="allstar"] .supermon-table .btn-link:hover {
             color: #76b900;
         }
+
+        /* allstar: cajas grises con títulos blancos — accesos rápidos,
+           conexión rápida, información de sistema y tarjetas inferiores. */
+        [data-skin="allstar"] .acceso-rapido,
+        [data-skin="allstar"] .control-panel,
+        [data-skin="allstar"] .system-card {
+            background-color: #292929;
+            color: #f8ffff;
+        }
+
+        [data-skin="allstar"] .acceso-rapido h5,
+        [data-skin="allstar"] .control-panel h5,
+        [data-skin="allstar"] .system-card .card-header,
+        [data-skin="allstar"] .system-card .card-title {
+            color: #ffffff;
+        }
+
+        [data-skin="allstar"] .acceso-rapido .text-muted,
+        [data-skin="allstar"] .control-panel .text-muted,
+        [data-skin="allstar"] .system-card .text-muted {
+            color: #b9c4b9 !important;
+        }
+
+        [data-skin="allstar"][data-bs-theme="light"] .code-ip {
+            color: #000000;
+        }
+
+        [data-skin="allstar"] .temp-low {
+            color: #76b900;
+        }
+
+        [data-skin="allstar"] .temp-medium {
+            color: #f0b429;
+        }
+
+        [data-skin="allstar"] .temp-high {
+            color: #ff5c66;
+        }
         
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;

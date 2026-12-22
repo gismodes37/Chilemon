@@ -185,6 +185,35 @@ def test_allstar_paints_table_cells_gray_with_light_text() -> None:
     assert '[data-skin="allstar"] .supermon-table .btn-link' in CSS
 
 
+def test_allstar_grays_the_dashboard_boxes_with_white_titles() -> None:
+    boxes = re.search(
+        r'\[data-skin="allstar"\]\s+\.acceso-rapido,\s*'
+        r'\[data-skin="allstar"\]\s+\.control-panel,\s*'
+        r'\[data-skin="allstar"\]\s+\.system-card\s*\{([^{}]*)\}',
+        CSS,
+    )
+    assert boxes, "missing allstar gray box rule"
+    assert "background-color: #292929" in boxes.group(1)
+    assert "color: #f8ffff" in boxes.group(1)
+
+    titles = re.search(
+        r'\[data-skin="allstar"\]\s+\.acceso-rapido h5,\s*'
+        r'\[data-skin="allstar"\]\s+\.control-panel h5,\s*'
+        r'\[data-skin="allstar"\]\s+\.system-card \.card-header,\s*'
+        r'\[data-skin="allstar"\]\s+\.system-card \.card-title\s*\{'
+        r"([^{}]*)\}",
+        CSS,
+    )
+    assert titles, "missing allstar white title rule"
+    assert "color: #ffffff" in titles.group(1)
+
+    # Readable copy on the gray surface: muted labels, temperature
+    # readings and the light code chips in light mode.
+    assert '[data-skin="allstar"] .control-panel .text-muted' in CSS
+    assert '[data-skin="allstar"] .temp-low' in CSS
+    assert '[data-skin="allstar"][data-bs-theme="light"] .code-ip' in CSS
+
+
 def test_allstar_blocks_contain_tokens_only() -> None:
     selectors = (
         r'\[data-skin="allstar"\]',
