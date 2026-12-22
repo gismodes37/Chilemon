@@ -239,6 +239,19 @@ def test_allstar_grays_the_dashboard_boxes_with_white_titles() -> None:
     assert '[data-skin="allstar"][data-bs-theme="light"] .code-ip' in CSS
 
 
+def test_allstar_whitens_titles_inside_card_headers() -> None:
+    # Headings inside a card header need their own white rule: a direct
+    # h* rule anywhere in the cascade beats the color inherited from the
+    # header div, so inheritance alone leaves them dark.
+    pattern = "".join(
+        rf'\[data-skin="allstar"\]\s+\.card-header h{level},\s*'
+        for level in range(1, 6)
+    ) + r'\[data-skin="allstar"\]\s+\.card-header h6\s*\{([^{}]*)\}'
+    rule = re.search(pattern, CSS)
+    assert rule, "missing allstar card-header heading rule"
+    assert "color: #ffffff" in rule.group(1)
+
+
 def test_allstar_blocks_contain_tokens_only() -> None:
     selectors = (
         r'\[data-skin="allstar"\]',

@@ -319,6 +319,17 @@
             color: #ffffff;
         }
 
+        /* Títulos dentro de cabeceras de tarjeta: regla directa, porque
+           un h* con color propio gana sobre lo heredado de la cabecera. */
+        [data-skin="allstar"] .card-header h1,
+        [data-skin="allstar"] .card-header h2,
+        [data-skin="allstar"] .card-header h3,
+        [data-skin="allstar"] .card-header h4,
+        [data-skin="allstar"] .card-header h5,
+        [data-skin="allstar"] .card-header h6 {
+            color: #ffffff;
+        }
+
         [data-skin="allstar"] .acceso-rapido .text-muted,
         [data-skin="allstar"] .control-panel .text-muted,
         [data-skin="allstar"] .system-card .text-muted {
