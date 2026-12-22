@@ -188,11 +188,6 @@
             --asl-skyblue: #59981a;
             --asl-lime: #4d7c0f;
             --asl-green-dark: #145214;
-            --chile-blue: #1e6b1e;
-            --chile-red: #659f1b;
-            --cm-header-deep: #145214;
-            --cm-header-overlay-start: rgba(20, 82, 20, 0.94);
-            --cm-header-overlay-end: rgba(30, 107, 30, 0.86);
             --cm-modal-bg: rgba(255, 255, 255, 0.96);
             --cm-modal-border: rgba(20, 82, 20, 0.25);
             --cm-modal-fg: #000000;
@@ -233,7 +228,7 @@
         }
 
         /* ASL3 oscuro: gris #151515 como base y lima neón para enlaces y
-           estados; el borde inferior del header sigue el fondo. */
+           estados; el header conserva los colores clásicos de ChileMon. */
         [data-skin="allstar"][data-bs-theme="dark"] {
             color-scheme: dark;
             --bs-body-bg: #151515;
@@ -260,11 +255,6 @@
             --asl-skyblue: #76b900;
             --asl-lime: #76b900;
             --asl-green-dark: #2a7d2a;
-            --chile-blue: #0f2a0f;
-            --chile-red: #151515;
-            --cm-header-deep: #071407;
-            --cm-header-overlay-start: rgba(7, 20, 7, 0.94);
-            --cm-header-overlay-end: rgba(15, 42, 15, 0.86);
             --cm-modal-bg: rgba(8, 16, 8, 0.94);
             --cm-modal-border: rgba(118, 185, 0, 0.25);
             --cm-modal-fg: #f2f7f2;

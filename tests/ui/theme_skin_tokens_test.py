@@ -134,9 +134,6 @@ def test_allstar_defines_asl3_light_token_layer() -> None:
     assert tokens.get("--bs-primary") == "#1e6b1e"
     assert tokens.get("--bs-link-color") == "#000000"
     assert tokens.get("--asl-blue") == "#59981a"
-    assert tokens.get("--chile-blue") == "#1e6b1e"
-    assert tokens.get("--chile-red") == "#659f1b"
-    assert tokens.get("--cm-header-deep") == "#145214"
 
 
 def test_allstar_light_mode_pins_the_asl3_spec_colors() -> None:
@@ -163,8 +160,36 @@ def test_allstar_dark_mode_uses_gray_surface_and_lime_links() -> None:
     assert tokens.get("--bs-body-color") == "#f2f7f2"
     assert tokens.get("--bs-secondary-bg") == "#292929"
     assert tokens.get("--bs-link-color") == "#76b900"
-    assert tokens.get("--chile-red") == "#151515"
     assert tokens.get("--asl-green") == "#59981a"
+
+
+def test_allstar_leaves_the_header_to_clasico() -> None:
+    # The header (gradient, bottom line and image overlay) must keep the
+    # classic ChileMon look in both modes: allstar does not override it.
+    header_tokens = (
+        "--chile-blue",
+        "--chile-red",
+        "--cm-header-deep",
+        "--cm-header-overlay-start",
+        "--cm-header-overlay-end",
+    )
+    selectors = (
+        r'\[data-skin="allstar"\]',
+        r'\[data-skin="allstar"\]\[data-bs-theme="light"\]',
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]',
+    )
+
+    for selector in selectors:
+        tokens = _declarations(_block(selector))
+        for token in header_tokens:
+            assert token not in tokens, f"{token} must not be overridden in {selector}"
+
+    root = _declarations(_block(r":root"))
+    assert root.get("--chile-blue") == "#0039A6"
+    assert root.get("--chile-red") == "#D52B1E"
+    assert root.get("--cm-header-deep") == "#00155a"
+    assert root.get("--cm-header-overlay-start") == "rgba(4, 18, 85, .92)"
+    assert root.get("--cm-header-overlay-end") == "rgba(4, 18, 85, .75)"
 
 
 def test_allstar_paints_table_cells_gray_with_light_text() -> None:
