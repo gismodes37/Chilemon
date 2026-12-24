@@ -247,13 +247,36 @@
                 );
         }
 
-        /* ASL3 oscuro: gris #151515 como base y lima neón para enlaces y
+        /* ASL3 oscuro: satinado con halo lima — paridad con el claro pero
+           con techos más bajos, porque el fondo casi negro aumenta el
+           brillo. Solo agrega capas de imagen; el color sólido sale de
+           --bs-body-bg. */
+        [data-skin="allstar"][data-bs-theme="dark"] body {
+            background-image:
+                linear-gradient(
+                    115deg,
+                    rgba(118, 185, 0, 0) 8%,
+                    rgba(118, 185, 0, 0.05) 32%,
+                    rgba(118, 185, 0, 0.012) 52%,
+                    rgba(118, 185, 0, 0) 74%
+                ),
+                linear-gradient(
+                    115deg,
+                    rgba(255, 255, 255, 0) 12%,
+                    rgba(255, 255, 255, 0.035) 34%,
+                    rgba(255, 255, 255, 0.01) 52%,
+                    rgba(255, 255, 255, 0) 70%
+                );
+        }
+
+        /* ASL3 oscuro: verde casi negro #0b140b como base — identidad ASL
+           en vez del gris neutro clásico — y lima neón para enlaces y
            estados; el header conserva los colores clásicos de ChileMon. */
         [data-skin="allstar"][data-bs-theme="dark"] {
             color-scheme: dark;
-            --bs-body-bg: #151515;
+            --bs-body-bg: #0b140b;
             --bs-body-color: #f2f7f2;
-            --bs-secondary-bg: #292929;
+            --bs-secondary-bg: #162416;
             --bs-tertiary-bg: #1a3018;
             --bs-border-color: #2d4a2b;
             --bs-primary: #1e6b1e;
@@ -370,6 +393,33 @@
 
         [data-skin="allstar"][data-bs-theme="light"] .code-ip {
             color: #000000;
+        }
+
+        /* allstar oscuro: superficies con tinte verde — las cajas y las
+           celdas que la regla base pinta gris en ambos modos se repintan
+           con el token de superficie verde, para que el modo oscuro no
+           sea un clón del gris clásico. */
+        [data-skin="allstar"][data-bs-theme="dark"] .acceso-rapido,
+        [data-skin="allstar"][data-bs-theme="dark"] .control-panel,
+        [data-skin="allstar"][data-bs-theme="dark"] .system-card {
+            background-color: var(--bs-secondary-bg);
+        }
+
+        [data-skin="allstar"][data-bs-theme="dark"] .table > :not(caption) > * > * {
+            background-color: var(--bs-secondary-bg);
+        }
+
+        [data-skin="allstar"][data-bs-theme="dark"] .table > tbody > tr:hover > * {
+            background-color: #1c2e1a;
+        }
+
+        /* Cabeceras de tarjeta unificadas en verde oscuro; !important
+           gana a las utilidades .bg-info (la celeste que sobrevivía en
+           oscuro) y .bg-dark. Más oscura que la superficie de la caja,
+           igual que la relación del modo claro (#212529 sobre #292929). */
+        [data-skin="allstar"][data-bs-theme="dark"] .card-header {
+            background-color: #101c0f !important;
+            color: #f8ffff;
         }
 
         [data-skin="allstar"] .temp-low {
@@ -592,6 +642,15 @@
         .system-card:hover {
             transform: translateY(-2px);
             box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        /* allstar oscuro: la sombra negra del lift es invisible sobre el
+           fondo casi negro; solo la sombra se repinta con glow lima y el
+           transform sigue en las reglas compartidas. Va después de las
+           reglas base para no alterar su primer match en los tests. */
+        [data-skin="allstar"][data-bs-theme="dark"] .hover-lift:hover,
+        [data-skin="allstar"][data-bs-theme="dark"] .system-card:hover {
+            box-shadow: 0 5px 15px rgba(118, 185, 0, 0.25);
         }
         
         .temp-display {

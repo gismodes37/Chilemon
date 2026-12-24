@@ -150,15 +150,18 @@ def test_allstar_light_mode_pins_the_asl3_spec_colors() -> None:
     assert light.get("--bs-body-bg") != dark.get("--bs-body-bg")
 
 
-def test_allstar_dark_mode_uses_gray_surface_and_lime_links() -> None:
+def test_allstar_dark_mode_uses_green_black_surface_and_lime_links() -> None:
     tokens = _declarations(
         _block(r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]')
     )
 
     assert tokens.get("color-scheme") == "dark"
-    assert tokens.get("--bs-body-bg") == "#151515"
+    # The dark theme keeps the ASL green identity instead of cloning the
+    # classic neutral gray: a near-black green page with green-tinted
+    # surfaces layered on top of it.
+    assert tokens.get("--bs-body-bg") == "#0b140b"
     assert tokens.get("--bs-body-color") == "#f2f7f2"
-    assert tokens.get("--bs-secondary-bg") == "#292929"
+    assert tokens.get("--bs-secondary-bg") == "#162416"
     assert tokens.get("--bs-link-color") == "#76b900"
     assert tokens.get("--asl-green") == "#59981a"
 
@@ -300,6 +303,93 @@ def test_allstar_light_body_keeps_a_subtle_satin_sheen() -> None:
     assert not re.search(r"\bbackground\s*:", rule), (
         "a background shorthand would reset background-color to transparent"
     )
+
+
+def test_allstar_dark_boxes_and_tables_share_the_green_surface() -> None:
+    # The base allstar rule paints boxes and table cells gray in both
+    # modes; the dark scope overrides them with the green surface token so
+    # the dark theme stops being a clone of the classic gray one.
+    boxes = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+\.acceso-rapido,\s*'
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+\.control-panel,\s*'
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+\.system-card\s*\{([^{}]*)\}',
+        CSS,
+    )
+    assert boxes, "missing allstar dark box rule"
+    assert "background-color: var(--bs-secondary-bg)" in boxes.group(1)
+
+    cells = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+'
+        r"\.table > :not\(caption\) > \* > \*\s*\{([^{}]*)\}",
+        CSS,
+    )
+    assert cells, "missing allstar dark table cell rule"
+    assert "background-color: var(--bs-secondary-bg)" in cells.group(1)
+
+    hover = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+'
+        r"\.table > tbody > tr:hover > \*\s*\{([^{}]*)\}",
+        CSS,
+    )
+    assert hover, "missing allstar dark table hover rule"
+    assert "background-color: #1c2e1a" in hover.group(1)
+
+
+def test_allstar_dark_card_headers_unify_away_from_celeste() -> None:
+    # The system-info card header kept the celeste .bg-info utility in
+    # dark mode (the light fix was scoped to light only). The dark rule
+    # unifies every card header on a green darker than the box surface,
+    # mirroring the light relation (#212529 over #292929); !important
+    # beats the .bg-info/.bg-dark utilities the same way as in light.
+    header = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+\.card-header\s*\{([^{}]*)\}',
+        CSS,
+    )
+    assert header, "missing allstar dark card-header rule"
+    assert "background-color: #101c0f" in header.group(1)
+    assert "!important" in header.group(1)
+    assert "color: #f8ffff" in header.group(1)
+
+
+def test_allstar_dark_body_saturates_with_lime_halo() -> None:
+    # Parity with the light satin: image-only layers over the solid
+    # green-black body color — a neon lime halo from the upper-left plus a
+    # faint white sheen. The ceilings keep it from becoming glare because
+    # a near-black background shows glow much more strongly.
+    match = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+body\s*\{([^{}]*)\}',
+        CSS,
+    )
+    assert match, "missing allstar dark body satin rule"
+    rule = match.group(1)
+    assert "background-image" in rule
+    lime = [float(a) for a in re.findall(r"rgba\(118, 185, 0, ([0-9.]+)\)", rule)]
+    sheen = [float(a) for a in re.findall(r"rgba\(255, 255, 255, ([0-9.]+)\)", rule)]
+    assert lime and max(lime) <= 0.06, f"lime halo too strong: {max(lime)}"
+    assert sheen and max(sheen) <= 0.05, f"sheen too strong: {max(sheen)}"
+    assert not re.search(r"\bbackground\s*:", rule), (
+        "a background shorthand would reset background-color to transparent"
+    )
+
+
+def test_allstar_dark_hover_glow_is_visible_lime() -> None:
+    # The shared lift shadow is black rgba(0,0,0,0.1): invisible over the
+    # near-black dark background, so the hover would move without depth.
+    # The dark scope repaints only the shadow with a lime glow; the lift
+    # transform stays in the shared rules (this rule must also stay after
+    # them so the first-match contract tests keep reading the base rule).
+    match = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+\.hover-lift:hover,'
+        r'\s*\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+\.system-card:hover'
+        r"\s*\{([^{}]*)\}",
+        CSS,
+    )
+    assert match, "missing allstar dark hover glow rule"
+    rule = match.group(1)
+    glow = [float(a) for a in re.findall(r"rgba\(118, 185, 0, ([0-9.]+)\)", rule)]
+    assert glow and max(glow) <= 0.30, f"glow too strong: {max(glow)}"
+    assert "rgba(0, 0, 0" not in rule, "the black shadow stays invisible on dark"
+    assert "translateY" not in rule, "the lift transform stays in the shared rules"
 
 
 def test_allstar_blocks_contain_tokens_only() -> None:
