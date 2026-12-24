@@ -224,21 +224,28 @@ $systemInfo = $systemInfo ?? [
                                     <i class="bi bi-book"></i> Manual / Usuario Chilemon
                                 </a>
                             </li>
+
+                            <li><hr class="dropdown-divider"></li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                href="https://github.com/gismodes37/Chilemon/blob/main/docs/soporte.md"
+                                target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-globe"></i> Soporte
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                href="https://www.qsl.net/ca2iig/"
+                                target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-globe"></i> Web Site Desarrollador
+                                </a>
+                            </li>
                         </ul>
                     </div>
                     <!-- ChileMon Dropdown Fin -->
 
-
-                    
-                    <button class="btn btn-outline-primary btn-sm py-1 px-3"
-                        onclick="window.open('https://github.com/gismodes37/Chilemon/blob/main/docs/soporte.md', '_blank')">
-                        <i class="bi bi-globe"></i> Soporte
-                    </button>
-
-                    <button class="btn btn-outline-primary btn-sm py-1 px-3"
-                        onclick="window.open('https://www.qsl.net/ca2iig/', '_blank')">
-                        <i class="bi bi-globe"></i> Web Site Desarrollador
-                    </button>
 
                     <?php if (defined('HUB_URL') && HUB_URL !== ''): ?>
                         <?php
