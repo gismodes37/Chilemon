@@ -336,6 +336,18 @@
             color: #b9c4b9 !important;
         }
 
+        /* allstar claro: cabeceras de tarjetas y de tablas unificadas en
+           gris #212529 con texto claro; !important gana a la utilidad
+           .bg-info de la tarjeta de sistema. */
+        [data-skin="allstar"][data-bs-theme="light"] .card-header {
+            background-color: #212529 !important;
+            color: #f8ffff;
+        }
+
+        [data-skin="allstar"][data-bs-theme="light"] .table thead th {
+            background-color: #212529;
+        }
+
         [data-skin="allstar"][data-bs-theme="light"] .code-ip {
             color: #000000;
         }

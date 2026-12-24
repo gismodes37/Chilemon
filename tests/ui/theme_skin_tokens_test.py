@@ -252,6 +252,30 @@ def test_allstar_whitens_titles_inside_card_headers() -> None:
     assert "color: #ffffff" in rule.group(1)
 
 
+def test_allstar_light_unifies_headers_on_dark_gray() -> None:
+    # AllStar light paints every card header and table header on the
+    # Bootstrap dark gray #212529: the system-info card used to keep the
+    # .bg-info utility (celeste) while the other headers inherited the
+    # light surface. The card rule needs !important to beat .bg-info.
+    card = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="light"\]\s+\.card-header\s*\{'
+        r"([^{}]*)\}",
+        CSS,
+    )
+    assert card, "missing allstar light card-header rule"
+    assert "background-color: #212529" in card.group(1)
+    assert "!important" in card.group(1)
+    assert "color: #f8ffff" in card.group(1)
+
+    table = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="light"\]\s+\.table thead th\s*\{'
+        r"([^{}]*)\}",
+        CSS,
+    )
+    assert table, "missing allstar light table header rule"
+    assert "background-color: #212529" in table.group(1)
+
+
 def test_allstar_blocks_contain_tokens_only() -> None:
     selectors = (
         r'\[data-skin="allstar"\]',
