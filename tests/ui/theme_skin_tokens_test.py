@@ -276,6 +276,26 @@ def test_allstar_light_unifies_headers_on_dark_gray() -> None:
     assert "background-color: #212529" in table.group(1)
 
 
+def test_allstar_light_body_keeps_a_subtle_satin_sheen() -> None:
+    # The ASL green stays the solid --bs-body-bg token; the satin is an
+    # extra background-image layer (soft white sheen band from the
+    # upper-left, faint black depth toward the bottom) so the
+    # background-color cascade is untouched.
+    match = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="light"\]\s+body\s*\{([^{}]*)\}',
+        CSS,
+    )
+    assert match, "missing allstar light body satin rule"
+    rule = match.group(1)
+    assert "background-image" in rule
+    assert "linear-gradient" in rule
+    assert "rgba(255, 255, 255, 0." in rule, "missing the white sheen stop"
+    assert "rgba(0, 0, 0, 0." in rule, "missing the depth stop"
+    assert not re.search(r"\bbackground\s*:", rule), (
+        "a background shorthand would reset background-color to transparent"
+    )
+
+
 def test_allstar_blocks_contain_tokens_only() -> None:
     selectors = (
         r'\[data-skin="allstar"\]',

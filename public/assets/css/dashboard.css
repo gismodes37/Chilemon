@@ -227,6 +227,26 @@
             --cm-modal-fg: #000000;
         }
 
+        /* ASL3 claro: leve satinado sobre el verde de marca — reflejo suave
+           en banda diagonal desde la esquina superior izquierda y
+           profundidad tenue hacia el pie; solo agrega la capa de imagen,
+           el color sólido sigue saliendo de --bs-body-bg. */
+        [data-skin="allstar"][data-bs-theme="light"] body {
+            background-image:
+                linear-gradient(
+                    115deg,
+                    rgba(255, 255, 255, 0) 8%,
+                    rgba(255, 255, 255, 0.13) 32%,
+                    rgba(255, 255, 255, 0.03) 50%,
+                    rgba(255, 255, 255, 0) 72%
+                ),
+                linear-gradient(
+                    180deg,
+                    rgba(0, 0, 0, 0) 50%,
+                    rgba(0, 0, 0, 0.07) 100%
+                );
+        }
+
         /* ASL3 oscuro: gris #151515 como base y lima neón para enlaces y
            estados; el header conserva los colores clásicos de ChileMon. */
         [data-skin="allstar"][data-bs-theme="dark"] {
