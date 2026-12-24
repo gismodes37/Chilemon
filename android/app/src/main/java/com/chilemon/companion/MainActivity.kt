@@ -14,6 +14,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.MotionEvent
+import android.content.pm.PackageInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -44,6 +45,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
     private lateinit var connectButton: Button
     private lateinit var linkButton: Button
     private lateinit var linkText: TextView
+    private lateinit var versionText: TextView
 
     /** Links the bridge reported; the button follows what was actually observed. */
     private var linkedNodes: List<String> = emptyList()
@@ -107,6 +109,8 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         connectButton = findViewById(R.id.connectButton)
         linkButton = findViewById(R.id.linkButton)
         linkText = findViewById(R.id.linkText)
+        versionText = findViewById(R.id.versionText)
+        versionText.text = "ChileMon Companion v${getAppVersionName()}"
 
         hostInput.setText(prefs.getString("host", ""))
         tokenInput.setText(prefs.getString("token", ""))
@@ -436,5 +440,14 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
 
     private companion object {
         const val PREFS = "companion"
+    }
+
+    private fun getAppVersionName(): String {
+        return try {
+            val info: PackageInfo = packageManager.getPackageInfo(packageName, 0)
+            info.versionName ?: "unknown"
+        } catch (e: android.content.pm.PackageManager.NameNotFoundException) {
+            "unknown"
+        }
     }
 }
