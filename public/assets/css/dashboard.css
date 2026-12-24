@@ -247,19 +247,11 @@
                 );
         }
 
-        /* ASL3 oscuro: satinado con halo lima — paridad con el claro pero
-           con techos más bajos, porque el fondo casi negro aumenta el
-           brillo. Solo agrega capas de imagen; el color sólido sale de
-           --bs-body-bg. */
+        /* ASL3 oscuro: satinado neutro — un brillo blanco muy tenue sobre
+           el gris #151515, sin tinte verde. Solo agrega una capa de
+           imagen; el color sólido sale de --bs-body-bg. */
         [data-skin="allstar"][data-bs-theme="dark"] body {
             background-image:
-                linear-gradient(
-                    115deg,
-                    rgba(118, 185, 0, 0) 8%,
-                    rgba(118, 185, 0, 0.05) 32%,
-                    rgba(118, 185, 0, 0.012) 52%,
-                    rgba(118, 185, 0, 0) 74%
-                ),
                 linear-gradient(
                     115deg,
                     rgba(255, 255, 255, 0) 12%,
@@ -269,16 +261,16 @@
                 );
         }
 
-        /* ASL3 oscuro: verde casi negro #0b140b como base — identidad ASL
-           en vez del gris neutro clásico — y lima neón para enlaces y
-           estados; el header conserva los colores clásicos de ChileMon. */
+        /* ASL3 oscuro: grises neutros (#151515 base, #292929 superficies) y
+           lima neón solo para enlaces y estados; el header conserva los
+           colores clásicos de ChileMon. */
         [data-skin="allstar"][data-bs-theme="dark"] {
             color-scheme: dark;
-            --bs-body-bg: #0b140b;
-            --bs-body-color: #f2f7f2;
-            --bs-secondary-bg: #162416;
-            --bs-tertiary-bg: #1a3018;
-            --bs-border-color: #2d4a2b;
+            --bs-body-bg: #151515;
+            --bs-body-color: #f5f5f5;
+            --bs-secondary-bg: #292929;
+            --bs-tertiary-bg: #333333;
+            --bs-border-color: #3d3d3d;
             --bs-primary: #1e6b1e;
             --bs-secondary: #2a7d2a;
             --bs-success: #59981a;
@@ -288,21 +280,21 @@
             --bs-link-color: #76b900;
             --bs-link-hover-color: #a3e635;
             --bs-emphasis-color: #ffffff;
-            --bs-secondary-color: #a8bfa8;
+            --bs-secondary-color: #b8b8b8;
             --bs-heading-color: #ffffff;
             --asl-green: #59981a;
             --asl-blue: #59981a;
             --asl-red: #ff5c66;
             --asl-yellow: #f0b429;
-            --asl-dark: #071407;
+            --asl-dark: #0d0d0d;
             --asl-skyblue: #76b900;
             --asl-lime: #76b900;
             --asl-green-dark: #2a7d2a;
-            --cm-modal-bg: rgba(8, 16, 8, 0.94);
-            --cm-modal-border: rgba(118, 185, 0, 0.25);
-            --cm-modal-fg: #f2f7f2;
-            --cm-modal-header-bg: rgba(89, 152, 26, 0.12);
-            --cm-modal-header-border: rgba(89, 152, 26, 0.3);
+            --cm-modal-bg: rgba(16, 16, 16, 0.94);
+            --cm-modal-border: rgba(255, 255, 255, 0.14);
+            --cm-modal-fg: #f5f5f5;
+            --cm-modal-header-bg: rgba(255, 255, 255, 0.06);
+            --cm-modal-header-border: rgba(255, 255, 255, 0.12);
             --cm-modal-title-shadow: rgba(0, 0, 0, 0.6);
             --cm-modal-table-border: rgba(255, 255, 255, 0.1);
             --cm-modal-footer-start: rgba(0, 0, 0, 0.22);
@@ -310,15 +302,15 @@
             --cm-modal-danger-bg: rgba(46, 8, 15, 0.94);
             --cm-modal-danger-border: rgba(255, 92, 102, 0.38);
             --cm-modal-danger-header-bg: rgba(255, 92, 102, 0.12);
-            --cm-modal-info-bg: rgba(6, 24, 10, 0.94);
-            --cm-modal-info-border: rgba(89, 152, 26, 0.35);
-            --cm-modal-info-header-bg: rgba(89, 152, 26, 0.1);
+            --cm-modal-info-bg: rgba(22, 22, 22, 0.94);
+            --cm-modal-info-border: rgba(255, 255, 255, 0.14);
+            --cm-modal-info-header-bg: rgba(255, 255, 255, 0.06);
             --cm-modal-control-bg: rgba(255, 255, 255, 0.06);
             --cm-modal-control-border: rgba(255, 255, 255, 0.16);
             --cm-modal-control-focus-bg: rgba(255, 255, 255, 0.1);
-            --cm-modal-control-focus-border: rgba(118, 185, 0, 0.6);
-            --cm-modal-control-focus-shadow: rgba(118, 185, 0, 0.16);
-            --cm-modal-muted: rgba(242, 247, 242, 0.6);
+            --cm-modal-control-focus-border: rgba(255, 255, 255, 0.55);
+            --cm-modal-control-focus-shadow: rgba(255, 255, 255, 0.12);
+            --cm-modal-muted: rgba(245, 245, 245, 0.6);
             --cm-modal-hr: rgba(255, 255, 255, 0.1);
         }
 
@@ -395,30 +387,18 @@
             color: #000000;
         }
 
-        /* allstar oscuro: superficies con tinte verde — las cajas y las
-           celdas que la regla base pinta gris en ambos modos se repintan
-           con el token de superficie verde, para que el modo oscuro no
-           sea un clón del gris clásico. */
-        [data-skin="allstar"][data-bs-theme="dark"] .acceso-rapido,
-        [data-skin="allstar"][data-bs-theme="dark"] .control-panel,
-        [data-skin="allstar"][data-bs-theme="dark"] .system-card {
-            background-color: var(--bs-secondary-bg);
-        }
-
-        [data-skin="allstar"][data-bs-theme="dark"] .table > :not(caption) > * > * {
-            background-color: var(--bs-secondary-bg);
-        }
-
+        /* allstar oscuro: las cajas y celdas ya usan el gris #292929 de la
+           regla base; solo el hover de fila se aclara a #333333 para que
+           siga siendo visible sobre esa superficie. */
         [data-skin="allstar"][data-bs-theme="dark"] .table > tbody > tr:hover > * {
-            background-color: #1c2e1a;
+            background-color: #333333;
         }
 
-        /* Cabeceras de tarjeta unificadas en verde oscuro; !important
-           gana a las utilidades .bg-info (la celeste que sobrevivía en
-           oscuro) y .bg-dark. Más oscura que la superficie de la caja,
-           igual que la relación del modo claro (#212529 sobre #292929). */
+        /* Cabeceras de tarjeta unificadas en gris #212529, igual que en
+           claro; !important gana a las utilidades .bg-info (la celeste
+           que sobrevivía en oscuro) y .bg-dark. */
         [data-skin="allstar"][data-bs-theme="dark"] .card-header {
-            background-color: #101c0f !important;
+            background-color: #212529 !important;
             color: #f8ffff;
         }
 
@@ -645,12 +625,12 @@
         }
 
         /* allstar oscuro: la sombra negra del lift es invisible sobre el
-           fondo casi negro; solo la sombra se repinta con glow lima y el
-           transform sigue en las reglas compartidas. Va después de las
-           reglas base para no alterar su primer match en los tests. */
+           fondo oscuro; solo la sombra se repinta con un brillo blanco
+           tenue y el transform sigue en las reglas compartidas. Va
+           después de las reglas base para no alterar su primer match. */
         [data-skin="allstar"][data-bs-theme="dark"] .hover-lift:hover,
         [data-skin="allstar"][data-bs-theme="dark"] .system-card:hover {
-            box-shadow: 0 5px 15px rgba(118, 185, 0, 0.25);
+            box-shadow: 0 5px 15px rgba(255, 255, 255, 0.12);
         }
         
         .temp-display {
