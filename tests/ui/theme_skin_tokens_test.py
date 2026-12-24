@@ -291,6 +291,12 @@ def test_allstar_light_body_keeps_a_subtle_satin_sheen() -> None:
     assert "linear-gradient" in rule
     assert "rgba(255, 255, 255, 0." in rule, "missing the white sheen stop"
     assert "rgba(0, 0, 0, 0." in rule, "missing the depth stop"
+    # The user asked for a satin that does not strain the eyes: both
+    # layers must stay under the subtle ceiling.
+    sheen = [float(a) for a in re.findall(r"rgba\(255, 255, 255, ([0-9.]+)\)", rule)]
+    depth = [float(a) for a in re.findall(r"rgba\(0, 0, 0, ([0-9.]+)\)", rule)]
+    assert sheen and max(sheen) <= 0.10, f"sheen too strong: {max(sheen)}"
+    assert depth and max(depth) <= 0.06, f"depth too strong: {max(depth)}"
     assert not re.search(r"\bbackground\s*:", rule), (
         "a background shorthand would reset background-color to transparent"
     )
