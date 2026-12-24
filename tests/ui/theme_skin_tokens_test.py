@@ -368,6 +368,30 @@ def test_allstar_dark_body_keeps_a_neutral_satin() -> None:
     )
 
 
+def test_allstar_dark_body_layers_a_neutral_pi_silhouette() -> None:
+    # The Raspberry Pi cutout sits below a neutral veil so the white
+    # silhouette reads as a faint ghost on #151515 instead of glaring
+    # behind the cards. It stays an image-only layer: --bs-body-bg still
+    # owns the solid page color.
+    match = re.search(
+        r'\[data-skin="allstar"\]\[data-bs-theme="dark"\]\s+body\s*\{([^{}]*)\}',
+        CSS,
+    )
+    assert match, "missing allstar dark body background rule"
+    rule = match.group(1)
+    image = "url('../img/raspberry-pi.png')"
+    assert image in rule, "missing the Raspberry Pi silhouette layer"
+    veil = re.search(r"rgba\(21, 21, 21, ([0-9.]+)\)", rule)
+    assert veil and 0.85 <= float(veil.group(1)) <= 0.95, (
+        "the silhouette needs a neutral veil between 85% and 95%"
+    )
+    assert rule.index("rgba(21, 21, 21") < rule.index(image), (
+        "the veil must sit above the silhouette layer"
+    )
+    assert "background-size" in rule and "background-position" in rule
+    assert "rgba(118, 185, 0" not in rule
+
+
 def test_allstar_dark_hover_glow_is_neutral() -> None:
     # The shared lift shadow is black rgba(0,0,0,0.1): invisible over the
     # dark background, so the hover would move without depth. The dark

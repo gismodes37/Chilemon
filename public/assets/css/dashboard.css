@@ -247,9 +247,10 @@
                 );
         }
 
-        /* ASL3 oscuro: satinado neutro — un brillo blanco muy tenue sobre
-           el gris #151515, sin tinte verde. Solo agrega una capa de
-           imagen; el color sólido sale de --bs-body-bg. */
+        /* ASL3 oscuro: satinado neutro + silueta de la Raspberry Pi.
+           El velo gris al 90% baja el blanco del recorte a un fantasma
+           tenue sobre #151515; el color sólido sigue saliendo de
+           --bs-body-bg y el brillo de encima no se toca. */
         [data-skin="allstar"][data-bs-theme="dark"] body {
             background-image:
                 linear-gradient(
@@ -258,7 +259,15 @@
                     rgba(255, 255, 255, 0.035) 34%,
                     rgba(255, 255, 255, 0.01) 52%,
                     rgba(255, 255, 255, 0) 70%
-                );
+                ),
+                linear-gradient(
+                    rgba(21, 21, 21, 0.90),
+                    rgba(21, 21, 21, 0.90)
+                ),
+                url('../img/raspberry-pi.png');
+            background-repeat: no-repeat;
+            background-position: center, center, center 58%;
+            background-size: cover, cover, min(78vw, 900px) auto;
         }
 
         /* ASL3 oscuro: grises neutros (#151515 base, #292929 superficies) y
