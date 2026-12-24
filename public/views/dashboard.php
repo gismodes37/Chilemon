@@ -131,7 +131,7 @@ $systemInfo = $systemInfo ?? [
     </script>
     <?php endif; ?>
 
-    <div class="acceso-rapido">
+    <div class="acceso-rapido hover-lift">
         <div class="row align-items-center">
             <div class="col-12">
                 <h5 class="mb-3"><i class="bi bi-grid-3x3-gap"></i> Accesos rápidos</h5>
@@ -347,7 +347,7 @@ $systemInfo = $systemInfo ?? [
     </div>
 
 
-    <div class="control-panel">
+    <div class="control-panel hover-lift">
         <div class="row align-items-center">
             <div class="col-md-4">
                 <h5 class="mb-2"><i class="bi bi-lightning-charge"></i> Conexión rápida</h5>
@@ -393,7 +393,7 @@ $systemInfo = $systemInfo ?? [
         </div>
     </div>
 
-    <div class="card shadow-sm">
+    <div class="card shadow-sm hover-lift">
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h3 class="h5 mb-0">
                 <i class="bi bi-diagram-3"></i> Nodos ASL Monitoreados

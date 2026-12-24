@@ -29,9 +29,11 @@ def test_header_compaction_is_no_longer_blocked_by_important() -> None:
     assert ".supermon-header.scrolled" in CSS
 
 
-def test_skyblue_token_is_defined_and_used() -> None:
+def test_skyblue_token_stays_in_the_palette() -> None:
+    # The quick-panel accent that used this token now paints the
+    # Chile-flag gradient (pinned by quick_panels_test); the token stays
+    # defined as part of the asl-* palette, like --asl-dark.
     assert re.search(r"--asl-skyblue\s*:\s*#", CSS)
-    assert "var(--asl-skyblue)" in CSS
 
 
 def test_table_font_size_has_a_single_owner() -> None:
