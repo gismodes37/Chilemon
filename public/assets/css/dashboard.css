@@ -411,6 +411,29 @@
             color: #f8ffff;
         }
 
+        /* obsidian claro: cabeceras de tarjetas y de tablas unificadas en
+           gris #212529 con texto blanco para asegurar contraste.
+           !important gana a .bg-info (la celeste del panel de sistema) y
+           .bg-dark; los h* necesitan regla directa contra --bs-heading-color. */
+        [data-skin="obsidian"][data-bs-theme="light"] .card-header {
+            background-color: #212529 !important;
+            color: #ffffff;
+        }
+
+        [data-skin="obsidian"][data-bs-theme="light"] .card-header h1,
+        [data-skin="obsidian"][data-bs-theme="light"] .card-header h2,
+        [data-skin="obsidian"][data-bs-theme="light"] .card-header h3,
+        [data-skin="obsidian"][data-bs-theme="light"] .card-header h4,
+        [data-skin="obsidian"][data-bs-theme="light"] .card-header h5,
+        [data-skin="obsidian"][data-bs-theme="light"] .card-header h6 {
+            color: #ffffff;
+        }
+
+        [data-skin="obsidian"][data-bs-theme="light"] .table thead th {
+            background-color: #212529;
+            color: #ffffff;
+        }
+
         [data-skin="allstar"] .temp-low {
             color: #76b900;
         }

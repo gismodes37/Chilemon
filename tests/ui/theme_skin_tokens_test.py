@@ -86,6 +86,48 @@ def test_obsidian_blocks_contain_tokens_only() -> None:
             assert prop.startswith("--") or prop == "color-scheme", declaration
 
 
+def test_obsidian_light_unifies_card_headers_on_dark_gray_with_white_text() -> None:
+    # In obsidian light the system card kept the celeste .bg-info utility
+    # while other card headers inherited the light surface, and h* headings
+    # took the dark --bs-heading-color. The card rule needs !important to
+    # beat Bootstrap's .bg-info/.bg-dark utilities; headings need a direct
+    # rule because a direct h* color beats inherited color.
+    card = re.search(
+        r'\[data-skin="obsidian"\]\[data-bs-theme="light"\]\s+\.card-header\s*\{'
+        r"([^{}]*)\}",
+        CSS,
+    )
+    assert card, "missing obsidian light card-header rule"
+    assert "background-color: #212529" in card.group(1)
+    assert "!important" in card.group(1)
+    assert "color: #ffffff" in card.group(1)
+
+    pattern = "".join(
+        rf'\[data-skin="obsidian"\]\[data-bs-theme="light"\]\s+\.card-header h{level},\s*'
+        for level in range(1, 6)
+    ) + (
+        r'\[data-skin="obsidian"\]\[data-bs-theme="light"\]\s+\.card-header h6'
+        r"\s*\{([^{}]*)\}"
+    )
+    headings = re.search(pattern, CSS)
+    assert headings, "missing obsidian light card-header heading rule"
+    assert "color: #ffffff" in headings.group(1)
+
+
+def test_obsidian_light_unifies_table_headers_on_dark_gray_with_white_text() -> None:
+    # Bootstrap's .table cells inherit --bs-body-color (#17202c in obsidian
+    # light), so both the #212529 surface and the white text must be set on
+    # the header cells for readable contrast.
+    table = re.search(
+        r'\[data-skin="obsidian"\]\[data-bs-theme="light"\]\s+\.table thead th\s*\{'
+        r"([^{}]*)\}",
+        CSS,
+    )
+    assert table, "missing obsidian light table header rule"
+    assert "background-color: #212529" in table.group(1)
+    assert "color: #ffffff" in table.group(1)
+
+
 def test_clasico_keeps_existing_token_values() -> None:
     tokens = _declarations(_block(r":root"))
 
