@@ -389,6 +389,9 @@ def test_allstar_dark_body_layers_a_neutral_pi_silhouette() -> None:
         "the veil must sit above the silhouette layer"
     )
     assert "background-size" in rule and "background-position" in rule
+    assert "min(117vw, 1350px) auto" in rule, (
+        "the silhouette should be 50% larger than the original 78vw/900px"
+    )
     assert "rgba(118, 185, 0" not in rule
 
 

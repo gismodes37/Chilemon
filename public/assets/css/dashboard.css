@@ -267,7 +267,7 @@
                 url('../img/raspberry-pi.png');
             background-repeat: no-repeat;
             background-position: center, center, center 58%;
-            background-size: cover, cover, min(78vw, 900px) auto;
+            background-size: cover, cover, min(117vw, 1350px) auto;
         }
 
         /* ASL3 oscuro: grises neutros (#151515 base, #292929 superficies) y
