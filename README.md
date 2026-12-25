@@ -80,6 +80,7 @@ ChileMon currently includes:
 - **Interactive Map Picker** — Click-to-set coordinates in registration modal with draggable marker
 - **Address Geocoding** — Type an address and the map auto-positions via Nominatim (OpenStreetMap), restricted to the selected country of origin
 - **Cross-Origin Registration** — Agent nodes register on the hub without pre-existing session
+- **Station Weather** — Local forecast, estimated antenna risk and HF propagation (Open-Meteo + NOAA SWPC)
 
 ---
 

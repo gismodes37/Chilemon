@@ -852,6 +852,8 @@ $systemInfo = $systemInfo ?? [
         </div>
     </div>
 
+    <?php require ROOT_PATH . '/public/views/partials/weather-card.php'; ?>
+
     <div class="modal fade" id="favoritesModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">

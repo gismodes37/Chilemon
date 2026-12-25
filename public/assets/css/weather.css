@@ -1,0 +1,93 @@
+/* Tarjeta "Clima de la estación".
+   Los fondos son translúcidos para funcionar sobre las superficies de los
+   tres skins (clasico, obsidian, allstar) en modo claro y oscuro. */
+
+#weather-card .weather-heading {
+    margin: 1rem 0 .5rem;
+    font-size: .95rem;
+    font-weight: 600;
+    color: inherit;
+}
+
+#weather-card .weather-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: .75rem;
+}
+
+#weather-card .weather-days {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .5rem;
+    text-align: center;
+}
+
+#weather-card .weather-tile {
+    padding: .65rem .8rem;
+    border-radius: 8px;
+    background: rgba(128, 128, 128, .14);
+}
+
+#weather-card .weather-tile p {
+    margin: 0;
+}
+
+#weather-card .weather-value {
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+#weather-card .weather-icon {
+    font-size: 1.5rem;
+    line-height: 1.4;
+}
+
+/* Colores sólidos: el aviso debe leerse igual en cualquier skin. */
+#weather-card .weather-alert {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: .5rem;
+    padding: .6rem .8rem;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+#weather-card .weather-alert-warning {
+    background: #ffc107;
+    color: #212529;
+}
+
+#weather-card .weather-alert-danger {
+    background: #b02a37;
+    color: #fff;
+}
+
+#weather-card .weather-credits {
+    margin: 1rem 0 0;
+    font-size: .78rem;
+}
+
+#weather-card .weather-credits a {
+    color: inherit;
+}
+
+#weather-map {
+    height: 280px;
+    border-radius: .375rem;
+    z-index: 1;
+}
+
+/* En el teléfono cada día ocupa una fila completa. */
+@media (max-width: 575.98px) {
+    #weather-card .weather-days {
+        grid-template-columns: 1fr;
+        text-align: left;
+    }
+
+    #weather-card .weather-day {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .25rem .75rem;
+    }
+}

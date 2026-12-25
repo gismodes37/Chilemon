@@ -29,6 +29,14 @@ https://semver.org/lang/es/
   elección persistida en `localStorage`.
 
 ### Agregado
+- **Clima de la estación**: tarjeta de ancho completo al final del dashboard con
+  condiciones actuales, pronóstico de 5 días (viento, lluvia y nieve), riesgo
+  estimado para la antena y propagación HF (SFI y Kp). Nieve y helada aparecen
+  solo cuando corresponden a la zona. Un administrador define la ubicación con el
+  botón del mapa y la ajusta arrastrando el marcador; se guarda en SQLite
+  (`app_settings`) y a Open-Meteo solo se envía redondeada a ~1 km.
+  Fuentes: Open-Meteo y NOAA SWPC, con caché en `data/` y último dato disponible
+  si no hay internet. No interviene en Asterisk ni en el companion.
 - **Backup automático antes de cada modificación del companion**:
   `python bin/deploy_companion.py` valida las fuentes, snapshot del runtime en
   `~/.chilemon/backups/companion/<UTC>/`, copia empaquetada, verifica SHA-256,
