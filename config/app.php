@@ -376,7 +376,7 @@ if (!defined('HUB_MODE')) {
 }
 
 if (!defined('DEFAULT_HUB_URL')) {
-    define('DEFAULT_HUB_URL', 'https://www.chilemon.app');
+    define('DEFAULT_HUB_URL', 'https://hub.chilemon.app');
 }
 
 if (!defined('HUB_URL')) {
@@ -384,5 +384,11 @@ if (!defined('HUB_URL')) {
         getenv('CHILEMON_HUB_URL')
             ?: ($localConfig['hub_url'] ?? '')
     );
+    // El instalador escribía el dominio antiguo del hub en config/local.php,
+    // que no se versiona: se traduce aquí para que baste con actualizar.
+    $legacyHubUrls = ['https://www.chilemon.app', 'https://chilemon.app'];
+    if (in_array(rtrim($configuredHubUrl, '/'), $legacyHubUrls, true)) {
+        $configuredHubUrl = DEFAULT_HUB_URL;
+    }
     define('HUB_URL', $configuredHubUrl !== '' ? $configuredHubUrl : DEFAULT_HUB_URL);
 }
