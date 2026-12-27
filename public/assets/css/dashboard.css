@@ -524,6 +524,13 @@
 
          /* Accesos Rapidos — misma franja de acento que .control-panel */
         .acceso-rapido {
+            /* El transform de .hover-lift:hover crea un stacking context que
+               encierra al .dropdown-menu (z-index 1000) dentro de la tarjeta,
+               y el visualizador (hermano siguiente) se pintaba encima,
+               tapando las opciones. Positioned + z-index 1 mantiene la
+               tarjeta y su menú por encima de los hermanos en flujo. */
+            position: relative;
+            z-index: 1;
             background:
                 linear-gradient(180deg, var(--chile-blue) 0%, #ffffff 50%, var(--chile-red) 100%)
                     left top / 4px 100% no-repeat,
