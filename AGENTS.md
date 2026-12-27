@@ -65,7 +65,6 @@ php bin/reset-password.php
 ### Testing
 ```bash
 php bin/test_user.php # Verifica conexión DB
-php public/test-db.php # Test endpoint
 ```
 
 ---

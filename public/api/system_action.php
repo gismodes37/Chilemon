@@ -49,7 +49,7 @@ Auth::requireAdmin();
 
 // Validar CSRF
 $token = (string)($_POST['csrf_token'] ?? '');
-if ($token !== '' && !Auth::validateCsrf($token)) {
+if (!Auth::validateCsrf($token)) {
     http_response_code(400);
     echo json_encode(['success' => false, 'error' => 'Bad Request (CSRF)']);
     exit;
