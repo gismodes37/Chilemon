@@ -12,6 +12,21 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+# [0.6.0] - 2026-12-27
+
+## Clima de la estación, tema AllStar y hub con dominio propio
+
+### Seguridad
+- **El token CSRF es obligatorio** en `connect.php`, `disconnect.php` y
+  `system_action.php`: antes, una petición sin token pasaba la validación.
+- Se retira `public/test-db.php`, una página de diagnóstico que no pedía sesión.
+
+### Cambiado
+- **El hub del mapa comunitario pasa a `https://hub.chilemon.app`.** Las
+  instalaciones que tenían guardada la dirección anterior se traducen solas al
+  actualizar; los hubs propios se respetan. `chilemon.app` queda para la web
+  oficial.
+
 ### Corregido
 - **Selección de micrófono automática e inestable**: al iniciar cada llamada se
   medía el RMS de cada entrada durante 100 ms y se elegía la más alta. Eso
@@ -27,8 +42,11 @@ https://semver.org/lang/es/
   eco del companion solo alimenta el inventario del desplegable: la selección
   cambia únicamente con `setAudioDevices` y el replay en (re)conexión lee la
   elección persistida en `localStorage`.
+- Los menús de accesos rápidos ya no quedan detrás del visualizador de audio.
+- El companion recupera la conexión IAX2 después de suspender y reanudar Windows.
 
 ### Agregado
+- **Tema AllStar** con la paleta oficial de ASL3, en modo claro y oscuro.
 - **Clima de la estación**: tarjeta de ancho completo al final del dashboard con
   condiciones actuales, pronóstico de 5 días (viento, lluvia y nieve), riesgo
   estimado para la antena y propagación HF (SFI y Kp). Nieve y helada aparecen
@@ -42,6 +60,8 @@ https://semver.org/lang/es/
   `~/.chilemon/backups/companion/<UTC>/`, copia empaquetada, verifica SHA-256,
   reinicia y comprueba el puerto 9093; si algo falla restaura el snapshot y
   revierte. `--list`, `--restore [TIMESTAMP]`, `--keep N`, `--no-restart`.
+
+> El companion para Android sigue en la versión 0.5.4.
 
 # [0.5.4] - 2026-12-09
 
