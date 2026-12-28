@@ -75,6 +75,12 @@ logging.basicConfig(
 )
 logger = logging.getLogger("webrtc-bridge")
 
+# app_rpt names every phone link "0" unless told otherwise, and a new link
+# replaces an existing one of the same name: the phone and the Windows
+# companion kept kicking each other out. The leading 0 keeps it a local phone
+# link rather than a node number.
+RPT_LINK_NAME = "01"
+
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
@@ -468,9 +474,8 @@ class WebRTCBridgeApp:
             )
             await self.ami.originate(
                 channel=f"IAX2/webrtc-bridge/{self.config.asl_node}",
-                context="radio-ptt",
-                exten=self.config.asl_node,
-                priority=1,
+                application="rpt",
+                data=f"{self.config.asl_node}|S|{RPT_LINK_NAME}",
                 callerid=f"\"WebRTC\" <{self.config.asl_node}>",
             )
         except asyncio.CancelledError:
@@ -573,8 +578,6 @@ class WebRTCBridgeApp:
         )
 
         # Determine extension to call (overridable via query param)
-        exten = request.query.get("exten", self.config.asl_node)
-        context = request.query.get("context", "radio-ptt")
 
         # If there's an active IAX2 call (from grace period), skip AMI Originate.
         # But verify the call is still alive (audio received in last 10s).
@@ -608,12 +611,11 @@ class WebRTCBridgeApp:
             try:
                 aid = await self.ami.originate(
                     channel=f"IAX2/webrtc-bridge/{self.config.asl_node}",
-                    context=context,
-                    exten=exten,
-                    priority=1,
+                    application="rpt",
+                    data=f"{self.config.asl_node}|S|{RPT_LINK_NAME}",
                     callerid=f"\"WebRTC\" <{self.config.asl_node}>",
                 )
-                logger.info("AMI Originate sent — exten=%s ActionID=%s", exten, aid)
+                logger.info("AMI Originate sent — node=%s ActionID=%s", self.config.asl_node, aid)
             except (RuntimeError, ConnectionError, TypeError) as exc:
                 logger.error("AMI Originate failed: %s", exc)
 

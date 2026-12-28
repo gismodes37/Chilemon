@@ -229,6 +229,8 @@ class AMIClient:
         async_: bool = True,
         timeout: int = 15000,
         variables: Optional[dict[str, str]] = None,
+        application: str = "",
+        data: str = "",
     ) -> str:
         """Send ``Action: Originate`` with auto-generated ``ActionID``.
 
@@ -250,6 +252,9 @@ class AMIClient:
             Originate timeout in milliseconds (default: 15000).
         variables : dict or None
             Optional channel variables.
+        application, data : str
+            Run this dialplan application directly instead of entering
+            ``context``/``exten``/``priority``.
 
         Returns
         -------
@@ -264,9 +269,11 @@ class AMIClient:
         lines = [
             f"Action: Originate",
             f"Channel: {channel}",
-            f"Context: {context}",
-            f"Exten: {exten}",
-            f"Priority: {priority}",
+            *(
+                [f"Application: {application}", f"Data: {data}"]
+                if application
+                else [f"Context: {context}", f"Exten: {exten}", f"Priority: {priority}"]
+            ),
             f"Async: {'true' if async_ else 'false'}",
             f"Timeout: {timeout}",
             f"ActionID: {action_id}",

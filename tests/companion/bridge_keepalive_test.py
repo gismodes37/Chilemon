@@ -12,6 +12,7 @@ Run with: python -m pytest tests/companion/bridge_keepalive_test.py -q
 
 from __future__ import annotations
 
+import asyncio
 import struct
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -19,6 +20,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from app.Services.WebRTCBridge import iax2
+from app.Services.WebRTCBridge.ami_client import AMIClient
 
 ADDR = ("127.0.0.1", 4569)
 ASTERISK_CALLNO = 5342
@@ -92,3 +94,26 @@ def test_reconnecting_over_a_dead_call_places_a_new_one() -> None:
     # Same branch: no sibling else between dropping the call and originating.
     assert "\n        else:" not in branch
     assert drop < branch.index("self.ami.originate(")
+
+
+def test_bridge_call_uses_its_own_link_name() -> None:
+    """Sharing app_rpt's default name "0" makes phone and PC evict each other."""
+    source = SERVER.read_text(encoding="utf-8")
+    assert 'RPT_LINK_NAME = "01"' in source
+    assert source.count('application="rpt"') == source.count("self.ami.originate(") == 2
+    assert source.count('data=f"{self.config.asl_node}|S|{RPT_LINK_NAME}"') == 2
+
+
+def test_originate_with_application_skips_the_dialplan() -> None:
+    ami = AMIClient()
+    ami._logged_in = True
+    sent: list[str] = []
+
+    async def capture(message: str) -> None:
+        sent.append(message)
+
+    ami._send = capture
+    asyncio.run(ami.originate(channel="IAX2/webrtc-bridge/1000", application="rpt", data="1000|S|01"))
+
+    assert "Application: rpt\r\nData: 1000|S|01\r\n" in sent[0]
+    assert "Context:" not in sent[0] and "Exten:" not in sent[0]
