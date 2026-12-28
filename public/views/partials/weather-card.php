@@ -19,7 +19,7 @@ $weatherBase = rtrim(BASE_URL, '/') . '/assets';
         <section class="card system-card" id="weather-card" aria-labelledby="weather-title">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h6 class="mb-0" id="weather-title">
-                    <i class="bi bi-cloud-sun" aria-hidden="true"></i> Clima de la estación
+                    <i class="bi bi-cloud-sun" aria-hidden="true"></i> Estación Meteorológica
                 </h6>
                 <div class="d-flex align-items-center gap-2 small">
                     <span id="weather-meta"></span>
