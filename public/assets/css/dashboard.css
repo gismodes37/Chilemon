@@ -475,6 +475,12 @@
             width: 100%;
             transition: all 0.3s ease;
         }
+
+        /* El título es un h1: sin esto toma --bs-heading-color, que es negro
+           en allstar claro, en vez del blanco de la cabecera. */
+        .supermon-header .header-title {
+            color: inherit;
+        }
         
         /* Header compacto al hacer scroll */
         .supermon-header.scrolled {
