@@ -589,15 +589,20 @@ class WebRTCBridgeApp:
                 "WS reconnected — resuming active callno=%d (no re-originate)",
                 self._active_call.callno,
             )
-        elif self._active_call:
-            # Call object exists but no recent audio — call is dead, re-originate
-            logger.warning(
-                "WS reconnected but callno=%d is stale (no audio for %.1fs) — re-originating",
-                self._active_call.callno,
-                now - self._last_audio_time,
-            )
-            self._active_call = None
         else:
+            if self._active_call:
+                # Call object exists but no recent audio — call is dead. Drop
+                # it and fall through to the Originate: clearing it alone left
+                # the phone "connected" with no call to transmit on.
+                logger.warning(
+                    "WS reconnected but callno=%d is stale (no audio for %.1fs) — re-originating",
+                    self._active_call.callno,
+                    now - self._last_audio_time,
+                )
+                self._cancel_grace_period()
+                self._active_call.send_hangup()
+                self._active_call = None
+                self._ptt_active = False
             # Trigger AMI Originate to establish inbound IAX2 call
             # Asterisk sends an IAX2 NEW frame to our bridge listener
             try:

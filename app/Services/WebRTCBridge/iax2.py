@@ -1479,7 +1479,14 @@ class IAX2Call:
         """Send ACK frame (C=1) for this call."""
         self._send_full_frame(IAX_TYPE_IAX, IAX_CMD_ACK, c=1)
 
-    def handle_frame(self, frametype: int, subclass: int, c: int, payload: bytes) -> None:
+    def handle_frame(
+        self,
+        frametype: int,
+        subclass: int,
+        c: int,
+        payload: bytes,
+        ts: int | None = None,
+    ) -> None:
         """Dispatch an incoming full frame to this call.
 
         Called by IAX2Server when a frame matches this call.
@@ -1497,7 +1504,7 @@ class IAX2Call:
 
         if frametype == IAX_TYPE_IAX:
             maybe_ack = False  # _handle_iax handles its own ACK/response
-            self._handle_iax(subclass, payload)
+            self._handle_iax(subclass, payload, ts=ts)
         elif frametype == IAX_TYPE_CONTROL:
             self._handle_control(subclass)
         elif frametype == IAX_TYPE_VOICE and c == 0 and payload and self.on_voice:
@@ -1515,7 +1522,7 @@ class IAX2Call:
         if c == 0 and maybe_ack:
             self._send_ack()
 
-    def _handle_iax(self, subclass: int, payload: bytes) -> None:
+    def _handle_iax(self, subclass: int, payload: bytes, ts: int | None = None) -> None:
         """Handle IAX control frames for this call."""
         if subclass == IAX_CMD_HANGUP:
             logger.info("Remote HANGUP for callno=%d", self.callno)
@@ -1525,11 +1532,12 @@ class IAX2Call:
         elif subclass == IAX_CMD_ACK:
             pass  # No action needed
         elif subclass == IAX_CMD_PING:
-            # Respond with PONG using our call context
-            self._send_full_frame(IAX_TYPE_IAX, IAX_CMD_PONG)
+            # PONG in our call context, echoing the peer's ts so it can
+            # compute RTT; its iseqno is what ACKs the PING.
+            self._send_full_frame(IAX_TYPE_IAX, IAX_CMD_PONG, ts=ts)
         elif subclass == IAX_CMD_LAGRQ:
             # LAGRP with same timestamp preserves timing for RTT measurement
-            self._send_full_frame(IAX_TYPE_IAX, IAX_CMD_LAGRP)
+            self._send_full_frame(IAX_TYPE_IAX, IAX_CMD_LAGRP, ts=ts)
         elif subclass == IAX_CMD_PONG:
             pass  # Ignore PONG — we didn't send PING
         elif subclass == IAX_CMD_VNAK:
@@ -1964,22 +1972,34 @@ class IAX2Server:
         if frametype == IAX_TYPE_IAX:
             logger.debug("IAX frame from %s:%d sub=0x%02X c=%d src=%d dst=%d ts=%d",
                          *addr, subclass, c, src_callno, dest_callno, ts)
-            if subclass == IAX_CMD_PING:
+            # An in-call PING/LAGRQ consumes one of the peer's oseqno and is
+            # retransmitted until our reply carries both call numbers. Replying
+            # from callno 0 left it un-ACKed: chan_iax2 logged "Max retries
+            # exceeded" and dropped the call ~40 s after it was placed, with no
+            # HANGUP, so the bridge kept keying a dead call. Those go through
+            # the per-call dispatch below.
+            in_call = dest_callno in self._calls
+            if subclass == IAX_CMD_PING and not in_call:
                 logger.debug("PING from %s:%d — echoing ts=%d", *addr, ts)
                 self._send_pong(dest_callno=first_word, src_callno=0, ts=ts, addr=addr)
                 logger.debug("PONG sent to %s:%d", *addr)
                 return
-            if subclass == IAX_CMD_LAGRQ:
+            if subclass == IAX_CMD_LAGRQ and not in_call:
                 self._send_lagrp(dest_callno=first_word, src_callno=0, ts=ts, addr=addr)
                 return
             # POKE (0x1E) — Asterisk qualify/keepalive for out-of-call peers
             if subclass == 0x1E:
                 logger.debug("POKE from %s:%d — echoing ts=%d  hex=%s",
                              *addr, ts, data[:16].hex())
-                # dest_callno = first_word (raw, no masking) so Asterisk can
-                # find the call with its full 16-bit callno even when F=1
-                # (callno overflow workaround).
-                self._send_pong(dest_callno=first_word, src_callno=0, ts=ts, addr=addr)
+                # The PONG needs a non-zero source callno: chan_iax2 cannot
+                # match a reply from callno 0 to its POKE, so ``qualify=yes``
+                # marked the bridge UNREACHABLE within a minute and refused
+                # every later Originate — the phone connected but never got a
+                # call to transmit on.
+                self._send_pong(
+                    dest_callno=first_word, src_callno=POKE_CALLNO,
+                    ts=ts, addr=addr, iseqno=(oseqno + 1) & 0xFF,
+                )
                 logger.debug("PONG sent to %s:%d (POKE reply)", *addr)
                 return
 
@@ -2026,7 +2046,7 @@ class IAX2Server:
             frametype, subclass, c, oseqno, call.iseqno,
             src_callno, dest_callno, seq_advanced, seq_exempt,
         )
-        call.handle_frame(frametype, subclass, c, payload)
+        call.handle_frame(frametype, subclass, c, payload, ts=ts)
 
     def _on_registration_response(
         self, subclass: int, src_callno: int, payload: bytes
@@ -2173,7 +2193,7 @@ class IAX2Server:
         return None
 
     def _send_pong(self, dest_callno: int, src_callno: int,
-                   ts: int, addr: tuple[str, int]) -> None:
+                   ts: int, addr: tuple[str, int], iseqno: int = 0) -> None:
         """Send PONG echoing the PING's timestamp for RTT measurement."""
         # Per RFC 5456 §8.3, PONG MUST echo the received timestamp so
         # Asterisk can calculate round-trip time.  Generating a fresh
@@ -2188,7 +2208,7 @@ class IAX2Server:
         try:
             header = struct.pack(
                 "!HHIBBBB",
-                first_word, second_word, ts, 0, 0,
+                first_word, second_word, ts, 0, iseqno & 0xFF,
                 IAX_TYPE_IAX, cs,
             )
             if self._transport is None:
