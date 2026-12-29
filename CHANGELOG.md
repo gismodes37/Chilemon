@@ -12,18 +12,34 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+# [0.7.0] - 2026-12-29
+
+## Companion para Android: transmite, se mantiene conectado y estrena diseño
+
 ### Añadido
 - **Companion para Android 0.6.0, con diseño nuevo y en español.** Pantallas
   separadas para operar, vincular, elegir nodo y ajustes; medidor de audio,
-  tiempo al aire, nodos recientes e ícono propio.
+  tiempo al aire, nodos recientes, un botón para desconectar cada nodo e ícono
+  propio.
 
 ### Cambiado
+- La tarjeta del clima pasa a llamarse **Estación Meteorológica**.
 - La app de Android se conecta sola al abrirla si ya está vinculada.
 - Desenlazar un nodo desde el teléfono pide confirmación: lo corta para todos.
 - El PTT se bloquea y explica el motivo cuando no hay llamada de audio; antes
   mostraba que transmitía aunque nada saliera al aire.
 
 ### Corregido
+- **La transmisión desde Android sale al aire.** Asterisk marcaba el puente de
+  audio como inalcanzable y rechazaba cada llamada; ahora el puente responde a
+  sus sondeos.
+- **La llamada de Android ya no se corta a los 42 segundos** y se vuelve a abrir
+  sola si el enlace con Asterisk se pierde.
+- **Android y el Companion de Windows funcionan a la vez.** Los dos se
+  registraban en el nodo con el mismo nombre y el segundo desconectaba al
+  primero.
+- El panel indica el botón correcto de la app para escanear el código.
+- El título del panel se lee en los temas claros.
 - **El QR para vincular Android se lee en todos los temas.** Se dibujaba sin
   margen blanco y en los temas oscuros ninguna cámara lo reconocía.
 

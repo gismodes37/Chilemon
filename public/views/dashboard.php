@@ -1091,7 +1091,7 @@ $systemInfo = $systemInfo ?? [
             <div class="modal-body">
                 <p class="small text-muted mb-2">
                     Una sola vez: instalá el APK y escaneá este código. Podés escanearlo
-                    <strong>desde la app</strong> (botón <strong>Pair with QR</strong>) o con la
+                    <strong>desde la app</strong> (botón <strong>Escanear el código</strong>) o con la
                     <strong>cámara del teléfono</strong>: Android te va a ofrecer abrirlo con
                     ChileMon Companion y pedirte confirmación. La app guarda la IP y el token, y se
                     conecta sola: no necesitás la PC para usarla.
@@ -1759,7 +1759,8 @@ function downloadAndroidCompanion() {
                 '  • pasá el archivo al Android (cable, Drive, etc.)\n' +
                 '  • habilitá "Instalar apps desconocidas" para el navegador/gestor\n' +
                 '  • abrilo y aceptá el permiso de micrófono\n' +
-                '  • cargá la IP del Pi y el token, y Connect\n\n' +
+                '  • tocá "Escanear el código" y apuntá al QR del panel\n' +
+                '    (Companion App → Android: vincular con QR)\n\n' +
                 'Requiere el servicio chilemon-webrtc corriendo en el Pi.'
             );
         })

@@ -43,12 +43,12 @@ the heavy lifting (AMI Originate, IAX2, audio transcoding).
 1. Install the APK and open **ChileMon Companion**; grant the **microphone** permission.
 2. In the dashboard, open the **Companion App** dropdown →
    **Android: vincular con QR** to show the code, then either:
-   - tap **Pair with QR** in the app and accept the one-time **camera** permission, or
+   - tap **Escanear el código** (scan the code) in the app and accept the one-time **camera** permission, or
    - scan it with the **phone camera** and pick *ChileMon Companion* when Android
      asks which app to open it with (the app then asks for confirmation, because
      a web page could also send such a link).
 3. The app saves the host and token and connects automatically; status goes
-   *connecting…* then *connected*.
+   *Conectando con…* then *Conectado a…*.
 4. Hold **PTT** to transmit; release to listen.
 
 The QR encodes `chilemon://pair?host=<host>&token=<user:hex>`, also registered as
@@ -58,15 +58,17 @@ produced by the authenticated dashboard (`public/api/ptt-ws-token.php`); the app
 never carries a compiled-in token.
 
 If the phone has no camera, expand **Cargar los datos a mano** in the same modal,
-copy **Host** and **Token**, paste them into the app and tap **Connect**. That
-button turns into **Disconnect** while the bridge session is open; it closes the
-WebSocket and stops audio.
+copy **Host** and **Token**, paste them into the app (**Escribir los datos**) and
+tap **Guardar y conectar**. To close the session and stop audio, use
+**Desconectar** in **Ajustes** (settings). Once paired, the app connects by itself
+when opened.
 
 The **PTT** button is built for a touchscreen: it vibrates on press and release,
 shows the pressed state, and if an incoming call, the notification shade or
 screen-off steals focus it **releases transmission on its own** so the channel is
-never left keyed. Pressing PTT before connecting only gives feedback and a
-*not connected* message — it never transmits silently.
+never left keyed. While there is no
+audio call the button reads *Micrófono en pausa* and the app explains why: it
+never pretends to transmit.
 
 Audio runs in a **foreground service of type `microphone`**, so it keeps working
 with the screen off. Android shows a notification while the service is active.
@@ -78,15 +80,16 @@ with the screen off. Android shows a notification while the service is active.
 Connecting the phone only opens the audio path; to **hear a node** the local node
 must be linked to it, exactly like pressing *Connect* in the dashboard.
 
-1. With the app **connected**, type the **remote node number** in the
-   *Node number to link* field.
-2. Tap **Connect node**. The app asks the bridge to link it
+1. With the app **connected**, tap **Nodos** (nodes) and type the **remote node
+   number**.
+2. Tap **Enlazar** (link). The app asks the bridge to link it
    (`rpt fun <local> *3<node>`) and only reports success once the bridge has
    **verified** the link with `rpt stats`.
 3. Audio from that node now plays on the phone; hold **PTT** to talk into it.
-4. The same button turns into **Disconnect node** while the node is linked, and
-   the line above PTT shows *Connected node: …* in bold. **Disconnect** next to
-   the host closes the whole bridge session.
+4. Each linked node is listed under **Nodos** with its own **Desconectar**
+   button. The app asks for confirmation, because it drops the link for everyone
+   using your node, not only your phone. Linking another node adds to the previous
+   one; it does not replace it.
 
 If the node is rejected the status line says why: digits-only validation, the
 `NODE_WHITELIST` allow-list, Asterisk refusing the command (the AMI user needs
@@ -153,7 +156,7 @@ Development details live in `android/README.md`.
 - Pairing is one-time. Re-pair only if the Pi address changes or the
   `webrtc_secret` is rotated (the old token stops matching).
 - Devices without telephony (tablets) play RX on the media stream; phones use the
-  voice-call stream. Both report *connected, but audio could not start* if the
+  voice-call stream. Both report *No se pudo abrir el audio* if the
   audio engine fails, instead of looking dead.
 - Real audio and Bluetooth need a physical phone and the bridge running; the
   emulator only proves the app installs and launches.

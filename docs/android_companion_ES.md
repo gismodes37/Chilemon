@@ -14,7 +14,7 @@ trabajo pesado (AMI Originate, IAX2, conversión de audio).
 
 1. El servicio **`chilemon-webrtc`** corriendo en el Pi (puerto **9091**).
    Ver `docs/WEBRTC_BRIDGE_ES.md`.
-2. El teléfono en la **misma red local** que el Pi (fase LAN).
+2. Android 8 o superior, en la **misma red local** que el Pi (fase LAN).
 3. Una **sesión autenticada en el dashboard** para mostrar el QR de vinculación
    (una sola vez).
 
@@ -44,12 +44,12 @@ trabajo pesado (AMI Originate, IAX2, conversión de audio).
 1. Instalá el APK y abrí **ChileMon Companion**; concedé el permiso de **micrófono**.
 2. En el dashboard, abrí el desplegable **Companion App** →
    **Android: vincular con QR** para mostrar el código, y después:
-   - tocá **Pair with QR** en la app y aceptá el permiso de **cámara** (solo para escanear), o
+   - tocá **Escanear el código** en la app y aceptá el permiso de **cámara** (solo para escanear), o
    - escanealo con la **cámara del teléfono** y elegí *ChileMon Companion* cuando
      Android pregunte con qué abrirlo (la app te pide confirmación, porque una
      página web también podría enviar ese link).
 3. La app guarda el host y el token, y se conecta sola: el estado pasa a
-   *connecting…* y luego *connected*.
+   *Conectando con…* y luego *Conectado a…*.
 4. Mantené **PTT** para transmitir; soltá para recibir.
 
 El QR contiene `chilemon://pair?host=<host>&token=<usuario:hex>` y está registrado
@@ -59,15 +59,17 @@ genera el dashboard autenticado (`public/api/ptt-ws-token.php`); la app nunca
 lleva un token compilado adentro.
 
 Si el teléfono no tiene cámara, desplegá **Cargar los datos a mano** en el mismo
-modal, copiá **Host** y **Token**, pegalos en la app y tocá **Connect**. Ese
-botón pasa a **Disconnect** mientras la sesión con el bridge está abierta; cierra
-el WebSocket y detiene el audio.
+modal, copiá **Host** y **Token**, pegalos en la app (**Escribir los datos**) y
+tocá **Guardar y conectar**. Para cerrar la sesión y detener el audio, usá
+**Desconectar** en **Ajustes**. Si ya está vinculada, la app se conecta sola al
+abrirla.
 
 El botón **PTT** está pensado para pantalla táctil: vibra al apretar y soltar,
 muestra el estado de pulsado y, si una llamada entrante, la cortina de
 notificaciones o el apagado de pantalla te sacan el foco, **suelta la
-transmisión solo** para que el canal nunca quede ocupado. Si tocás PTT sin estar
-conectado, solo vibra y muestra *not connected*: nunca transmite en silencio.
+transmisión solo** para que el canal nunca quede ocupado. Mientras no hay
+llamada de audio, el botón muestra *Micrófono en pausa* y la app explica el
+motivo: nunca aparenta transmitir.
 
 El audio corre en un **servicio en primer plano de tipo `microphone`**, así que
 sigue funcionando con la pantalla apagada. Android muestra una notificación
@@ -81,16 +83,16 @@ Conectar la app solo abre el camino de audio; para **escuchar un nodo** el nodo
 local tiene que quedar enlazado con él, igual que cuando apretás *Connect* en el
 dashboard.
 
-1. Con la app **conectada**, escribí el **número del nodo remoto** en el campo
-   *Node number to link*.
-2. Tocá **Connect node**. La app le pide al bridge que lo enlace
+1. Con la app **conectada**, tocá **Nodos** y escribí el **número del nodo
+   remoto**.
+2. Tocá **Enlazar**. La app le pide al bridge que lo enlace
    (`rpt fun <local> *3<node>`) y solo avisa éxito cuando el bridge **verificó**
    el enlace con `rpt stats`.
 3. El audio de ese nodo ya suena en el teléfono; mantené **PTT** apretado para
    hablarle.
-4. El mismo botón pasa a **Disconnect node** mientras el nodo está enlazado, y la
-   línea arriba de PTT muestra *Connected node: …* en negrita. **Disconnect**
-   junto al host cierra toda la sesión con el bridge.
+4. Cada nodo enlazado aparece en **Nodos** con su botón **Desconectar**. La app
+   pide confirmación, porque lo corta para todos los que usan tu nodo, no solo
+   para tu teléfono. Enlazar otro nodo no reemplaza al anterior: se suma.
 
 Si el nodo se rechaza, la línea de estado dice por qué: validación de solo
 dígitos, la lista `NODE_WHITELIST`, Asterisk negando el comando (el usuario AMI
@@ -156,7 +158,7 @@ El detalle de desarrollo está en `android/README.md`.
 - La vinculación es una sola vez. Volvé a vincular solo si cambia la dirección
   del Pi o se rota `webrtc_secret` (el token viejo deja de coincidir).
 - Los dispositivos sin telefonía (tablets) reproducen el RX por el stream de
-  multimedia; los teléfonos usan el de llamada. Ambos muestran *connected, but
-  audio could not start* si el motor de audio falla, en vez de quedar mudos.
+  multimedia; los teléfonos usan el de llamada. Ambos muestran *No se pudo
+  abrir el audio* si el motor de audio falla, en vez de quedar mudos.
 - Audio real y Bluetooth necesitan un teléfono físico y el puente corriendo; el
   emulador solo valida que la app instala y abre.
