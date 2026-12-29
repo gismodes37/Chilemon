@@ -1676,3 +1676,15 @@ body.has-relative-header {
     max-height: 200px;
     overflow-y: auto;
 }
+/* QR de vinculación Android: qrcode.js no dibuja el margen blanco que exige el
+   estándar (4 módulos). Sin él, en temas oscuros el código se funde con el fondo
+   y ninguna cámara lo lee. El blanco es fijo: no depende del tema. */
+#androidPairQr canvas,
+#androidPairQr img {
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    padding: 28px;
+    background: #fff;
+    border-radius: 8px;
+}

@@ -12,6 +12,10 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+### Corregido
+- **El QR para vincular Android se lee en todos los temas.** Se dibujaba sin
+  margen blanco y en los temas oscuros ninguna cámara lo reconocía.
+
 # [0.6.0] - 2026-12-27
 
 ## Clima de la estación, tema AllStar y hub con dominio propio
