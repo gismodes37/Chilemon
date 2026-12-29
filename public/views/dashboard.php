@@ -1103,6 +1103,12 @@ $systemInfo = $systemInfo ?? [
 
                 <div id="androidPairQr" class="text-center my-3"></div>
 
+                <p id="androidPairDynamic" class="small text-muted d-none">
+                    <i class="bi bi-info-circle"></i>
+                    El router asigna esta dirección y podría cambiarla. Si la app deja de conectar, volvé a
+                    escanear el código. Para evitarlo, reservá esta dirección en el router.
+                </p>
+
                 <div id="androidPairError" class="alert alert-danger d-none py-2 small" role="alert"></div>
 
                 <details class="mt-3">
@@ -1863,6 +1869,8 @@ function renderAndroidPairingQr() {
 
     var err = document.getElementById('androidPairError');
     if (err) err.classList.add('d-none');
+    var dynamicHint = document.getElementById('androidPairDynamic');
+    if (dynamicHint) dynamicHint.classList.add('d-none');
     box.innerHTML = '<span class="text-muted small">Generando QR…</span>';
 
     fetch('api/ptt-ws-token.php', { credentials: 'same-origin' })
@@ -1896,6 +1904,7 @@ function renderAndroidPairingQr() {
             var tokenField = document.getElementById('androidPairToken');
             if (hostField) hostField.value = host;
             if (tokenField) tokenField.value = data.token;
+            if (dynamicHint) dynamicHint.classList.toggle('d-none', data.server_ip_fixed !== false);
         })
         .catch(function (e) {
             box.innerHTML = '';

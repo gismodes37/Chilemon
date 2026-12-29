@@ -51,6 +51,9 @@ the heavy lifting (AMI Originate, IAX2, audio transcoding).
    *Conectando con…* then *Conectado a…*.
 4. Hold **PTT** to transmit; release to listen.
 
+When the Pi has both cable and Wi-Fi on the same network, the QR carries the fixed
+address. If its only address comes from the router, the panel warns it may change.
+
 The QR encodes `chilemon://pair?host=<host>&token=<user:hex>`, also registered as
 a deep link (`VIEW` + `BROWSABLE` for scheme `chilemon`, host `pair`) so the system
 camera can hand it over. The token is

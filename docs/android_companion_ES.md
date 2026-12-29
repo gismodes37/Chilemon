@@ -52,6 +52,9 @@ trabajo pesado (AMI Originate, IAX2, conversión de audio).
    *Conectando con…* y luego *Conectado a…*.
 4. Mantené **PTT** para transmitir; soltá para recibir.
 
+Si el Pi tiene cable y Wi-Fi en la misma red, el QR entrega la dirección fija. Si
+solo tiene una que asigna el router, el panel avisa que podría cambiar.
+
 El QR contiene `chilemon://pair?host=<host>&token=<usuario:hex>` y está registrado
 como deep link (`VIEW` + `BROWSABLE` para el esquema `chilemon`, host `pair`) para
 que la cámara del sistema lo pueda entregar. El token lo

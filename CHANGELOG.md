@@ -12,6 +12,12 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+### Corregido
+- **El QR de Android entrega la dirección fija del nodo.** Con cable y Wi-Fi
+  daba la dirección por la que se abrió el panel; si era la del Wi-Fi, la app
+  quedaba sin conexión cuando el router la cambiaba. Si el nodo solo tiene una
+  dirección que puede cambiar, el panel lo avisa.
+
 # [0.7.0] - 2026-12-29
 
 ## Companion para Android: transmite, se mantiene conectado y estrena diseño
