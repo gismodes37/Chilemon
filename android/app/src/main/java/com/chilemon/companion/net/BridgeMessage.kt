@@ -64,7 +64,9 @@ sealed class BridgeMessage {
                     node = json.optString("node"),
                     ok = json.optBoolean("ok"),
                     links = stringList(json.optJSONArray("links")),
-                    error = json.optString("error").takeIf { it.isNotEmpty() }
+                    // Android's org.json turns a JSON null into the text "null".
+                    error = json.optString("error")
+                        .takeIf { it.isNotEmpty() && !json.isNull("error") }
                 )
 
                 "pong" -> Pong

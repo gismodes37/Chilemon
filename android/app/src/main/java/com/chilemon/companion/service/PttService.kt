@@ -28,14 +28,26 @@ class PttService : Service(), BridgeClient.Listener {
     }
 
     interface StatusCallback {
-        fun onStatus(text: String)
+        /** Free-text feedback about the last link request; null clears it. */
+        fun onLinkMessage(text: String?)
 
         /** Node links the bridge last observed (empty = nothing linked). */
         fun onLinks(links: List<String>)
 
         /** True while the WebSocket to the bridge is open. */
         fun onConnection(connected: Boolean)
+
+        /** Why the session is not usable: network error, closed socket or no audio. */
+        fun onProblem(problem: Problem, detail: String?)
+
+        /** True while Asterisk holds the audio call; without it nothing goes on air. */
+        fun onCall(inCall: Boolean)
+
+        /** Meter level, 0..1. Called from audio threads. */
+        fun onLevel(level: Float)
     }
+
+    enum class Problem { NETWORK, AUDIO }
 
     private val binder = LocalBinder()
     private var client: BridgeClient? = null
@@ -45,10 +57,17 @@ class PttService : Service(), BridgeClient.Listener {
     @Volatile
     private var connected = false
 
+    @Volatile
+    private var inCall = false
+
+    @Volatile
+    private var links: List<String> = emptyList()
+
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         createChannel()
     }
 
@@ -69,32 +88,35 @@ class PttService : Service(), BridgeClient.Listener {
 
     fun isConnected(): Boolean = connected
 
+    fun isInCall(): Boolean = inCall
+
+    fun currentLinks(): List<String> = links
+
     private fun connect(url: String) {
-        connected = false
-        callback?.onConnection(false)
+        markClosed()
         audio?.stop()
         client?.close()
 
-        val engine = AudioEngine(this) { hex -> client?.sendAudioTx(hex) }
+        val engine = AudioEngine(
+            this,
+            onTx = { hex -> client?.sendAudioTx(hex) },
+            onLevel = { level -> callback?.onLevel(level) }
+        )
         audio = engine
         client = BridgeClient(this).also { it.connect(url) }
-        notifyStatus(getString(R.string.status_connecting))
     }
 
-    fun pttDown() {
-        if (!connected) {
-            notifyStatus(getString(R.string.status_not_connected))
-            return
-        }
+    /** Keys the radio. Returns false, keying nothing, when there is no call to carry it. */
+    fun pttDown(): Boolean {
+        if (!connected || !inCall) return false
         client?.pttKey()
         audio?.setTransmitting(true)
-        notifyStatus(getString(R.string.status_tx))
+        return true
     }
 
     fun pttUp() {
         client?.pttUnkey()
         audio?.setTransmitting(false)
-        notifyStatus(getString(R.string.status_connected))
     }
 
     /**
@@ -103,16 +125,12 @@ class PttService : Service(), BridgeClient.Listener {
      */
     fun link(action: String, node: String): Boolean {
         val current = client
-        if (current == null || !connected) {
-            notifyStatus(getString(R.string.status_not_connected))
-            return false
-        }
+        if (current == null || !connected) return false
         return current.sendLink(action, node)
     }
 
     fun disconnect() {
-        connected = false
-        callback?.onConnection(false)
+        markClosed()
         audio?.stop()
         audio = null
         client?.close()
@@ -121,62 +139,67 @@ class PttService : Service(), BridgeClient.Listener {
         stopSelf()
     }
 
+    private fun markClosed() {
+        connected = false
+        inCall = false
+        links = emptyList()
+        callback?.onConnection(false)
+    }
+
     // -- BridgeClient.Listener --
 
     override fun onOpen() {
         connected = true
         callback?.onConnection(true)
-        val audioOk = audio?.start() ?: false
-        notifyStatus(
-            getString(if (audioOk) R.string.status_connected else R.string.status_audio_unavailable)
-        )
+        if (audio?.start() != true) callback?.onProblem(Problem.AUDIO, null)
         // Learn the links the bridge already has; status broadcasts keep them fresh.
         client?.sendLink("status", "")
     }
 
     override fun onClosed(code: Int, reason: String) {
-        connected = false
-        callback?.onConnection(false)
+        markClosed()
         audio?.stop()
-        notifyStatus(getString(R.string.status_closed, code))
+        callback?.onProblem(Problem.NETWORK, getString(R.string.error_cierre, code))
     }
 
     override fun onFailure(t: Throwable) {
-        connected = false
-        callback?.onConnection(false)
+        markClosed()
         audio?.stop()
-        notifyStatus(getString(R.string.status_error, t.message ?: t.javaClass.simpleName))
+        callback?.onProblem(Problem.NETWORK, t.message ?: t.javaClass.simpleName)
     }
 
     override fun onMessage(text: String) {
         when (val message = BridgeMessage.parse(text)) {
             is BridgeMessage.Audio -> audio?.playFrame(message.data)
 
-            is BridgeMessage.Status -> callback?.onLinks(message.links)
+            is BridgeMessage.Status -> {
+                updateLinks(message.links)
+                if (message.inCall != inCall) {
+                    inCall = message.inCall
+                    callback?.onCall(inCall)
+                }
+            }
 
             is BridgeMessage.LinkResult -> {
-                callback?.onLinks(message.links)
-                when {
-                    // A status probe is bookkeeping, not operator feedback.
-                    message.action == "status" -> Unit
-                    message.ok && message.action == "connect" ->
-                        notifyStatus(getString(R.string.link_result_ok, message.node))
-                    message.ok ->
-                        notifyStatus(getString(R.string.link_result_off, message.node))
-                    else -> notifyStatus(
-                        getString(R.string.link_result_failed, message.error ?: message.node)
+                updateLinks(message.links)
+                // A status probe is bookkeeping, not operator feedback.
+                if (message.action != "status") {
+                    callback?.onLinkMessage(
+                        if (message.ok) null
+                        else getString(R.string.nodo_fallo, message.error ?: message.node)
                     )
                 }
             }
 
-            BridgeMessage.Pong -> notifyStatus(getString(R.string.status_connected))
+            BridgeMessage.Pong -> Unit
 
             is BridgeMessage.Unknown -> Unit
         }
     }
 
-    private fun notifyStatus(text: String) {
-        callback?.onStatus(text)
+    private fun updateLinks(observed: List<String>) {
+        links = observed
+        callback?.onLinks(observed)
     }
 
     private fun createChannel() {
@@ -194,7 +217,7 @@ class PttService : Service(), BridgeClient.Listener {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.notif_text))
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setSmallIcon(R.drawable.ic_notificacion)
             .setOngoing(true)
             .build()
 
@@ -211,6 +234,7 @@ class PttService : Service(), BridgeClient.Listener {
 
     override fun onDestroy() {
         disconnect()
+        running = false
         super.onDestroy()
     }
 
@@ -218,6 +242,12 @@ class PttService : Service(), BridgeClient.Listener {
         const val ACTION_CONNECT = "com.chilemon.companion.CONNECT"
         const val ACTION_STOP = "com.chilemon.companion.STOP"
         const val EXTRA_URL = "url"
+
+        /** True while the service lives, so a reopened screen joins it instead of redialing. */
+        @Volatile
+        var running = false
+            private set
+
         private const val CHANNEL_ID = "ptt"
         private const val NOTIF_ID = 1001
     }

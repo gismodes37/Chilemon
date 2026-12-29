@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            style="@style/Texto.Barra"
+            android:text="@string/marca"
+            android:textSize="18sp" />
+
+        <ImageView
+            android:layout_width="128dp"
+            android:layout_height="128dp"
+            android:layout_marginStart="-16dp"
+            android:layout_marginTop="36dp"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_qr" />
+
+        <TextView
+            style="@style/Texto.Titulo"
+            android:layout_marginTop="20dp"
+            android:accessibilityHeading="true"
+            android:text="@string/vincular_titulo" />
+
+        <TextView
+            style="@style/Texto.Cuerpo"
+            android:layout_marginTop="12dp"
+            android:text="@string/vincular_texto" />
+
+        <TextView
+            android:id="@+id/pairMessage"
+            style="@style/Texto"
+            android:layout_marginTop="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/aviso"
+            android:visibility="gone" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/pairButton"
+            style="@style/Boton.Principal"
+            android:text="@string/escanear" />
+
+        <Button
+            android:id="@+id/manualButton"
+            style="@style/Boton.Borde"
+            android:layout_marginTop="12dp"
+            android:text="@string/escribir_datos" />
+
+        <TextView
+            style="@style/Texto"
+            android:layout_marginTop="16dp"
+            android:text="@string/vincular_red" />
+    </LinearLayout>
+</ScrollView>

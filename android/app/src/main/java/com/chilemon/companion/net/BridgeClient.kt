@@ -38,23 +38,36 @@ class BridgeClient(private val listener: Listener) {
 
     private var ws: WebSocket? = null
 
+    /**
+     * Set by [close]. The goodbye of a socket we already replaced arrives late;
+     * delivering it would tear down the session that took its place.
+     */
+    @Volatile
+    private var closed = false
+
     fun connect(url: String) {
         val request = Request.Builder().url(url).build()
         ws = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                listener.onOpen()
+                if (!closed) listener.onOpen()
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                listener.onMessage(text)
+                if (!closed) listener.onMessage(text)
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                // Without our half of the goodbye onClosed never comes and the
+                // screen keeps saying it is connected.
+                webSocket.close(1000, null)
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                listener.onClosed(code, reason)
+                if (!closed) listener.onClosed(code, reason)
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                listener.onFailure(t)
+                if (!closed) listener.onFailure(t)
             }
         })
     }
@@ -76,6 +89,7 @@ class BridgeClient(private val listener: Listener) {
         send("""{"type":"link","action":"$action","node":"$node"}""")
 
     fun close() {
+        closed = true
         ws?.close(1000, "bye")
         ws = null
         client.dispatcher.executorService.shutdown()

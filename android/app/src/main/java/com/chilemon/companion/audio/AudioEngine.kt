@@ -22,7 +22,9 @@ import androidx.core.content.ContextCompat
  */
 class AudioEngine(
     private val context: Context,
-    private val onTx: (hex: String) -> Unit
+    private val onTx: (hex: String) -> Unit,
+    /** Level of whatever the operator should see: mic while keyed, else the radio. */
+    private val onLevel: (level: Float) -> Unit = {}
 ) {
     private val sampleRate = 16000
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -110,6 +112,7 @@ class AudioEngine(
                 val n = rec.read(buf, 0, buf.size)
                 if (n <= 0) continue
                 if (transmitting) {
+                    onLevel(LevelScale.of(buf, n))
                     val floats = FloatArray(n) { buf[it] / 32768f }
                     onTx(PcmCodec.floatArrayToHex(floats))
                 }
@@ -127,6 +130,7 @@ class AudioEngine(
         val trk = track ?: return
         val floats = PcmCodec.hexToFloatArray(hex)
         val pcm = PcmCodec.floatToPcm16(floats)
+        if (!transmitting) onLevel(LevelScale.of(pcm))
         trk.write(pcm, 0, pcm.size)
     }
 

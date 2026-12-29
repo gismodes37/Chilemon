@@ -1,42 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ChileMon Companion</string>
-    <string name="status_idle">disconnected</string>
-    <string name="status_connecting">connecting…</string>
-    <string name="status_connected">connected</string>
-    <string name="status_tx">transmitting…</string>
-    <string name="status_closed">closed (%1$d)</string>
-    <string name="status_error">error: %1$s</string>
-    <string name="status_mic_denied">microphone permission denied</string>
-    <string name="status_not_paired">not paired — tap "Pair with QR"</string>
-    <string name="status_paired">paired — connecting…</string>
-    <string name="status_scan_cancelled">scan cancelled</string>
-    <string name="status_pairing_invalid">QR not recognized (expected a ChileMon pairing code)</string>
-    <string name="status_camera_denied">camera permission denied — use manual host/token</string>
-    <string name="status_not_connected">not connected — press Connect first</string>
-    <string name="status_audio_unavailable">connected, but audio could not start</string>
-    <string name="scan_prompt">Scan the ChileMon dashboard QR</string>
-    <string name="pair_button">Pair with QR</string>
-    <string name="pair_confirm_title">Pair this device?</string>
-    <string name="pair_confirm_message">A pairing code for %1$s was received. Accepting will point the radio at that host.</string>
-    <string name="pair_confirm_ok">Pair</string>
-    <string name="pair_confirm_cancel">Cancel</string>
-    <string name="notif_text">PTT active</string>
-    <string name="hint_host">Pi host (e.g. 192.168.1.50)</string>
-    <string name="hint_token">WS token (user:hex)</string>
-    <string name="connect">Connect</string>
-    <string name="disconnect">Disconnect</string>
-    <string name="status_disconnecting">disconnecting\u2026</string>
-    <string name="ptt_hold">PTT (hold)</string>
-    <string name="hint_node">Node number to link (e.g. 55553)</string>
-    <string name="link_connect">Connect node</string>
-    <string name="link_disconnect">Disconnect node</string>
-    <string name="link_none">No node connected</string>
-    <string name="link_linked">Connected node: %1$s</string>
-    <string name="link_connecting">Linking %1$s\u2026</string>
-    <string name="link_disconnecting">Unlinking %1$s\u2026</string>
-    <string name="link_result_ok">Node %1$s linked</string>
-    <string name="link_result_off">Node %1$s unlinked</string>
-    <string name="link_result_failed">Link failed: %1$s</string>
-    <string name="status_node_invalid">Node must be digits only</string>
+    <string name="marca">ChileMon</string>
+
+    <!-- Estado de la conexión -->
+    <string name="estado_desconectado">Sin conexión</string>
+    <string name="estado_conectando">Conectando con %1$s…</string>
+    <string name="estado_llamando">Abriendo el audio…</string>
+    <string name="estado_conectado">Conectado a %1$s</string>
+    <string name="estado_sin_audio">Sin audio con %1$s</string>
+
+    <!-- Operar -->
+    <string name="nodo_enlazado">Nodo enlazado</string>
+    <string name="nodos_enlazados">Nodos enlazados</string>
+    <string name="al_aire_en">Al aire en</string>
+    <string name="nodo_ninguno">Ninguno</string>
+    <string name="nodos">Nodos</string>
+    <string name="enlazar">Enlazar</string>
+    <string name="escuchando">Escuchando</string>
+    <string name="tu_microfono">Tu micrófono</string>
+    <string name="ptt_mantener">Mantén para hablar</string>
+    <string name="ptt_ayuda">Se corta al soltar</string>
+    <string name="ptt_transmitiendo">Transmitiendo</string>
+    <string name="ptt_soltar">Suelta para escuchar</string>
+    <string name="ptt_bloqueado">Micrófono en pausa</string>
+    <string name="abrir_ajustes">Ajustes</string>
+    <string name="volver">Volver</string>
+    <string name="db_40">-40</string>
+    <string name="db_30">-30</string>
+    <string name="db_20">-20</string>
+    <string name="db_10">-10</string>
+    <string name="db_0">0 dB</string>
+
+    <!-- Avisos -->
+    <string name="aviso_sin_llamada_titulo">No puedes transmitir todavía</string>
+    <string name="aviso_sin_llamada">El teléfono llega a la Raspberry, pero Asterisk no abrió el canal de audio. Lo que hables ahora no saldría al aire.</string>
+    <string name="aviso_sin_llamada_boton">Volver a llamar</string>
+    <string name="aviso_sin_conexion_titulo">No hay conexión con la Raspberry</string>
+    <string name="aviso_sin_conexion">Revisa que el teléfono esté en la misma red y que la dirección sea correcta.</string>
+    <string name="aviso_desconectado_titulo">Estás desconectado</string>
+    <string name="aviso_desconectado">Conéctate para escuchar tu nodo y transmitir.</string>
+    <string name="aviso_conectar">Conectar</string>
+    <string name="aviso_microfono_titulo">Falta el permiso del micrófono</string>
+    <string name="aviso_microfono">Sin ese permiso la app no puede abrir el audio. Actívalo para ChileMon Companion en los ajustes de Android.</string>
+    <string name="aviso_audio_titulo">No se pudo abrir el audio</string>
+    <string name="aviso_audio">Otra app puede estar usando el micrófono. Ciérrala y vuelve a conectar.</string>
+    <string name="error_detalle">Detalle: %1$s</string>
+    <string name="error_cierre">la Raspberry cerró la conexión (%1$d)</string>
+
+    <!-- Vincular -->
+    <string name="vincular_titulo">Habla por tu nodo desde el teléfono</string>
+    <string name="vincular_texto">En el panel de ChileMon abre “Android: vincular con QR” y apunta la cámara al código. Se hace una sola vez.</string>
+    <string name="escanear">Escanear el código</string>
+    <string name="escribir_datos">Escribir los datos</string>
+    <string name="vincular_red">El teléfono y la Raspberry deben estar en la misma red.</string>
+    <string name="escaner_indicacion">Apunta al código QR del panel de ChileMon</string>
+    <string name="qr_no_reconocido">Ese código no es de ChileMon. Usa el QR “Android: vincular con QR” del panel.</string>
+    <string name="camara_denegada">Sin permiso para usar la cámara. Puedes escribir los datos a mano.</string>
+    <string name="confirmar_vincular_titulo">¿Vincular este teléfono?</string>
+    <string name="confirmar_vincular">Se recibió un código para %1$s. Si aceptas, la app usará esa Raspberry.</string>
+    <string name="vincular">Vincular</string>
+    <string name="cancelar">Cancelar</string>
+
+    <!-- Nodo -->
+    <string name="nodo_barra">Nodo</string>
+    <string name="nodo_numero">Número de nodo</string>
+    <string name="nodo_ejemplo">Ej. 49345</string>
+    <string name="nodo_recientes">Usados hace poco</string>
+    <string name="nodo_lista_enlazados">Enlazados ahora</string>
+    <string name="nodo_lista_mixta">Enlazados y recientes</string>
+    <string name="nodo_estado_enlazado">Enlazado</string>
+    <string name="nodo_solo_numeros">Escribe solo el número del nodo.</string>
+    <string name="nodo_sin_conexion">Conéctate primero con la Raspberry.</string>
+    <string name="nodo_enlazando">Enlazando %1$s…</string>
+    <string name="nodo_desenlazando">Desconectando %1$s…</string>
+    <string name="nodo_fallo">No se pudo: %1$s</string>
+    <string name="desenlazar_titulo">¿Desconectar el %1$s?</string>
+    <string name="desenlazar_texto">Se corta para todos los que usan este nodo, no solo para tu teléfono.</string>
+    <string name="desenlazar_si">Desconectar para todos</string>
+    <string name="desenlazar_no">Mantener conectado</string>
+
+    <!-- Ajustes -->
+    <string name="ajustes_barra">Ajustes</string>
+    <string name="ajustes_titulo">Raspberry vinculada</string>
+    <string name="ajustes_texto">Escanear el QR del panel llena estos datos por ti.</string>
+    <string name="direccion">Dirección</string>
+    <string name="direccion_ejemplo">Ej. 192.168.1.50</string>
+    <string name="direccion_ayuda">Si tiene cable y Wi-Fi, usa la dirección fija.</string>
+    <string name="token">Token de acceso</string>
+    <string name="mostrar">Mostrar</string>
+    <string name="ocultar">Ocultar</string>
+    <string name="guardar">Guardar y conectar</string>
+    <string name="faltan_datos">Faltan la dirección o el token.</string>
+    <string name="desconectar">Desconectar</string>
+    <string name="version">Companion %1$s</string>
+
+    <string name="notif_text">Escuchando tu nodo</string>
 </resources>

@@ -12,6 +12,17 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+### Añadido
+- **Companion para Android 0.6.0, con diseño nuevo y en español.** Pantallas
+  separadas para operar, vincular, elegir nodo y ajustes; medidor de audio,
+  tiempo al aire, nodos recientes e ícono propio.
+
+### Cambiado
+- La app de Android se conecta sola al abrirla si ya está vinculada.
+- Desenlazar un nodo desde el teléfono pide confirmación: lo corta para todos.
+- El PTT se bloquea y explica el motivo cuando no hay llamada de audio; antes
+  mostraba que transmitía aunque nada saliera al aire.
+
 ### Corregido
 - **El QR para vincular Android se lee en todos los temas.** Se dibujaba sin
   margen blanco y en los temas oscuros ninguna cámara lo reconocía.

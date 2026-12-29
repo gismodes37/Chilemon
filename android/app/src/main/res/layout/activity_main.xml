@@ -1,88 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:background="@color/noche">
 
-    <TextView
-        android:id="@+id/statusText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingBottom="12dp"
-        android:text="@string/status_idle"
-        android:textSize="16sp" />
-
-    <EditText
-        android:id="@+id/hostInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/hint_host"
-        android:importantForAutofill="no"
-        android:inputType="textUri" />
-
-    <EditText
-        android:id="@+id/tokenInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/hint_token"
-        android:importantForAutofill="no"
-        android:inputType="text" />
-
-    <Button
-        android:id="@+id/pairButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/pair_button" />
-
-    <Button
-        android:id="@+id/connectButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/connect" />
-
-    <EditText
-        android:id="@+id/nodeInput"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/hint_node"
-        android:importantForAutofill="no"
-        android:inputType="number"
-        android:maxLength="7" />
-
-    <Button
-        android:id="@+id/linkButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/link_connect" />
-
-    <TextView
-        android:id="@+id/linkText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="8dp"
-        android:paddingBottom="12dp"
-        android:text="@string/link_none"
-        android:textSize="18sp"
-        android:textStyle="bold" />
-
-    <Button
-        android:id="@+id/pttButton"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:text="@string/ptt_hold"
-        android:textSize="22sp" />
-
-    <TextView
-        android:id="@+id/versionText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:paddingTop="12dp"
-        android:textSize="12sp"
-        android:textColor="?android:attr/textColorSecondary"
-        tools:text="ChileMon Companion v0.5.4" />
-
-</LinearLayout>
+    <include android:id="@+id/screenOperate" layout="@layout/screen_operate" />
+    <include android:id="@+id/screenPair" layout="@layout/screen_pair" />
+    <include android:id="@+id/screenNode" layout="@layout/screen_node" />
+    <include android:id="@+id/screenSettings" layout="@layout/screen_settings" />
+</FrameLayout>

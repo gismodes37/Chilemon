@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_hoja"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="26dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="24dp">
+
+    <TextView
+        android:id="@+id/sheetTitle"
+        style="@style/Texto.Titulo"
+        android:accessibilityHeading="true"
+        android:textColor="@color/hoja_tinta"
+        android:textSize="24sp"
+        tools:text="¿Desenlazar el 55553?" />
+
+    <TextView
+        style="@style/Texto.Cuerpo"
+        android:layout_marginTop="10dp"
+        android:text="@string/desenlazar_texto"
+        android:textColor="@color/hoja_suave" />
+
+    <Button
+        android:id="@+id/sheetConfirm"
+        style="@style/Boton"
+        android:layout_marginTop="22dp"
+        android:background="@drawable/bg_hoja_principal"
+        android:text="@string/desenlazar_si"
+        android:textColor="@color/blanco" />
+
+    <Button
+        android:id="@+id/sheetCancel"
+        style="@style/Boton"
+        android:layout_height="52dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_hoja_borde"
+        android:text="@string/desenlazar_no"
+        android:textColor="@color/hoja_tinta" />
+</LinearLayout>

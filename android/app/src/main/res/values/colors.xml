@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Azul noche de chilemon.app. El rojo se reserva para «al aire». -->
+    <color name="noche">#0A1838</color>
+    <color name="noche_campo">#122450</color>
+    <color name="linea">#4A65A6</color>
+    <color name="linea_suave">#2B4177</color>
+    <color name="cielo">#7CC4F5</color>
+    <color name="blanco">#FFFFFF</color>
+    <color name="texto_suave">#A9BBE0</color>
+    <color name="texto_cuerpo">#C9D6F0</color>
+    <color name="aviso">#F3C069</color>
+    <color name="ptt">#DFEAFC</color>
+    <color name="ptt_oprimido">#C3D6F7</color>
+    <color name="nivel_apagado">#1F3468</color>
+    <color name="tx_fondo">#8F1512</color>
+    <color name="tx_boton">#D42A24</color>
+    <color name="tx_suave">#FFD9D6</color>
+    <color name="tx_nivel_apagado">#B3302B</color>
+    <color name="hoja_tinta">#13203B</color>
+    <color name="hoja_suave">#46546F</color>
+    <color name="hoja_linea">#8494B3</color>
+</resources>
