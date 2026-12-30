@@ -24,7 +24,7 @@ Functional slice (foreground + background audio):
   RECORD_AUDIO/CAMERA/POST_NOTIFICATIONS; binds the service.
 - `PcmCodecTest.kt`, `PairingUriTest.kt` — JVM unit tests.
 
-Verified so far (this machine): compiles with Gradle 8.9 on JDK 21
+Verified so far (this machine): compiles with Gradle 8.13 on JDK 21
 (`~/.jdks/jbr-21.0.11`), unit tests pass, `assembleDebug` produces a signed APK
 that installs and launches on an API 37 emulator (MainActivity resumed, no
 crash).
@@ -55,7 +55,7 @@ can build from a terminal:
 
 ```powershell
 $env:JAVA_HOME = "$env:USERPROFILE\.jdks\jbr-21.0.11"
-$gradle = Get-ChildItem "$env:USERPROFILE\.gradle\wrapper\dists\gradle-8.9-bin\*\gradle-8.9\bin\gradle.bat" | Select-Object -First 1
+$gradle = Get-ChildItem "$env:USERPROFILE\.gradle\wrapper\dists\gradle-8.13-bin\*\gradle-8.13\bin\gradle.bat" | Select-Object -First 1
 & $gradle.FullName -p android :app:assembleDebug
 # Uninstaller APK
 & $gradle.FullName -p android :uninstaller:assembleDebug
