@@ -203,7 +203,7 @@ $systemInfo = $systemInfo ?? [
                         <ul class="dropdown-menu">
                             <li>
                                 <a class="dropdown-item"
-                                href="https://gismodes37.github.io/Chilemon/"
+                                href="https://www.chilemon.app/"
                                 target="_blank" rel="noopener noreferrer">
                                     <i class="bi bi-globe"></i> Web Site Chilemon
                                 </a>
