@@ -248,6 +248,8 @@ bottom-right corner:
 - **Release** to stop transmitting
 - Status dot: 🟢 connected, 🟡 transmitting, 🔴 unreachable
 - Volume bar shows received audio level
+- The arrow next to the button chooses **PTT flotante** (floating, default) or
+  **PTT fijo** (fixed bottom bar); each browser remembers its choice
 
 ### WebSocket Protocol
 

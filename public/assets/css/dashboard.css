@@ -1410,6 +1410,109 @@ body.has-relative-header {
 }
 
 /* =========================================
+   PTT — Posición: flotante (por defecto) o barra fija
+   ========================================= */
+.ptt-layout {
+    position: absolute;
+    right: 10px;
+    bottom: 34px;
+}
+
+.ptt-layout-toggle {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
+.ptt-layout-toggle:hover,
+.ptt-layout-toggle[aria-expanded="true"] {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+}
+
+.ptt-layout-toggle:focus-visible,
+.ptt-layout-option:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.ptt-layout-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+    min-width: 160px;
+    padding: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    background: #0b1a5c;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.ptt-layout-option {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #fff;
+    font-size: 0.8rem;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.ptt-layout-option:hover { background: rgba(255, 255, 255, 0.12); }
+.ptt-layout-option[aria-pressed="true"] { background: rgba(255, 255, 255, 0.2); font-weight: 700; }
+.ptt-layout-option .bi { margin-right: 6px; }
+
+/* Barra fija: la página reserva su alto para que nunca tape el contenido. */
+:root { --cm-ptt-bar-height: 72px; }
+body:has(.ptt-widget--bar) { padding-bottom: calc(var(--cm-ptt-bar-height) + 1rem); }
+
+.ptt-widget.ptt-widget--bar {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--cm-ptt-bar-height);
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 16px;
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.ptt-widget--bar .ptt-header { width: auto; min-width: 0; margin-bottom: 0; }
+.ptt-widget--bar .ptt-status-text { font-size: 0.75rem; line-height: 1.2; }
+.ptt-widget--bar .ptt-volume-bar { width: 120px; flex-shrink: 0; }
+.ptt-widget--bar .ptt-connect-btn { width: auto; flex-shrink: 0; margin-bottom: 0; }
+.ptt-widget--bar .ptt-button { flex-shrink: 0; }
+.ptt-widget--bar .ptt-label { color: rgba(255, 255, 255, 0.78); }
+.ptt-widget--bar .ptt-label-active { color: #ffc107; }
+.ptt-widget--bar .ptt-layout { position: relative; right: auto; bottom: auto; flex-shrink: 0; }
+
+@media (max-width: 576px) {
+    .ptt-layout { right: 8px; bottom: 30px; }
+    .ptt-widget.ptt-widget--bar { gap: 8px; padding: 0 10px; }
+    /* El texto usa varias líneas en lugar de cortarse; el micrófono ya indica qué es. */
+    .ptt-widget--bar .ptt-status-text { white-space: normal; }
+    .ptt-widget--bar .ptt-volume-bar { width: 40px; }
+    .ptt-widget--bar .ptt-label { display: none; }
+}
+
+@media (max-width: 360px) {
+    .ptt-widget--bar .ptt-volume-bar { display: none; }
+}
+
+/* =========================================
    ChileMon — Spectrum console
    Deep graphite/navy instrument with a fine
    graticule and direction-aware telemetry.

@@ -22,6 +22,7 @@
 const LAST_NODE_KEY = 'chilemon.ptt.lastNode';
 const AUDIO_INPUT_DEVICE_KEY = 'chilemon_audio_input_device';
 const AUDIO_OUTPUT_DEVICE_KEY = 'chilemon_audio_output_device';
+const PTT_LAYOUT_KEY = 'chilemon_ptt_layout';
 
 class PTTWidget {
 
@@ -75,12 +76,16 @@ class PTTWidget {
         this.volumeContainer = null;
         this.connectBtn = null;
         this.dtmfPad = null;
+        this.layoutPicker = null;
+        this.layoutToggle = null;
+        this.layoutMenu = null;
 
         // Bound handlers
         this._onKeyDown = this._onKeyDown.bind(this);
         this._onKeyUp = this._onKeyUp.bind(this);
         this._onMouseUp = this._onMouseUp.bind(this);
         this._onBeforeUnload = this._onBeforeUnload.bind(this);
+        this._onDocumentClick = this._onDocumentClick.bind(this);
 
         // Visualizer reference (set by init)
         this._visualizer = null;
@@ -700,6 +705,15 @@ class PTTWidget {
                 <i class="bi bi-mic"></i>
             </button>
             <div class="ptt-label" id="ptt-label">PTT</div>
+            <div class="ptt-layout" id="ptt-layout">
+                <button type="button" class="ptt-layout-toggle" id="ptt-layout-toggle" title="Posición del PTT" aria-label="Elegir la posición del PTT" aria-expanded="false" aria-controls="ptt-layout-menu">
+                    <i class="bi bi-chevron-up"></i>
+                </button>
+                <div class="ptt-layout-menu" id="ptt-layout-menu" role="group" aria-label="Posición del PTT" hidden>
+                    <button type="button" class="ptt-layout-option" data-ptt-layout="floating"><i class="bi bi-pip"></i> PTT flotante</button>
+                    <button type="button" class="ptt-layout-option" data-ptt-layout="bar"><i class="bi bi-window-dock"></i> PTT fijo</button>
+                </div>
+            </div>
         `;
 
         document.body.appendChild(this.widget);
@@ -712,6 +726,11 @@ class PTTWidget {
         this.volumeFill = this.widget.querySelector('#ptt-volume-fill');
         this.volumeContainer = this.widget.querySelector('#ptt-volume-bar');
         this.connectBtn = this.widget.querySelector('#ptt-connect-btn');
+        this.layoutPicker = this.widget.querySelector('#ptt-layout');
+        this.layoutToggle = this.widget.querySelector('#ptt-layout-toggle');
+        this.layoutMenu = this.widget.querySelector('#ptt-layout-menu');
+        this._bindLayoutPicker();
+        this._applyLayout(this._readLayout());
 
         // Connect button — with a live WebSocket this reopens the IAX2 call;
         // otherwise it resets backoff and retries the companion immediately.
@@ -753,23 +772,95 @@ class PTTWidget {
     }
 
     // ---------------------------------------------------------------
+    //  Layout — floating card (default) or fixed bottom bar
+    // ---------------------------------------------------------------
+
+    _readLayout() {
+        try {
+            return localStorage.getItem(PTT_LAYOUT_KEY) === 'bar' ? 'bar' : 'floating';
+        } catch (e) {
+            return 'floating';
+        }
+    }
+
+    /** Save and apply the operator's choice. Only classes change, so a live
+     *  call or an ongoing transmission is never interrupted. */
+    setLayout(layout) {
+        const value = layout === 'bar' ? 'bar' : 'floating';
+        try {
+            localStorage.setItem(PTT_LAYOUT_KEY, value);
+        } catch (e) {
+            // Storage may be unavailable (private mode); this page still applies it.
+        }
+        this._applyLayout(value);
+    }
+
+    _applyLayout(layout) {
+        const isBar = layout === 'bar';
+        if (this.widget) this.widget.classList.toggle('ptt-widget--bar', isBar);
+        if (!this.layoutMenu) return;
+        this.layoutMenu.querySelectorAll('[data-ptt-layout]').forEach((option) => {
+            option.setAttribute('aria-pressed', String(option.dataset.pttLayout === layout));
+        });
+    }
+
+    _bindLayoutPicker() {
+        if (!this.layoutToggle || !this.layoutMenu) return;
+        this.layoutToggle.addEventListener('click', () => {
+            this._toggleLayoutMenu(this.layoutMenu.hidden);
+        });
+        this.layoutMenu.addEventListener('click', (e) => {
+            const option = e.target.closest('[data-ptt-layout]');
+            if (!option) return;
+            this.setLayout(option.dataset.pttLayout);
+            this._toggleLayoutMenu(false);
+        });
+    }
+
+    _toggleLayoutMenu(open) {
+        if (!this.layoutMenu) return;
+        this.layoutMenu.hidden = !open;
+        this.layoutToggle.setAttribute('aria-expanded', String(open));
+        // Give the spacebar back to PTT as soon as the menu closes.
+        if (!open && this._isInLayoutPicker()) document.activeElement.blur();
+    }
+
+    _isInLayoutPicker() {
+        const active = document.activeElement;
+        return Boolean(active && this.layoutPicker && this.layoutPicker.contains(active));
+    }
+
+    _onDocumentClick(e) {
+        if (!this.layoutMenu || this.layoutMenu.hidden) return;
+        if (!this.layoutPicker.contains(e.target)) this._toggleLayoutMenu(false);
+    }
+
+    // ---------------------------------------------------------------
     //  Global event binding
     // ---------------------------------------------------------------
 
     _bindGlobalEvents() {
         document.addEventListener('keydown', this._onKeyDown);
         document.addEventListener('keyup', this._onKeyUp);
+        document.addEventListener('click', this._onDocumentClick);
         window.addEventListener('beforeunload', this._onBeforeUnload);
     }
 
     _unbindGlobalEvents() {
         document.removeEventListener('keydown', this._onKeyDown);
         document.removeEventListener('keyup', this._onKeyUp);
+        document.removeEventListener('click', this._onDocumentClick);
         window.removeEventListener('beforeunload', this._onBeforeUnload);
     }
 
     _onKeyDown(e) {
+        if (e.code === 'Escape' && this.layoutMenu && !this.layoutMenu.hidden) {
+            this._toggleLayoutMenu(false);
+            return;
+        }
         if (e.code !== 'Space') return;
+        // In the layout menu the spacebar picks an option; it must not transmit.
+        if (this._isInLayoutPicker()) return;
 
         const active = document.activeElement;
         const tag = active ? active.tagName : '';
@@ -788,6 +879,7 @@ class PTTWidget {
 
     _onKeyUp(e) {
         if (e.code === 'Space') {
+            if (this._isInLayoutPicker() && !this.pttActive) return;
             e.preventDefault();
             this.unkeyPtt();
         }

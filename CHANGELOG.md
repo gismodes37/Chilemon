@@ -12,6 +12,12 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+### Añadido
+- **PTT flotante o fijo, a elección.** Una flecha junto al botón PTT permite
+  dejarlo flotante, como siempre, o en una barra fija en la parte baja que no
+  tapa los controles. Cada navegador recuerda su elección. La barra fija nace de
+  una sugerencia de Guillermo Ismodes Bulnes.
+
 ### Corregido
 - **El QR de Android entrega la dirección fija del nodo.** Con cable y Wi-Fi
   daba la dirección por la que se abrió el panel; si era la del Wi-Fi, la app

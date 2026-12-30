@@ -254,6 +254,8 @@ flotante en la esquina inferior derecha:
 - **Soltar** para dejar de transmitir
 - Indicador de estado: 🟢 conectado, 🟡 transmitiendo, 🔴 no disponible
 - Barra de volumen muestra el nivel de audio recibido
+- La flecha junto al botón permite elegir **PTT flotante** (por defecto) o
+  **PTT fijo** (barra inferior); cada navegador recuerda su elección
 
 ### Protocolo WebSocket
 
