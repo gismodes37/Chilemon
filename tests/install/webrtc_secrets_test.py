@@ -212,3 +212,12 @@ def test_installer_handles_debian_13_python_dependencies() -> None:
     assert "--ignore-installed" in installer
     assert "audioop-lts" in installer
     assert "import audioop_lts" in installer
+
+
+def test_installers_skip_unused_python_packages() -> None:
+    """The bridge only needs aiohttp and audioop; aiortc alone pulled ~120 MB."""
+    root = INSTALLER.parent
+    for script in (INSTALLER, root / "install_webrtc.sh"):
+        text = script.read_text(encoding="utf-8", errors="replace")
+        for package in ("aiortc", "python3-websockets", "aiohttp-cors"):
+            assert package not in text, f"{package} in {script.name}"

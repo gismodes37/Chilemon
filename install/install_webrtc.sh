@@ -99,23 +99,7 @@ main() {
 
     # Base packages
     apt-get update -qq
-    apt-get install -y python3-aiohttp python3-aiohttp-cors python3-websockets python3-venv
-
-    # aiortc may need pip if apt version is too old
-    if dpkg -s python3-aiortc &>/dev/null 2>&1; then
-        ok "python3-aiortc ya instalado vía apt"
-    else
-        info "python3-aiortc no disponible en apt — intentando pip"
-        if command -v pip3 &>/dev/null; then
-            pip3 install "aiortc>=1.4.0"
-            ok "python3-aiortc instalado vía pip3"
-        elif command -v pip &>/dev/null; then
-            pip install "aiortc>=1.4.0"
-            ok "python3-aiortc instalado vía pip"
-        else
-            warn "pip no disponible — se omite aiortc (WebRTC deshabilitado)"
-        fi
-    fi
+    apt-get install -y python3-aiohttp python3-venv
 
     # Verify critical packages are importable
     local import_fail=0
@@ -125,12 +109,6 @@ main() {
     else
         echo "[ERROR] python3-aiohttp no se importa correctamente"
         import_fail=1
-    fi
-
-    if python3 -c "import websockets" &>/dev/null; then
-        ok "python3-websockets verificada"
-    else
-        warn "python3-websockets no importable — WebSocket podría no funcionar"
     fi
 
     if [[ "$import_fail" -ne 0 ]]; then
@@ -227,11 +205,6 @@ EOF
 
     if python3 -c "import aiohttp" &>/dev/null 2>&1; then
         ok "Paquete: aiohttp importable"
-        pass=$((pass + 1))
-    fi
-
-    if python3 -c "import websockets" &>/dev/null 2>&1; then
-        ok "Paquete: websockets importable"
         pass=$((pass + 1))
     fi
 

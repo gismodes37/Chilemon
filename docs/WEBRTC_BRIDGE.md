@@ -14,7 +14,7 @@ recovers the SuperMon PTT experience lost when migrating to ASL3.
 ```
 ┌─────────┐     WebSocket      ┌──────────────────┐     IAX2 (UDP 4569)    ┌──────────┐
 │ Browser ├───────────────────►│  Python Bridge    ├───────────────────────►│ Asterisk │
-│  PTT.js │◄───────────────────│ (aiortc+aiohttp)  │◄──────────────────────│ app_rpt  │
+│  PTT.js │◄───────────────────│    (aiohttp)      │◄──────────────────────│ app_rpt  │
 └─────────┘     OPUS ↔ PCM     └────────┬─────────┘       ulaw mini-frames └──────────┘
                       │                  │
                       │ HTTP /health     │ AMI (TCP 5038)
@@ -82,9 +82,6 @@ Installed by the main installer (`install/install_chilemon.sh`, Step 12) or stan
 | Package | Purpose |
 |---------|---------|
 | `python3-aiohttp` | HTTP/WebSocket server framework |
-| `python3-aiohttp-cors` | CORS headers (future multi-origin use) |
-| `python3-aiortc` | WebRTC peer connection (OPUS codec) |
-| `python3-websockets` | WS transport (fallback/utility) |
 
 ## Files
 

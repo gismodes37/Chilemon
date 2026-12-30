@@ -132,8 +132,7 @@ obligatorio — cada nodo es autónomo.
 | Mapas | Leaflet + OpenStreetMap | 1.9.4 |
 | Geocoding | Nominatim OSM | API gratuita |
 | Audio bridge | Python | 3.11+ |
-| WebRTC | aiortc | 1.4+ |
-| WebSocket | aiohttp + websockets | — |
+| WebSocket | aiohttp | — |
 
 ---
 
@@ -269,9 +268,9 @@ BROWSER (Chrome/Firefox)
 │          server.py :9091            │
 │                                     │
 │  ┌─────────┐    ┌────────────────┐  │
-│  │ WebRTC  │    │   IAX2 Server  │  │
-│  │ (aiortc)│◄──▶│   (iax2.py)    │  │
-│  │ OPUS    │    │   ulaw/PCM     │  │
+│  │WebSocket│    │   IAX2 Server  │  │
+│  │(aiohttp)│◄──▶│   (iax2.py)    │  │
+│  │ PCM     │    │   ulaw/PCM     │  │
 │  └─────────┘    └───────┬────────┘  │
 │                         │           │
 │  ┌──────────────────┐   │           │

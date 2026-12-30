@@ -24,6 +24,10 @@ https://semver.org/lang/es/
 ### Cambiado
 - **Web Site Chilemon**, en los accesos rápidos, abre la web oficial
   `https://www.chilemon.app/`.
+- **Instalación más liviana (~120 MB menos).** El instalador ya no descarga
+  `aiortc`, `websockets` ni `aiohttp-cors`: el puente de audio nunca los usó, el
+  audio va por WebSocket (`aiohttp`) e IAX2. Los nodos ya instalados los
+  conservan hasta que se desinstalen a mano.
 
 ### Corregido
 - **El QR de Android entrega la dirección fija del nodo.** Con cable y Wi-Fi

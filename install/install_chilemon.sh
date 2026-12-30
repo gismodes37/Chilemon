@@ -1289,15 +1289,6 @@ run_verification() {
         fail=$((fail + 1))
     fi
 
-    # Check Python websockets package
-    if python3 -c "import websockets" &>/dev/null 2>&1; then
-        ok "Python paquete: websockets"
-        pass=$((pass + 1))
-    else
-        warn "Python paquete faltante: websockets"
-        fail=$((fail + 1))
-    fi
-
     # Check ChileMon database
     if [[ -f "${DATA_DIR}/chilemon.sqlite" ]]; then
         ok "Base de datos SQLite: chilemon.sqlite existe"
@@ -1497,13 +1488,11 @@ install_webrtc_bridge() {
     ok "Python ${PYTHON_VERSION} cumple requisito mínimo (3.11+)"
 
     # Step B: Install Python packages
-    apt-get install -y python3-aiohttp python3-aiohttp-cors python3-websockets python3-venv
+    apt-get install -y python3-aiohttp python3-venv
 
-    # aiortc may need pip
-    if dpkg -s python3-aiortc &>/dev/null 2>&1; then
-        ok "python3-aiortc instalado vía apt"
-    else
-        info "python3-aiortc no disponible en apt — intentando pip"
+    # Python 3.13 removed audioop; the bridge falls back to audioop_lts.
+    if ! python3 -c "import audioop" &>/dev/null; then
+        info "Python sin módulo audioop — instalando audioop-lts"
         local pip_cmd=""
         if command -v pip3 &>/dev/null; then
             pip_cmd="pip3"
@@ -1517,23 +1506,13 @@ install_webrtc_bridge() {
                 pip_flags="--break-system-packages $pip_flags"
                 info "PEP 668 detectado — usando $pip_flags"
             fi
-            if "$pip_cmd" install $pip_flags "aiortc>=1.4.0"; then
-                ok "aiortc instalado vía $pip_cmd"
+            if "$pip_cmd" install $pip_flags audioop-lts; then
+                ok "audioop-lts instalado vía $pip_cmd"
             else
-                warn "No se pudo instalar aiortc con $pip_cmd — WebRTC PTT puede no funcionar"
-            fi
-
-            # Python 3.13 removed audioop; the bridge falls back to audioop_lts.
-            if ! python3 -c "import audioop" &>/dev/null; then
-                info "Python sin módulo audioop — instalando audioop-lts"
-                if "$pip_cmd" install $pip_flags audioop-lts; then
-                    ok "audioop-lts instalado vía $pip_cmd"
-                else
-                    warn "No se pudo instalar audioop-lts — el bridge no arrancará"
-                fi
+                warn "No se pudo instalar audioop-lts — el bridge no arrancará"
             fi
         else
-            warn "pip no disponible — WebRTC deshabilitado (se requiere aiortc)"
+            warn "pip no disponible — no se puede instalar audioop-lts; el bridge no arrancará"
         fi
     fi
 
@@ -1543,18 +1522,6 @@ install_webrtc_bridge() {
         ok "python3-aiohttp verificada"
     else
         warn "python3-aiohttp no se importa — WebRTC puede fallar"
-        import_fail=1
-    fi
-    if python3 -c "import websockets" &>/dev/null; then
-        ok "python3-websockets verificada"
-    else
-        warn "python3-websockets no importable — WebSocket podría no funcionar"
-        import_fail=1
-    fi
-    if python3 -c "import aiortc" &>/dev/null; then
-        ok "python3-aiortc verificada"
-    else
-        warn "python3-aiortc no importable — el PTT desde el navegador no funcionará"
         import_fail=1
     fi
     if python3 -c "import audioop" &>/dev/null || python3 -c "import audioop_lts" &>/dev/null; then

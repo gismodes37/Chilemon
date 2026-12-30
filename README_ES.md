@@ -122,7 +122,7 @@ ChileMon está construido utilizando tecnologías simples y robustas.
 
 ### Puente WebRTC
 
-- Python 3.11+ (aiortc + aiohttp + websockets)
+- Python 3.11+ (aiohttp)
 - WebSocket para audio en tiempo real
 - Protocolo IAX2 para integración con Asterisk
 
@@ -323,7 +323,7 @@ El instalador ejecuta **14 pasos**:
 10. Configurar el alias de Apache
 11. Habilitar el proxy WebSocket de Apache
 12. Validar módulos PHP e inicializar la base de datos
-13. **Instalar el puente WebRTC** (PTT desde el navegador — aiohttp, aiortc, websockets, servicio systemd)
+13. **Instalar el puente WebRTC** (PTT desde el navegador — aiohttp, servicio systemd)
 14. Crear el usuario administrador (NUEVO) o ejecutar la verificación (ACTUALIZACIÓN)
 
 > ⚠️ **Instalación NUEVA**: El instalador detecta solo el número de nodo en `/etc/asterisk/rpt.conf` y las credenciales AMI en `/etc/asterisk/manager.conf` — nunca te pide la clave AMI. Después hace cuatro preguntas, cada una prellenada con su valor detectado: número de nodo, servidor (URL de acceso), texto del encabezado y URL del hub del mapa. Presioná `Enter` para aceptar un valor o escribilo para cambiarlo. El usuario y la contraseña web los elegís vos en el paso 14.

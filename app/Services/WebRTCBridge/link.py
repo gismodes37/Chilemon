@@ -14,7 +14,7 @@ to us"). ``ok`` is only ``True`` when the requested state was observed; a link
 the bridge could not read is reported as a failure, never as success.
 
 This module deliberately imports nothing but the standard library so the link
-rules stay unit-testable where aiohttp/aiortc/audioop are unavailable.
+rules stay unit-testable where aiohttp/audioop are unavailable.
 """
 
 from __future__ import annotations

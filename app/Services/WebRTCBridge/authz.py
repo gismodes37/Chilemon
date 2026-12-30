@@ -12,7 +12,7 @@ Only the admin shape may change radio links: the dashboard guards
 not be a softer door. Signing the role instead of trusting a parameter means a
 token cannot be escalated without the shared secret.
 
-Standard library only, so the rules stay testable where aiohttp/aiortc/audioop
+Standard library only, so the rules stay testable where aiohttp/audioop
 are unavailable.
 """
 

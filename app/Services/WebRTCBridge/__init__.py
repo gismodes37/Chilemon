@@ -17,7 +17,7 @@ Components
 - iax2 : IAX2 protocol handler — client (``IAX2Session``) + legacy server (``IAX2Server``, ``IAX2Call``)
 - ami_client : AMI client — connect, login, Originate, event monitor, reconnect
 - audio : Audio transcoding pipeline (OPUS↔PCM↔ulaw + 16 kHz↔8 kHz resampling)
-- server : aiohttp + aiortc daemon (WebSocket / AMI / IAX2 phone / health endpoint)
+- server : aiohttp daemon (WebSocket / AMI / IAX2 phone / health endpoint)
 
 Call Flow
 ---------

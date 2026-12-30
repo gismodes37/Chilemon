@@ -15,7 +15,7 @@ migrar a ASL3.
 ```
 ┌─────────┐     WebSocket      ┌──────────────────┐     IAX2 (UDP 4569)    ┌──────────┐
 │ Browser ├───────────────────►│  Puente Python   ├───────────────────────►│ Asterisk │
-│  PTT.js │◄───────────────────│ (aiortc+aiohttp) │◄──────────────────────│ app_rpt  │
+│  PTT.js │◄───────────────────│    (aiohttp)     │◄──────────────────────│ app_rpt  │
 └─────────┘     OPUS ↔ PCM     └────────┬─────────┘       ulaw mini-frames └──────────┘
                       │                  │
                       │ HTTP /health     │ AMI (TCP 5038)
@@ -86,9 +86,6 @@ Instaladas por el instalador principal (`install/install_chilemon.sh`, Paso 12) 
 | Paquete | Propósito |
 |---------|-----------|
 | `python3-aiohttp` | Servidor HTTP/WebSocket |
-| `python3-aiohttp-cors` | Cabeceras CORS (uso futuro multi-origen) |
-| `python3-aiortc` | Conexión WebRTC (códec OPUS) |
-| `python3-websockets` | Transporte WS (fallback/utilidad) |
 
 ## Archivos
 

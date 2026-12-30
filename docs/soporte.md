@@ -30,7 +30,7 @@ Verifica que tu entorno cumple los requisitos mínimos:
 | Apache                  | 2.4+                    |
 | Módulos Apache          | rewrite, proxy, proxy_wstunnel |
 | Python                  | 3.11+ (solo para WebRTC Bridge) |
-| Paquetes Python         | aiohttp, aiortc, websockets |
+| Paquetes Python         | aiohttp |
 | SQLite                  | 3.x                     |
 | Git                     | cualquier versión actual |
 
@@ -54,7 +54,7 @@ apache2ctl -M | grep -iE 'rewrite|proxy|wstunnel'
 
 # Python (si usas WebRTC)
 python3 --version
-python3 -c "import aiohttp; import websockets; print('Python OK')"
+python3 -c "import aiohttp; print('Python OK')"
 
 # Permisos sobre el directorio de datos
 ls -la /opt/chilemon/data/

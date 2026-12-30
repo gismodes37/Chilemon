@@ -120,7 +120,7 @@ ChileMon is built using simple and robust technologies.
 
 ### WebRTC Bridge
 
-- Python 3.11+ (aiortc + aiohttp + websockets)
+- Python 3.11+ (aiohttp)
 - WebSocket for real-time audio
 - IAX2 protocol for Asterisk integration
 
@@ -327,7 +327,7 @@ The installer runs **14 steps**:
 10. Configure Apache alias
 11. Enable the Apache WebSocket proxy
 12. Validate PHP modules and initialize the database
-13. **Install the WebRTC Audio Bridge** (browser PTT — aiohttp, aiortc, websockets, systemd service)
+13. **Install the WebRTC Audio Bridge** (browser PTT — aiohttp, systemd service)
 14. Create the admin user (NEW) or run installation verification (UPDATE)
 
 > ⚠️ **NEW installation**: The installer auto-detects the node number from `/etc/asterisk/rpt.conf` and the AMI credentials from `/etc/asterisk/manager.conf` — it never asks for the AMI password. It then asks four questions, each pre-filled with its detected default: node number, server (access URL), header text and the community-map hub URL. Press `Enter` to accept a default or type to override it. The web user and password are chosen by you in step 14.

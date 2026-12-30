@@ -1,11 +1,10 @@
 """
-WebRTC Audio Bridge Daemon — aiohttp + aiortc server.
+WebRTC Audio Bridge Daemon — aiohttp server.
 
 This daemon runs alongside Apache and Asterisk on the ASL3 node.
 It provides:
 
 - WebSocket endpoint at ``/ws`` for PTT signaling and audio relay
-- WebRTC peer connection at ``/webrtc`` (aiortc)
 - Health check at ``/health`` returning ``{"status":"ok"}``
 - IAX2 server mode (receives inbound call NEW frames from Asterisk) via ``IAX2Server``
 - AMI client (connect, login, Originate) via ``AMIClient``
@@ -84,15 +83,6 @@ RPT_LINK_NAME = "01"
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-
-# aiortc is optional — the server starts without it (health + WS only)
-_has_aiortc = False
-try:
-    import aiortc  # noqa: F401 — ensure importable
-    _has_aiortc = True
-except ImportError:
-    logger.warning("aiortc not available — WebRTC endpoint disabled")
-
 
 def _env_str(key: str, default: str = "") -> str:
     return os.environ.get(key, default)
@@ -771,12 +761,6 @@ class WebRTCBridgeApp:
 
         app.router.add_get("/health", self.handle_health)
         app.router.add_get("/ws", self.handle_ws)
-
-        if _has_aiortc:
-            # WebRTC endpoint would go here in future phases
-            logger.info("aiortc available — WebRTC endpoint ready")
-        else:
-            logger.info("aiortc not installed — WebRTC disabled")
 
         # Store app reference for cleanup
         app["bridge"] = self
