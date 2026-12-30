@@ -6,8 +6,10 @@
   <title>ChileMon — Modern Dashboard for AllStarLink (ASL3)</title>
   <meta name="description" content="ChileMon is a modern dashboard for AllStarLink (ASL3): automatic installation, secure login, SQLite by default, secure Asterisk wrapper, and functional basic operation on real nodes." />
 
-  <link rel="canonical" href="https://gismodes37.github.io/Chilemon/" />
-  <meta property="og:url" content="https://gismodes37.github.io/Chilemon/" />
+  <link rel="canonical" href="https://gismodes37.github.io/Chilemon/index_en.html" />
+  <link rel="alternate" hreflang="es" href="https://gismodes37.github.io/Chilemon/" />
+  <link rel="alternate" hreflang="en" href="https://gismodes37.github.io/Chilemon/index_en.html" />
+  <meta property="og:url" content="https://gismodes37.github.io/Chilemon/index_en.html" />
 
   <meta property="og:title" content="ChileMon — Modern Dashboard for ASL3" />
   <meta property="og:description" content="First functional release: automatic installation, SQLite, secure login, secure wrapper, and real basic operation on AllStarLink nodes." />
@@ -24,16 +26,18 @@
 </head>
 
 <body>
-<nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom sticky-top">
+<nav class="navbar navbar-expand-xxl bg-body-tertiary border-bottom sticky-top">
   <div class="container">
     <a class="navbar-brand d-flex align-items-center gap-2" href="#">
 
-      <img src="assets/img/chile-flag-brush.png" alt="Logo Chilemon" class="logo" />
+      <img src="assets/img/chile-flag-brush.png" alt="ChileMon logo" class="logo" />
 
       <!--span class="badge text-bg-primary" style="background:var(--chile-blue)!important;">ChileMon</span-->
       
       <span class="text-secondary small d-none d-md-inline">Modern Dashboard for ASL3</span>
     </a>
+
+    <a class="lang-link small ms-auto me-3 order-xxl-last ms-xxl-3 me-xxl-0" href="index.html" lang="es" hreflang="es">Español</a>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
       <span class="navbar-toggler-icon"></span>
@@ -51,12 +55,7 @@
         <a class="btn btn-outline-danger" href="#donations"><i class="bi bi-heart"></i> Support</a>
       </ul>
 
-        <div class="d-flex flex-wrap gap-2 ms-lg-3 mt-3 mt-lg-0 align-items-center">
-            <div class="btn-group" role="group" aria-label="Language selector">
-                <a class="btn btn-sm btn-outline-secondary" href="index.html">🇪🇸 ES</a>
-                <a class="btn btn-sm btn-dark disabled" aria-current="page" href="index_en.html">🇬🇧 EN</a>
-            </div>
-
+        <div class="d-flex flex-wrap gap-2 ms-xxl-3 mt-3 mt-xxl-0 align-items-center">
             <a class="btn btn-outline-primary" href="https://github.com/gismodes37/Chilemon" target="_blank" rel="noreferrer">
                 <i class="bi bi-github"></i> Repo
             </a>
@@ -83,7 +82,7 @@
 
         <h1 class="display-5 fw-semibold mb-3">ChileMon</h1>
         <p class="lead opacity-90 mb-4">
-          A modern dashboard for <strong>AllStarLink ASL3</strong> nodes, inspired by the Supermon concept,
+          A modern dashboard for <strong>AllStarLink ASL3</strong> and <strong>EchoLink</strong> nodes, inspired by the Supermon concept,
           but built on a more organized, secure, modular, and installable foundation.
           The current version on <strong>main</strong> is <strong>v0.5.2</strong> and includes <strong>browser-based PTT, WebRTC/IAX2 bridge, hardened security, installation map, Windows Companion with ASL-grade audio, and the new Android Companion (APK) with uninstaller</strong>.
         </p>
@@ -325,7 +324,7 @@
                 <div class="feature-icon"><i class="bi bi-android2"></i></div>
                 <div>
                   <h3 class="h5 mb-1">Android Companion (APK) <span class="badge text-bg-success align-middle">New</span></h3>
-                  <p class="text-secondary mb-0">Native app that brings radio audio to the phone: PTT, audio over the WebRTC/IAX2 bridge, and a foreground service so it keeps working with the screen off. Downloaded from the node itself (sideload, no Play Store) and shipped with an Android uninstaller APK.</p>
+                  <p class="text-secondary mb-0">Native app that brings radio audio to the phone: PTT, audio over the WebRTC/IAX2 bridge, and a foreground service so it keeps working with the screen off. Downloaded from the node itself (sideload, no Play Store) and includes an uninstaller APK in the tools menu.</p>
                 </div>
               </div>
             </div>
@@ -928,7 +927,7 @@
                 <form action="https://www.paypal.com/ncp/payment/J56JZF5CPRBVG" method="post" target="_blank" style="display:inline-grid;justify-items:center;align-content:start;gap:0.5rem;">
                   <input class="pp-J56JZF5CPRBVG" type="submit" value="Support Chilemon" />
                   <img src=https://www.paypalobjects.com/images/Debit_Credit.svg alt="cards" />
-                  <section style="font-size: 0.75rem;"> Con la tecnología de <img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-wordmark-color.svg" alt="paypal" style="height:0.875rem;vertical-align:middle;"/></section>
+                  <section style="font-size: 0.75rem;"> Powered by <img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-wordmark-color.svg" alt="paypal" style="height:0.875rem;vertical-align:middle;"/></section>
                </form>
               </div>
 
@@ -976,7 +975,7 @@
         <div><i class="bi bi-github"></i> Repo: <a href="https://github.com/gismodes37/Chilemon" target="_blank" rel="noreferrer">gismodes37/Chilemon</a></div>
         <div><i class="bi bi-tag"></i> Version on main: v0.5.2</div>
         <!--div><i class="bi bi-graph-up"></i> Visitas: <span id="visit-counter">...</span></div-->
-        <div><i class="bi bi-person-badge"></i> Autor: Guillermo Ismodes López (CA2IIG)</div>
+        <div><i class="bi bi-person-badge"></i> Author: Guillermo Ismodes López (CA2IIG)</div>
       </div>
     </div>
   </div>

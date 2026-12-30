@@ -27,3 +27,9 @@
   font-size:1.25rem;
   flex:0 0 auto;
 }
+
+/* Enlace de idioma en la cabecera; fuera del menú para verse en móvil */
+.lang-link{
+  color:inherit;
+  white-space:nowrap;
+}
