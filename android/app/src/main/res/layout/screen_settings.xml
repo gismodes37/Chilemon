@@ -117,6 +117,36 @@
             android:layout_marginTop="24dp"
             android:text="@string/guardar" />
 
+        <TextView
+            style="@style/Texto"
+            android:layout_marginTop="28dp"
+            android:accessibilityHeading="true"
+            android:text="@string/idioma" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:baselineAligned="false">
+
+            <Button
+                android:id="@+id/languageAuto"
+                style="@style/Boton.Opcion"
+                android:text="@string/idioma_automatico" />
+
+            <Button
+                android:id="@+id/languageSpanish"
+                style="@style/Boton.Opcion"
+                android:layout_marginStart="8dp"
+                android:text="@string/idioma_es" />
+
+            <Button
+                android:id="@+id/languageEnglish"
+                style="@style/Boton.Opcion"
+                android:layout_marginStart="8dp"
+                android:text="@string/idioma_en" />
+        </LinearLayout>
+
         <Space
             android:layout_width="match_parent"
             android:layout_height="24dp"

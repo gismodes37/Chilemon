@@ -34,7 +34,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.isVisible
 import com.chilemon.companion.pairing.PairingUri
 import com.chilemon.companion.service.PttService
@@ -107,6 +109,9 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
     private lateinit var settingsMessage: TextView
     private lateinit var disconnectButton: View
 
+    /** Language buttons by tag; an empty tag follows the phone. */
+    private lateinit var languageButtons: Map<String, View>
+
     private val backToOperate = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = leaveSubscreen()
     }
@@ -116,6 +121,8 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             val svc = (binder as? PttService.LocalBinder)?.service() ?: return
             service = svc
             svc.setStatusCallback(this@MainActivity)
+            // This screen is rebuilt when the language changes; the notification is not.
+            svc.refreshNotification()
             // The service may already be on a call (screen reopened): show it as it is.
             if (svc.isConnected()) {
                 renderLinks(svc.currentLinks())
@@ -160,7 +167,13 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             getString(R.string.version, getAppVersionName())
         renderLinks(emptyList())
         showLink(Link.OFF)
-        show(if (isPaired()) Screen.OPERATE else Screen.PAIR)
+        show(
+            when {
+                savedInstanceState?.getBoolean(STATE_SETTINGS) == true -> Screen.SETTINGS
+                isPaired() -> Screen.OPERATE
+                else -> Screen.PAIR
+            }
+        )
 
         if (PttService.running) {
             bindToService()
@@ -170,6 +183,12 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
 
         // A pairing link handed over by the system camera / Lens.
         if (savedInstanceState == null) handlePairingIntent(intent)
+    }
+
+    /** Changing the language rebuilds the screen: come back to where it was chosen. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SETTINGS, screen == Screen.SETTINGS)
     }
 
     /** Android only lets a visible app start a service that uses the microphone. */
@@ -216,6 +235,11 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         tokenInput = findViewById(R.id.tokenInput)
         settingsMessage = findViewById(R.id.settingsMessage)
         disconnectButton = findViewById(R.id.disconnectButton)
+        languageButtons = mapOf(
+            "" to findViewById(R.id.languageAuto),
+            "es" to findViewById(R.id.languageSpanish),
+            "en" to findViewById(R.id.languageEnglish)
+        )
     }
 
     private fun wireActions() {
@@ -236,6 +260,9 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         disconnectButton.setOnClickListener {
             disconnectBridge()
             show(Screen.OPERATE)
+        }
+        languageButtons.forEach { (tag, button) ->
+            button.setOnClickListener { chooseLanguage(tag) }
         }
         val toggle = findViewById<Button>(R.id.tokenToggle)
         toggle.setOnClickListener {
@@ -281,6 +308,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             Screen.SETTINGS -> {
                 settingsMessage.isVisible = false
                 disconnectButton.isVisible = PttService.running
+                renderLanguage()
             }
             else -> Unit
         }
@@ -635,6 +663,19 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         ensurePermissionsAndConnect()
     }
 
+    // -- Language --
+
+    /** Saves the choice; Android rebuilds the screen with it and the call goes on. */
+    private fun chooseLanguage(tag: String) {
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+        renderLanguage()
+    }
+
+    private fun renderLanguage() {
+        val current = AppCompatDelegate.getApplicationLocales().get(0)?.language.orEmpty()
+        languageButtons.forEach { (tag, button) -> button.isSelected = tag == current }
+    }
+
     // -- PttService.StatusCallback: network and audio threads, so hop to the UI --
 
     override fun onConnection(connected: Boolean) = onUi {
@@ -797,6 +838,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
 
     private companion object {
         const val PREFS = "companion"
+        const val STATE_SETTINGS = "settings"
 
         /** Asterisk normally answers in under a second; past this, say so. */
         const val CALL_TIMEOUT_MS = 8000L

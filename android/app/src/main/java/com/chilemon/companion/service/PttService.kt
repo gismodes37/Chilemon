@@ -1,13 +1,16 @@
 package com.chilemon.companion.service
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationCompat
 import com.chilemon.companion.R
 import com.chilemon.companion.audio.AudioEngine
@@ -53,6 +56,8 @@ class PttService : Service(), BridgeClient.Listener {
     private var client: BridgeClient? = null
     private var audio: AudioEngine? = null
     private var callback: StatusCallback? = null
+
+    private var inForeground = false
 
     @Volatile
     private var connected = false
@@ -135,6 +140,7 @@ class PttService : Service(), BridgeClient.Listener {
         audio = null
         client?.close()
         client = null
+        inForeground = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -159,7 +165,7 @@ class PttService : Service(), BridgeClient.Listener {
     override fun onClosed(code: Int, reason: String) {
         markClosed()
         audio?.stop()
-        callback?.onProblem(Problem.NETWORK, getString(R.string.error_cierre, code))
+        callback?.onProblem(Problem.NETWORK, text(R.string.error_cierre, code))
     }
 
     override fun onFailure(t: Throwable) {
@@ -186,7 +192,7 @@ class PttService : Service(), BridgeClient.Listener {
                 if (message.action != "status") {
                     callback?.onLinkMessage(
                         if (message.ok) null
-                        else getString(R.string.nodo_fallo, message.error ?: message.node)
+                        else text(R.string.nodo_fallo, message.error ?: message.node)
                     )
                 }
             }
@@ -213,14 +219,34 @@ class PttService : Service(), BridgeClient.Listener {
         }
     }
 
-    private fun startForegroundWithMic() {
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+    /**
+     * Text in the language chosen in the app. Before Android 13 only activities
+     * get it by themselves; a service would answer in the phone's language.
+     */
+    private fun text(id: Int, vararg args: Any): String {
+        if (Build.VERSION.SDK_INT >= 33) return getString(id, *args)
+        val locale = AppCompatDelegate.getApplicationLocales().get(0)
+            ?: return getString(id, *args)
+        val config = Configuration(resources.configuration).apply { setLocale(locale) }
+        return createConfigurationContext(config).getString(id, *args)
+    }
+
+    private fun buildNotification(): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.notif_text))
+            .setContentText(text(R.string.notif_text))
             .setSmallIcon(R.drawable.ic_notificacion)
             .setOngoing(true)
             .build()
 
+    /** Rewrites the ongoing notification after a language change. */
+    fun refreshNotification() {
+        if (!inForeground) return
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification())
+    }
+
+    private fun startForegroundWithMic() {
+        val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIF_ID,
@@ -230,6 +256,7 @@ class PttService : Service(), BridgeClient.Listener {
         } else {
             startForeground(NOTIF_ID, notification)
         }
+        inForeground = true
     }
 
     override fun onDestroy() {

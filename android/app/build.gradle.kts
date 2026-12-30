@@ -11,8 +11,8 @@ android {
         applicationId = "com.chilemon.companion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -29,6 +29,14 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Google Play would otherwise install only the phone's language, and the
+    // in-app selector could not switch to the other one.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     kotlinOptions {

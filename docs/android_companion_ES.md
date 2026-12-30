@@ -108,6 +108,19 @@ observar. La app nunca muestra un enlace que no le confirmaron.
 
 ---
 
+## Idioma
+
+La app está en español e inglés. Por defecto sigue al teléfono: español si el
+teléfono está en español, e inglés en cualquier otro caso. En **Ajustes → Idioma**
+se elige entre *Automático*, *Español* y *English*; la elección se recuerda y
+cambiarla no corta la sesión de audio.
+
+Los textos están en `android/app/src/main/res/values/strings.xml` (inglés, el
+idioma de respaldo) y `values-es/strings.xml` (español). `StringsTest` falla si a
+uno de los dos le falta un texto.
+
+---
+
 ## Desinstalar
 
 Si la app causa algún conflicto y no podés abrirla, el dashboard ofrece un

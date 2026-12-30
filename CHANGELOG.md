@@ -13,6 +13,9 @@ https://semver.org/lang/es/
 # [Unreleased]
 
 ### Añadido
+- **Companion para Android 0.7.0, en español e inglés.** Sigue el idioma del
+  teléfono y en Ajustes se puede elegir Automático, Español o English. Se instala
+  encima de la versión anterior y conserva la vinculación.
 - **PTT flotante o fijo, a elección.** Una flecha junto al botón PTT permite
   dejarlo flotante, como siempre, o en una barra fija en la parte baja que no
   tapa los controles. Cada navegador recuerda su elección. La barra fija nace de

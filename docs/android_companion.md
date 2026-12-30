@@ -105,6 +105,19 @@ never claims a link it did not get confirmed.
 
 ---
 
+## Language
+
+The app is available in Spanish and English. By default it follows the phone:
+Spanish on Spanish phones, English on any other. **Settings → Language** offers
+*Automatic*, *Español* and *English*; the choice is remembered and changing it does
+not interrupt the audio session.
+
+Texts live in `android/app/src/main/res/values/strings.xml` (English, the fallback)
+and `values-es/strings.xml` (Spanish). `StringsTest` fails if one of them is missing
+a text.
+
+---
+
 ## Uninstall
 
 If the app causes a conflict and you cannot open it, the dashboard provides an
