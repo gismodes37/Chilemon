@@ -69,7 +69,7 @@ def test_fresh_install_generates_webrtc_secrets(tmp_path: Path) -> None:
             [
                 'LOCAL_CONFIG="$TMP/config/local.php"',
                 'write_local_config "12345" "example.local" "Tagline" '
-                '"127.0.0.1" "5038" "admin" "ami-pass" "3" ""',
+                '"127.0.0.1" "5038" "admin" "ami-pass" "3" "" ""',
             ]
         ),
     )
@@ -88,7 +88,7 @@ def test_existing_secrets_are_reused_on_rerun(tmp_path: Path) -> None:
     common = (
         'LOCAL_CONFIG="$TMP/config/local.php"\n'
         'write_local_config "12345" "example.local" "Tagline" '
-        '"127.0.0.1" "5038" "admin" "ami-pass" "3" ""\n'
+        '"127.0.0.1" "5038" "admin" "ami-pass" "3" "" ""\n'
     )
     _run(tmp_path, common)
     first = config_path.read_text(encoding="utf-8")

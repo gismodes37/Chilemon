@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ServicePrivilegesTest extends TestCase
 {
-    private const ROOT = dirname(__DIR__, 2);
+    private const ROOT = __DIR__ . '/../..';
 
     private function source(string $relativePath): string
     {

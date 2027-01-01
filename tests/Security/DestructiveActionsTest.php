@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class DestructiveActionsTest extends TestCase
 {
-    private const ROOT = dirname(__DIR__, 2);
+    private const ROOT = __DIR__ . '/../..';
 
     private const DESTRUCTIVE_VERBS = [
         'sys-poweroff',
