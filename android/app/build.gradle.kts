@@ -47,6 +47,8 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    // enableEdgeToEdge needs 1.8 or newer; AppCompat alone brings an older one.
+    implementation("androidx.activity:activity:1.9.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     testImplementation("junit:junit:4.13.2")
