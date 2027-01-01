@@ -78,7 +78,14 @@ jobs:
       - name: Install the Windows volume control
         if: runner.os == 'Windows'
         run: python -m pip install pycaw comtypes
-      - run: python -m pytest -q ${{ matrix.paths }}
+      # The installer tests need a terminal, which the runner lacks; `script`
+      # provides one and -e keeps the exit code of pytest.
+      - name: Run tests (Linux)
+        if: runner.os == 'Linux'
+        run: script -qec "python -m pytest -q ${{ matrix.paths }}" /dev/null
+      - name: Run tests (Windows)
+        if: runner.os == 'Windows'
+        run: python -m pytest -q ${{ matrix.paths }}
 
   android:
     name: Android

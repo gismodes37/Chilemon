@@ -3,10 +3,22 @@
 from __future__ import annotations
 
 import asyncio
-import time
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
+from companion import session as session_module
 from companion.session import CALL_IDLE_TIMEOUT, CompanionSession
+
+NOW = 1000.0
+
+
+@pytest.fixture(autouse=True)
+def _fixed_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The real clock counts from boot: on a machine started under a minute ago,
+    # the simulated last audio would land before zero, which means "no audio yet".
+    monkeypatch.setattr(session_module, "time", SimpleNamespace(monotonic=lambda: NOW))
 
 
 def _in_call_session_with_age(age: float) -> tuple[CompanionSession, MagicMock]:
@@ -15,7 +27,7 @@ def _in_call_session_with_age(age: float) -> tuple[CompanionSession, MagicMock]:
     session._in_call = True
     session._reconnecting = False
     session.ptt_active = False
-    session._last_audio_time = time.monotonic() - age
+    session._last_audio_time = NOW - age
     session._emit_status = AsyncMock()
     iax = MagicMock()
     iax.send_dtmf.return_value = True
