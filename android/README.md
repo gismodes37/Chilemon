@@ -29,7 +29,7 @@ Verified so far (this machine): compiles with Gradle 8.13 on JDK 21
 that installs and launches on an API 37 emulator (MainActivity resumed, no
 crash).
 
-Not yet: Bluetooth SCO routing, release-key signed APK, live audio against the
+Not yet: release-key signed APK, live audio against the
 Pi bridge (needs a physical device).
 
 ## Uninstaller module (`:uninstaller`)

@@ -51,6 +51,7 @@ class AudioEngine(
     private val selector = OutputSelector(savedOutput)
     private var routing = false
     private var accepted = ""
+    private var legacyBluetoothOn = false
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>?) = refreshOutput()
@@ -60,7 +61,7 @@ class AudioEngine(
     @Volatile private var transmitting = false
     @Volatile private var running = false
 
-    private var record: AudioRecord? = null
+    @Volatile private var record: AudioRecord? = null
     @Volatile private var track: AudioTrack? = null
     private var thread: Thread? = null
 
@@ -210,6 +211,7 @@ class AudioEngine(
             } else {
                 @Suppress("DEPRECATION")
                 audioManager.isSpeakerphoneOn = false
+                legacyBluetooth(false)
             }
             audioManager.mode = AudioManager.MODE_NORMAL
         }
@@ -222,7 +224,8 @@ class AudioEngine(
             val types = outputDevices().map { it.type }
             selector.devicesChanged(
                 earpiece = AudioDeviceInfo.TYPE_BUILTIN_EARPIECE in types,
-                headphones = types.any { it in HEADPHONE_TYPES }
+                headphones = types.any { it in HEADPHONE_TYPES },
+                bluetooth = types.any { it in BLUETOOTH_TYPES }
             )
             applyOutput()
         }
@@ -237,9 +240,8 @@ class AudioEngine(
         }
 
     /**
-     * Asks for the output in two ways, because phones differ: the route of the whole
-     * call, and the device of our own track. Android accepting is no proof that it
-     * obeyed; [diagnosis] tells where the audio really goes.
+     * Android accepting the output is no proof that it obeyed; [diagnosis] tells
+     * where the audio really goes. Bluetooth takes a moment to open its voice channel.
      */
     private fun applyOutput() {
         val output = selector.current
@@ -249,6 +251,7 @@ class AudioEngine(
             AudioOutput.SPEAKER -> setOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
             AudioOutput.EARPIECE -> setOf(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
             AudioOutput.HEADPHONES -> HEADPHONE_TYPES
+            AudioOutput.BLUETOOTH -> BLUETOOTH_TYPES
         }
         val device = outputDevices().firstOrNull { it.type in types }
         val routed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -257,11 +260,20 @@ class AudioEngine(
             // With the speaker off, Android uses the headphones, or the earpiece without them.
             @Suppress("DEPRECATION")
             audioManager.isSpeakerphoneOn = output == AudioOutput.SPEAKER
+            legacyBluetooth(output == AudioOutput.BLUETOOTH)
             true
         }
-        val pinned = track?.setPreferredDevice(device) == true
-        accepted = "call ${if (routed) "ok" else "no"}, track ${if (pinned) "ok" else "no"}"
+        accepted = if (routed) "ok" else "refused"
         Log.i(TAG, "Output $output: $accepted")
+    }
+
+    /** Voice channel of a Bluetooth headset on Android 11 and older. */
+    @Suppress("DEPRECATION")
+    private fun legacyBluetooth(on: Boolean) {
+        if (on == legacyBluetoothOn) return
+        legacyBluetoothOn = on
+        if (on) audioManager.startBluetoothSco() else audioManager.stopBluetoothSco()
+        audioManager.isBluetoothScoOn = on
     }
 
     /** What was asked and what Android is doing, for support. Empty without audio. */
@@ -275,25 +287,35 @@ class AudioEngine(
             if (audioManager.isSpeakerphoneOn) "speaker" else "not speaker"
         }
         "asked ${selector.current.name.lowercase()} ($accepted) · mode ${audioManager.mode}" +
-            " · call $call · track ${deviceName(playing.routedDevice)}"
+            " · call $call · track ${deviceName(playing.routedDevice)}" +
+            " · mic ${deviceName(record?.routedDevice)}"
     }
 
     private fun deviceName(device: AudioDeviceInfo?): String = when (device?.type) {
         null -> "none"
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
         AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "earpiece"
+        AudioDeviceInfo.TYPE_BUILTIN_MIC -> "phone"
         in HEADPHONE_TYPES -> "headphones"
+        in BLUETOOTH_TYPES -> "bluetooth"
         else -> "type ${device.type}"
     }
 
     private companion object {
         const val TAG = "AudioEngine"
 
-        /** Headphones by cable or USB. Bluetooth needs its own handling. */
+        /** Headphones by cable or USB. */
         val HEADPHONE_TYPES = setOf(
             AudioDeviceInfo.TYPE_WIRED_HEADSET,
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-            AudioDeviceInfo.TYPE_USB_HEADSET
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_USB_DEVICE
+        )
+
+        /** Two-way voice headsets, classic and LE Audio. Music-only audio has no microphone. */
+        val BLUETOOTH_TYPES = setOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET
         )
     }
 }

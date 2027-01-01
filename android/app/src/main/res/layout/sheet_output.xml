@@ -57,4 +57,18 @@
         android:paddingEnd="18dp"
         android:text="@string/salida_audifonos"
         android:textColor="@color/texto_hoja_opcion" />
+
+    <Button
+        android:id="@+id/outputBluetooth"
+        style="@style/Boton"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_hoja_opcion"
+        android:drawableStart="@drawable/ic_bluetooth"
+        android:drawablePadding="14dp"
+        android:drawableTint="@color/texto_hoja_opcion"
+        android:gravity="start|center_vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/salida_bluetooth"
+        android:textColor="@color/texto_hoja_opcion" />
 </LinearLayout>

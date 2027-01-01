@@ -39,7 +39,8 @@
     <string name="salida_boton">Audio output: %1$s</string>
     <string name="salida_parlante">Speaker</string>
     <string name="salida_auricular">Phone at the ear</string>
-    <string name="salida_audifonos">Headphones</string>
+    <string name="salida_bluetooth" translatable="false">Bluetooth</string>
+    <string name="salida_audifonos">Wired headphones</string>
 
     <!-- Notices -->
     <string name="aviso_sin_llamada_titulo">You can’t transmit yet</string>

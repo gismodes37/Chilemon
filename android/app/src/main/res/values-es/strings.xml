@@ -29,8 +29,8 @@
     <string name="salida_titulo">¿Por dónde quieres escuchar?</string>
     <string name="salida_boton">Salida de audio: %1$s</string>
     <string name="salida_parlante">Parlante</string>
-    <string name="salida_auricular">Auricular al oído</string>
-    <string name="salida_audifonos">Audífonos</string>
+    <string name="salida_auricular">Teléfono al oído</string>
+    <string name="salida_audifonos">Audífonos con cable</string>
 
     <!-- Avisos -->
     <string name="aviso_sin_llamada_titulo">No puedes transmitir todavía</string>

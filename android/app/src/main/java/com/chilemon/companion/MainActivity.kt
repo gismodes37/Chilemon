@@ -521,12 +521,14 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         AudioOutput.SPEAKER -> R.string.salida_parlante
         AudioOutput.EARPIECE -> R.string.salida_auricular
         AudioOutput.HEADPHONES -> R.string.salida_audifonos
+        AudioOutput.BLUETOOTH -> R.string.salida_bluetooth
     }
 
     private fun outputIcon(output: AudioOutput): Int = when (output) {
         AudioOutput.SPEAKER -> R.drawable.ic_parlante
         AudioOutput.EARPIECE -> R.drawable.ic_auricular
         AudioOutput.HEADPHONES -> R.drawable.ic_audifonos
+        AudioOutput.BLUETOOTH -> R.drawable.ic_bluetooth
     }
 
     private fun pickOutput() {
@@ -538,7 +540,8 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         mapOf(
             AudioOutput.SPEAKER to R.id.outputSpeaker,
             AudioOutput.EARPIECE to R.id.outputEarpiece,
-            AudioOutput.HEADPHONES to R.id.outputHeadphones
+            AudioOutput.HEADPHONES to R.id.outputHeadphones,
+            AudioOutput.BLUETOOTH to R.id.outputBluetooth
         ).forEach { (output, id) ->
             val option = sheet.findViewById<Button>(id)
             option.isVisible = output in outputs

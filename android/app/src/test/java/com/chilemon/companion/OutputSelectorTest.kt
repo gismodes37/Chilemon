@@ -1,5 +1,6 @@
 package com.chilemon.companion
 
+import com.chilemon.companion.audio.AudioOutput.BLUETOOTH
 import com.chilemon.companion.audio.AudioOutput.EARPIECE
 import com.chilemon.companion.audio.AudioOutput.HEADPHONES
 import com.chilemon.companion.audio.AudioOutput.SPEAKER
@@ -67,5 +68,29 @@ class OutputSelectorTest {
         selector.devicesChanged(earpiece = false, headphones = false)
         assertFalse(selector.choose(EARPIECE))
         assertEquals(listOf(SPEAKER), selector.available)
+    }
+
+    @Test
+    fun bluetoothWaitsToBeChosenAndIsThenRemembered() {
+        val selector = phone()
+        selector.devicesChanged(earpiece = true, headphones = false, bluetooth = true)
+        assertEquals(SPEAKER, selector.current)
+        assertEquals(listOf(SPEAKER, EARPIECE, BLUETOOTH), selector.available)
+        assertTrue(selector.choose(BLUETOOTH))
+        assertEquals(BLUETOOTH, selector.preferred)
+        // Out of range: the speaker takes over until it comes back.
+        selector.devicesChanged(earpiece = true, headphones = false, bluetooth = false)
+        assertEquals(SPEAKER, selector.current)
+        selector.devicesChanged(earpiece = true, headphones = false, bluetooth = true)
+        assertEquals(BLUETOOTH, selector.current)
+    }
+
+    @Test
+    fun cableAndBluetoothCanBeSwitched() {
+        val selector = phone(OutputSelector(BLUETOOTH))
+        selector.devicesChanged(earpiece = true, headphones = true, bluetooth = true)
+        assertEquals(HEADPHONES, selector.current)
+        assertTrue(selector.choose(BLUETOOTH))
+        assertEquals(BLUETOOTH, selector.current)
     }
 }
