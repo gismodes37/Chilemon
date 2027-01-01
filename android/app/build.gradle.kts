@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.chilemon.companion"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.chilemon.companion"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 7
-        versionName = "0.7.0"
+        targetSdk = 36
+        versionCode = 8
+        versionName = "0.8.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

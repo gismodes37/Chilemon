@@ -22,6 +22,9 @@ https://semver.org/lang/es/
   una sugerencia de Guillermo Ismodes Bulnes.
 
 ### Cambiado
+- **Companion para Android 0.8.0, preparado para Android 16.** Las pantallas
+  respetan las barras del sistema, la cámara y el teclado en los teléfonos
+  nuevos. Sigue funcionando desde Android 8.0.
 - **Web Site Chilemon**, en los accesos rápidos, abre la web oficial
   `https://www.chilemon.app/`.
 

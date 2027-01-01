@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -31,13 +32,18 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import com.chilemon.companion.pairing.PairingUri
 import com.chilemon.companion.service.PttService
 import com.chilemon.companion.ui.LevelMeterView
@@ -155,9 +161,14 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Newer Android always draws behind the system bars; do the same everywhere.
+        enableEdgeToEdge(
+            SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         bindViews()
+        screens.values.forEach(::keepClearOfSystemBars)
         wireActions()
         onBackPressedDispatcher.addCallback(this, backToOperate)
 
@@ -240,6 +251,28 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             "es" to findViewById(R.id.languageSpanish),
             "en" to findViewById(R.id.languageEnglish)
         )
+    }
+
+    /**
+     * Keeps the content clear of the system bars, the camera cutout and the
+     * keyboard, while the background still fills the whole screen.
+     */
+    private fun keepClearOfSystemBars(view: View) {
+        val left = view.paddingLeft
+        val top = view.paddingTop
+        val right = view.paddingRight
+        val bottom = view.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(view) { target, insets ->
+            val edges = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            target.updatePadding(
+                left + edges.left, top + edges.top, right + edges.right, bottom + edges.bottom
+            )
+            insets
+        }
     }
 
     private fun wireActions() {
@@ -383,12 +416,9 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         val ready = link == Link.READY
         val soft = color(if (tx) R.color.tx_suave else R.color.texto_suave)
 
-        val background = color(if (tx) R.color.tx_fondo else R.color.noche)
-        screens.getValue(Screen.OPERATE).setBackgroundColor(background)
-        @Suppress("DEPRECATION")
-        window.statusBarColor = background
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = background
+        // The screen reaches behind the system bars, so this tints them too.
+        screens.getValue(Screen.OPERATE)
+            .setBackgroundColor(color(if (tx) R.color.tx_fondo else R.color.noche))
 
         if (ready) statusText.setTextColor(soft)
         nodeLabel.setTextColor(soft)

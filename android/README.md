@@ -10,7 +10,7 @@ This subsystem is isolated: it does not touch `companion/` or the browser PTT.
 ## Status
 
 Functional slice (foreground + background audio):
-- Gradle project (Kotlin, minSdk 26, targetSdk 34, compileSdk 35).
+- Gradle project (Kotlin, minSdk 26, targetSdk 36, compileSdk 36).
 - `net/BridgeClient.kt` — OkHttp WebSocket client (`/ws` JSON protocol).
 - `pairing/PairingUri.kt` — parses the dashboard QR payload
   (`chilemon://pair?host=...&token=...`); pure Kotlin, JVM-tested.
