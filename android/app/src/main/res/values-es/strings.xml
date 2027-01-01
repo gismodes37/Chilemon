@@ -25,6 +25,13 @@
     <string name="abrir_ajustes">Ajustes</string>
     <string name="volver">Volver</string>
 
+    <!-- Salida de audio -->
+    <string name="salida_titulo">¿Por dónde quieres escuchar?</string>
+    <string name="salida_boton">Salida de audio: %1$s</string>
+    <string name="salida_parlante">Parlante</string>
+    <string name="salida_auricular">Auricular al oído</string>
+    <string name="salida_audifonos">Audífonos</string>
+
     <!-- Avisos -->
     <string name="aviso_sin_llamada_titulo">No puedes transmitir todavía</string>
     <string name="aviso_sin_llamada">El teléfono llega a la Raspberry, pero Asterisk no abrió el canal de audio. Lo que hables ahora no saldría al aire.</string>

@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Turns the screen off against the ear while listening on the earpiece. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Camera is only used to scan the one-time pairing QR. Tablets without
          a camera can still install and use the manual host/token fields. -->

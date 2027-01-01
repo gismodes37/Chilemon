@@ -94,8 +94,10 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp">
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:baselineAligned="false"
+            android:gravity="center_vertical">
 
             <TextView
                 android:id="@+id/levelLabel"
@@ -107,20 +109,36 @@
                 android:text="@string/escuchando"
                 android:textColor="@color/blanco" />
 
+            <Button
+                android:id="@+id/outputButton"
+                style="@style/Boton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/cielo"
+                android:paddingStart="12dp"
+                android:paddingEnd="0dp"
+                android:textColor="@color/cielo"
+                android:textSize="15sp"
+                android:visibility="gone"
+                tools:drawableStart="@drawable/ic_parlante"
+                tools:text="@string/salida_parlante"
+                tools:visibility="visible" />
+
             <Chronometer
                 android:id="@+id/txClock"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/tx_suave"
                 android:textSize="15sp"
-                android:visibility="invisible" />
+                android:visibility="gone" />
         </LinearLayout>
 
         <com.chilemon.companion.ui.LevelMeterView
             android:id="@+id/levelMeter"
             android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="2dp"
             android:importantForAccessibility="no" />
 
         <LinearLayout

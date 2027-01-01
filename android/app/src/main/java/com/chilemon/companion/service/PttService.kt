@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationCompat
 import com.chilemon.companion.R
 import com.chilemon.companion.audio.AudioEngine
+import com.chilemon.companion.audio.AudioOutput
 import com.chilemon.companion.net.BridgeClient
 import com.chilemon.companion.net.BridgeMessage
 
@@ -48,6 +49,9 @@ class PttService : Service(), BridgeClient.Listener {
 
         /** Meter level, 0..1. Called from audio threads. */
         fun onLevel(level: Float)
+
+        /** The audio moved to another output, or the outputs on offer changed. */
+        fun onOutput()
     }
 
     enum class Problem { NETWORK, AUDIO }
@@ -97,6 +101,24 @@ class PttService : Service(), BridgeClient.Listener {
 
     fun currentLinks(): List<String> = links
 
+    /** Outputs the operator can pick; empty without audio or where Android decides. */
+    fun outputs(): List<AudioOutput> = audio?.outputs().orEmpty()
+
+    fun output(): AudioOutput = audio?.output() ?: AudioOutput.SPEAKER
+
+    fun chooseOutput(output: AudioOutput) {
+        val engine = audio ?: return
+        if (!engine.chooseOutput(output)) return
+        prefs().edit().putString(PREF_OUTPUT, engine.preferredOutput().name).apply()
+    }
+
+    private fun prefs() = getSharedPreferences("companion", MODE_PRIVATE)
+
+    private fun savedOutput(): AudioOutput {
+        val name = prefs().getString(PREF_OUTPUT, null)
+        return AudioOutput.values().firstOrNull { it.name == name } ?: AudioOutput.SPEAKER
+    }
+
     private fun connect(url: String) {
         markClosed()
         audio?.stop()
@@ -104,8 +126,10 @@ class PttService : Service(), BridgeClient.Listener {
 
         val engine = AudioEngine(
             this,
+            savedOutput(),
             onTx = { hex -> client?.sendAudioTx(hex) },
-            onLevel = { level -> callback?.onLevel(level) }
+            onLevel = { level -> callback?.onLevel(level) },
+            onOutput = { callback?.onOutput() }
         )
         audio = engine
         client = BridgeClient(this).also { it.connect(url) }
@@ -275,6 +299,7 @@ class PttService : Service(), BridgeClient.Listener {
         var running = false
             private set
 
+        private const val PREF_OUTPUT = "output"
         private const val CHANNEL_ID = "ptt"
         private const val NOTIF_ID = 1001
     }

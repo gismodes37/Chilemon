@@ -34,6 +34,13 @@
     <string name="db_10" translatable="false">-10</string>
     <string name="db_0" translatable="false">0 dB</string>
 
+    <!-- Audio output -->
+    <string name="salida_titulo">Where do you want to listen?</string>
+    <string name="salida_boton">Audio output: %1$s</string>
+    <string name="salida_parlante">Speaker</string>
+    <string name="salida_auricular">Phone at the ear</string>
+    <string name="salida_audifonos">Headphones</string>
+
     <!-- Notices -->
     <string name="aviso_sin_llamada_titulo">You can’t transmit yet</string>
     <string name="aviso_sin_llamada">The phone reaches the Raspberry Pi, but Asterisk did not open the audio channel. Anything you say now would not go on the air.</string>

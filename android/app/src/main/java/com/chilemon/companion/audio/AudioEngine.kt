@@ -3,11 +3,17 @@ package com.chilemon.companion.audio
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import androidx.core.content.ContextCompat
 
 /**
@@ -22,9 +28,12 @@ import androidx.core.content.ContextCompat
  */
 class AudioEngine(
     private val context: Context,
+    savedOutput: AudioOutput,
     private val onTx: (hex: String) -> Unit,
     /** Level of whatever the operator should see: mic while keyed, else the radio. */
-    private val onLevel: (level: Float) -> Unit = {}
+    private val onLevel: (level: Float) -> Unit = {},
+    /** The output in use or the ones on offer changed, for instance by plugging headphones. */
+    private val onOutput: () -> Unit = {}
 ) {
     private val sampleRate = 16000
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -36,6 +45,16 @@ class AudioEngine(
      */
     private val hasTelephony =
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+
+    /** Guards [selector] and the routing: devices, operator and network use other threads. */
+    private val outputLock = Any()
+    private val selector = OutputSelector(savedOutput)
+    private var routing = false
+
+    private val deviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>?) = refreshOutput()
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>?) = refreshOutput()
+    }
 
     @Volatile private var transmitting = false
     @Volatile private var running = false
@@ -66,12 +85,6 @@ class AudioEngine(
         if (minBuf <= 0) return false
         val bufferBytes = minBuf.coerceAtLeast(frameSamples * 2 * 4)
 
-        if (hasTelephony) {
-            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-            @Suppress("DEPRECATION")
-            audioManager.isSpeakerphoneOn = true
-        }
-
         val rec = AudioRecord(
             MediaRecorder.AudioSource.MIC,
             sampleRate,
@@ -100,6 +113,7 @@ class AudioEngine(
             return false
         }
 
+        startRouting()
         rec.startRecording()
         trk.play()
         record = rec
@@ -151,6 +165,103 @@ class AudioEngine(
         }
         track = null
 
-        audioManager.mode = AudioManager.MODE_NORMAL
+        stopRouting()
+    }
+
+    // -- Output. Without telephony Android routes the media stream by itself. --
+
+    /** Outputs the operator can pick; empty when there is nothing to pick from. */
+    fun outputs(): List<AudioOutput> =
+        synchronized(outputLock) { if (routing) selector.available else emptyList() }
+
+    fun output(): AudioOutput = synchronized(outputLock) { selector.current }
+
+    /** Output to remember for the next session. */
+    fun preferredOutput(): AudioOutput = synchronized(outputLock) { selector.preferred }
+
+    /** Moves the audio without stopping it. False when [output] is no longer there. */
+    fun chooseOutput(output: AudioOutput): Boolean {
+        synchronized(outputLock) {
+            if (!routing || !selector.choose(output)) return false
+            applyOutput()
+        }
+        onOutput()
+        return true
+    }
+
+    private fun startRouting() {
+        if (!hasTelephony) return
+        synchronized(outputLock) {
+            routing = true
+            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        }
+        refreshOutput()
+        audioManager.registerAudioDeviceCallback(deviceCallback, Handler(Looper.getMainLooper()))
+    }
+
+    private fun stopRouting() {
+        synchronized(outputLock) {
+            if (!routing) return
+            routing = false
+            audioManager.unregisterAudioDeviceCallback(deviceCallback)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice()
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.isSpeakerphoneOn = false
+            }
+            audioManager.mode = AudioManager.MODE_NORMAL
+        }
+        onOutput()
+    }
+
+    private fun refreshOutput() {
+        synchronized(outputLock) {
+            if (!routing) return
+            val types = outputDevices().map { it.type }
+            selector.devicesChanged(
+                earpiece = AudioDeviceInfo.TYPE_BUILTIN_EARPIECE in types,
+                headphones = types.any { it in HEADPHONE_TYPES }
+            )
+            applyOutput()
+        }
+        onOutput()
+    }
+
+    private fun outputDevices(): List<AudioDeviceInfo> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            audioManager.availableCommunicationDevices
+        } else {
+            audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
+        }
+
+    private fun applyOutput() {
+        val output = selector.current
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            // With the speaker off, Android uses the headphones, or the earpiece without them.
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = output == AudioOutput.SPEAKER
+            return
+        }
+        val types = when (output) {
+            AudioOutput.SPEAKER -> setOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+            AudioOutput.EARPIECE -> setOf(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
+            AudioOutput.HEADPHONES -> HEADPHONE_TYPES
+        }
+        val device = outputDevices().firstOrNull { it.type in types }
+        if (device == null || !audioManager.setCommunicationDevice(device)) {
+            Log.w(TAG, "Android did not accept the output $output")
+        }
+    }
+
+    private companion object {
+        const val TAG = "AudioEngine"
+
+        /** Headphones by cable or USB. Bluetooth needs its own handling. */
+        val HEADPHONE_TYPES = setOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET
+        )
     }
 }

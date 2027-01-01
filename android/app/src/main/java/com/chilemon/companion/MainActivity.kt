@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -44,6 +45,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import com.chilemon.companion.audio.AudioOutput
 import com.chilemon.companion.pairing.PairingUri
 import com.chilemon.companion.service.PttService
 import com.chilemon.companion.ui.LevelMeterView
@@ -80,6 +82,22 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
     /** Node whose link/unlink request is waiting for the bridge's answer. */
     private var pendingNode: String? = null
 
+    private var resumed = false
+
+    /** Open output picker, closed if the outputs change under it. */
+    private var outputSheet: Dialog? = null
+
+    /** Turns the screen off against the ear, so the cheek cannot key the radio. */
+    private val earLock: PowerManager.WakeLock? by lazy {
+        val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
+            power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "chilemon:ear")
+                .apply { setReferenceCounted(false) }
+        } else {
+            null
+        }
+    }
+
     private val ui = Handler(Looper.getMainLooper())
     private val callTimeout = Runnable { if (link == Link.CALLING) showLink(Link.NO_CALL) }
 
@@ -93,6 +111,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
     private lateinit var nodeText: TextView
     private lateinit var nodeButton: Button
     private lateinit var levelLabel: TextView
+    private lateinit var outputButton: Button
     private lateinit var levelMeter: LevelMeterView
     private lateinit var levelScale: LinearLayout
     private lateinit var txClock: Chronometer
@@ -225,6 +244,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         nodeText = findViewById(R.id.nodeText)
         nodeButton = findViewById(R.id.nodeButton)
         levelLabel = findViewById(R.id.levelLabel)
+        outputButton = findViewById(R.id.outputButton)
         levelMeter = findViewById(R.id.levelMeter)
         levelScale = findViewById(R.id.levelScale)
         txClock = findViewById(R.id.txClock)
@@ -278,6 +298,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
     private fun wireActions() {
         settingsButton.setOnClickListener { show(Screen.SETTINGS) }
         nodeButton.setOnClickListener { show(Screen.NODE) }
+        outputButton.setOnClickListener { pickOutput() }
         noticeButton.setOnClickListener { ensurePermissionsAndConnect() }
 
         findViewById<View>(R.id.pairButton).setOnClickListener { startPairingScan() }
@@ -317,6 +338,9 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
                     view.performClick()
                     pttRelease()
                 }
+                // The finger that keyed is gone; a cheek on the screen must not hold it.
+                MotionEvent.ACTION_POINTER_UP ->
+                    if (event.getPointerId(event.actionIndex) == 0) pttRelease()
                 MotionEvent.ACTION_CANCEL -> pttRelease()
             }
             true
@@ -429,6 +453,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         levelLabel.setText(if (tx) R.string.tu_microfono else R.string.escuchando)
         settingsButton.isVisible = !tx
         nodeButton.isVisible = !tx
+        renderOutput()
 
         val ink = color(
             when {
@@ -459,6 +484,70 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         pttHelp.setText(if (tx) R.string.ptt_soltar else R.string.ptt_ayuda)
     }
 
+    // -- Audio output --
+
+    private fun renderOutput() {
+        val outputs = service?.outputs().orEmpty()
+        val output = service?.output() ?: AudioOutput.SPEAKER
+        outputButton.isVisible = !pttActive && outputs.size > 1
+        outputButton.setText(outputName(output))
+        outputButton.contentDescription =
+            getString(R.string.salida_boton, getString(outputName(output)))
+        outputButton.setCompoundDrawablesRelativeWithIntrinsicBounds(outputIcon(output), 0, 0, 0)
+
+        // While keyed the screen stays on: turning it off would cut the transmission.
+        val atEar = resumed && link == Link.READY && !pttActive &&
+            output == AudioOutput.EARPIECE && output in outputs
+        val lock = earLock ?: return
+        @SuppressLint("WakelockTimeout") // Released on pause, unlink or output change.
+        if (atEar && !lock.isHeld) lock.acquire()
+        if (!atEar && lock.isHeld) lock.release()
+    }
+
+    private fun outputName(output: AudioOutput): Int = when (output) {
+        AudioOutput.SPEAKER -> R.string.salida_parlante
+        AudioOutput.EARPIECE -> R.string.salida_auricular
+        AudioOutput.HEADPHONES -> R.string.salida_audifonos
+    }
+
+    private fun outputIcon(output: AudioOutput): Int = when (output) {
+        AudioOutput.SPEAKER -> R.drawable.ic_parlante
+        AudioOutput.EARPIECE -> R.drawable.ic_auricular
+        AudioOutput.HEADPHONES -> R.drawable.ic_audifonos
+    }
+
+    private fun pickOutput() {
+        val svc = service ?: return
+        val outputs = svc.outputs()
+        if (outputs.size < 2) return
+        val sheet = Dialog(this, R.style.Theme_ChileMonCompanion_Hoja)
+        sheet.setContentView(R.layout.sheet_output)
+        mapOf(
+            AudioOutput.SPEAKER to R.id.outputSpeaker,
+            AudioOutput.EARPIECE to R.id.outputEarpiece,
+            AudioOutput.HEADPHONES to R.id.outputHeadphones
+        ).forEach { (output, id) ->
+            val option = sheet.findViewById<Button>(id)
+            option.isVisible = output in outputs
+            option.isSelected = output == svc.output()
+            option.setOnClickListener {
+                sheet.dismiss()
+                svc.chooseOutput(output)
+            }
+        }
+        sheet.setOnDismissListener { if (outputSheet === sheet) outputSheet = null }
+        outputSheet = sheet
+        showAtBottom(sheet)
+    }
+
+    private fun showAtBottom(sheet: Dialog) {
+        sheet.window?.apply {
+            setGravity(Gravity.BOTTOM)
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        sheet.show()
+    }
+
     // -- PTT --
 
     private fun pttPress() {
@@ -478,7 +567,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         pttActive = false
         service?.pttUp()
         txClock.stop()
-        txClock.visibility = View.INVISIBLE
+        txClock.visibility = View.GONE
         levelMeter.setTransmitting(false)
         renderPtt()
     }
@@ -490,6 +579,18 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) pttRelease()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        renderOutput()
+    }
+
+    override fun onPause() {
+        resumed = false
+        renderOutput()
+        super.onPause()
     }
 
     override fun onStop() {
@@ -585,11 +686,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
             requestLink("disconnect", node)
         }
         sheet.findViewById<View>(R.id.sheetCancel).setOnClickListener { sheet.dismiss() }
-        sheet.window?.apply {
-            setGravity(Gravity.BOTTOM)
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        sheet.show()
+        showAtBottom(sheet)
     }
 
     private fun showNodeMessage(text: String?) {
@@ -753,6 +850,11 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         if (link == Link.READY) levelMeter.setLevel(level)
     }
 
+    override fun onOutput() = onUi {
+        outputSheet?.dismiss()
+        renderOutput()
+    }
+
     private fun onUi(block: () -> Unit) {
         runOnUiThread { if (!isDestroyed) block() }
     }
@@ -862,6 +964,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
 
     override fun onDestroy() {
         ui.removeCallbacks(callTimeout)
+        outputSheet?.dismiss()
         unbindFromService()
         super.onDestroy()
     }

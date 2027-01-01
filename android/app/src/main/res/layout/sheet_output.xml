@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_hoja"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="26dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="24dp">
+
+    <TextView
+        style="@style/Texto.Titulo"
+        android:accessibilityHeading="true"
+        android:text="@string/salida_titulo"
+        android:textColor="@color/hoja_tinta"
+        android:textSize="24sp" />
+
+    <Button
+        android:id="@+id/outputSpeaker"
+        style="@style/Boton"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_hoja_opcion"
+        android:drawableStart="@drawable/ic_parlante"
+        android:drawablePadding="14dp"
+        android:drawableTint="@color/texto_hoja_opcion"
+        android:gravity="start|center_vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/salida_parlante"
+        android:textColor="@color/texto_hoja_opcion" />
+
+    <Button
+        android:id="@+id/outputEarpiece"
+        style="@style/Boton"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_hoja_opcion"
+        android:drawableStart="@drawable/ic_auricular"
+        android:drawablePadding="14dp"
+        android:drawableTint="@color/texto_hoja_opcion"
+        android:gravity="start|center_vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/salida_auricular"
+        android:textColor="@color/texto_hoja_opcion" />
+
+    <Button
+        android:id="@+id/outputHeadphones"
+        style="@style/Boton"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_hoja_opcion"
+        android:drawableStart="@drawable/ic_audifonos"
+        android:drawablePadding="14dp"
+        android:drawableTint="@color/texto_hoja_opcion"
+        android:gravity="start|center_vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/salida_audifonos"
+        android:textColor="@color/texto_hoja_opcion" />
+</LinearLayout>
