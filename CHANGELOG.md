@@ -13,11 +13,12 @@ https://semver.org/lang/es/
 # [Unreleased]
 
 ### Añadido
-- **Companion para Android 0.9.0: elegir por dónde escuchar.** Un botón en la
+- **Companion para Android 0.9.1: elegir por dónde escuchar.** Un botón en la
   pantalla de operar cambia entre parlante, auricular al oído y audífonos con
   cable o USB, sin cortar la llamada. Al conectar audífonos el audio pasa a
   ellos; antes salía siempre por el parlante. Con el auricular, la pantalla se
   apaga al acercar el teléfono a la cara. Bluetooth queda pendiente.
+  Ajustes muestra por dónde está saliendo realmente el audio.
 - **Companion para Android 0.7.0, en español e inglés.** Sigue el idioma del
   teléfono y en Ajustes se puede elegir Automático, Español o English. Se instala
   encima de la versión anterior y conserva la vinculación.

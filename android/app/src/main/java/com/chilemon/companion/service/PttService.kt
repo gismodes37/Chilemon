@@ -106,6 +106,9 @@ class PttService : Service(), BridgeClient.Listener {
 
     fun output(): AudioOutput = audio?.output() ?: AudioOutput.SPEAKER
 
+    /** Where the audio really goes, for support; empty without audio. */
+    fun audioDiagnosis(): String = audio?.diagnosis().orEmpty()
+
     fun chooseOutput(output: AudioOutput) {
         val engine = audio ?: return
         if (!engine.chooseOutput(output)) return

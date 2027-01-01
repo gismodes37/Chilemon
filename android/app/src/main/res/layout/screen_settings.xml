@@ -178,5 +178,13 @@
                 android:textColor="@color/cielo"
                 android:textSize="16sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/audioDiagnosis"
+            style="@style/Texto"
+            android:layout_marginTop="8dp"
+            android:textIsSelectable="true"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

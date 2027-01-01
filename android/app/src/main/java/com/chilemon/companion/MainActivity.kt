@@ -366,6 +366,7 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
                 settingsMessage.isVisible = false
                 disconnectButton.isVisible = PttService.running
                 renderLanguage()
+                renderDiagnosis()
             }
             else -> Unit
         }
@@ -502,6 +503,18 @@ class MainActivity : AppCompatActivity(), PttService.StatusCallback {
         @SuppressLint("WakelockTimeout") // Released on pause, unlink or output change.
         if (atEar && !lock.isHeld) lock.acquire()
         if (!atEar && lock.isHeld) lock.release()
+    }
+
+    /** Lets the operator report where Android sends the audio on this phone. */
+    private fun renderDiagnosis() {
+        val audio = service?.audioDiagnosis().orEmpty()
+        findViewById<TextView>(R.id.audioDiagnosis).apply {
+            isVisible = audio.isNotEmpty()
+            text = getString(
+                R.string.diagnostico_audio,
+                "${Build.MANUFACTURER} ${Build.MODEL}", Build.VERSION.RELEASE, audio
+            )
+        }
     }
 
     private fun outputName(output: AudioOutput): Int = when (output) {

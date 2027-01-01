@@ -50,6 +50,7 @@ class AudioEngine(
     private val outputLock = Any()
     private val selector = OutputSelector(savedOutput)
     private var routing = false
+    private var accepted = ""
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>?) = refreshOutput()
@@ -60,7 +61,7 @@ class AudioEngine(
     @Volatile private var running = false
 
     private var record: AudioRecord? = null
-    private var track: AudioTrack? = null
+    @Volatile private var track: AudioTrack? = null
     private var thread: Thread? = null
 
     fun hasPermission(): Boolean =
@@ -113,11 +114,11 @@ class AudioEngine(
             return false
         }
 
+        record = rec
+        track = trk
         startRouting()
         rec.startRecording()
         trk.play()
-        record = rec
-        track = trk
         running = true
 
         thread = Thread {
@@ -159,11 +160,12 @@ class AudioEngine(
         }
         record = null
 
-        track?.let {
+        val playing = track
+        track = null
+        playing?.let {
             try { it.stop() } catch (_: Exception) {}
             it.release()
         }
-        track = null
 
         stopRouting()
     }
@@ -193,7 +195,6 @@ class AudioEngine(
         if (!hasTelephony) return
         synchronized(outputLock) {
             routing = true
-            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         }
         refreshOutput()
         audioManager.registerAudioDeviceCallback(deviceCallback, Handler(Looper.getMainLooper()))
@@ -235,23 +236,54 @@ class AudioEngine(
             audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
         }
 
+    /**
+     * Asks for the output in two ways, because phones differ: the route of the whole
+     * call, and the device of our own track. Android accepting is no proof that it
+     * obeyed; [diagnosis] tells where the audio really goes.
+     */
     private fun applyOutput() {
         val output = selector.current
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            // With the speaker off, Android uses the headphones, or the earpiece without them.
-            @Suppress("DEPRECATION")
-            audioManager.isSpeakerphoneOn = output == AudioOutput.SPEAKER
-            return
-        }
+        // Android only honours the route in this mode, and can drop it meanwhile.
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         val types = when (output) {
             AudioOutput.SPEAKER -> setOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
             AudioOutput.EARPIECE -> setOf(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
             AudioOutput.HEADPHONES -> HEADPHONE_TYPES
         }
         val device = outputDevices().firstOrNull { it.type in types }
-        if (device == null || !audioManager.setCommunicationDevice(device)) {
-            Log.w(TAG, "Android did not accept the output $output")
+        val routed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            device != null && audioManager.setCommunicationDevice(device)
+        } else {
+            // With the speaker off, Android uses the headphones, or the earpiece without them.
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = output == AudioOutput.SPEAKER
+            true
         }
+        val pinned = track?.setPreferredDevice(device) == true
+        accepted = "call ${if (routed) "ok" else "no"}, track ${if (pinned) "ok" else "no"}"
+        Log.i(TAG, "Output $output: $accepted")
+    }
+
+    /** What was asked and what Android is doing, for support. Empty without audio. */
+    fun diagnosis(): String = synchronized(outputLock) {
+        val playing = track
+        if (!routing || playing == null) return ""
+        val call = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            deviceName(audioManager.communicationDevice)
+        } else {
+            @Suppress("DEPRECATION")
+            if (audioManager.isSpeakerphoneOn) "speaker" else "not speaker"
+        }
+        "asked ${selector.current.name.lowercase()} ($accepted) · mode ${audioManager.mode}" +
+            " · call $call · track ${deviceName(playing.routedDevice)}"
+    }
+
+    private fun deviceName(device: AudioDeviceInfo?): String = when (device?.type) {
+        null -> "none"
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
+        AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "earpiece"
+        in HEADPHONE_TYPES -> "headphones"
+        else -> "type ${device.type}"
     }
 
     private companion object {

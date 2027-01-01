@@ -107,6 +107,7 @@
     <string name="idioma_en" translatable="false">English</string>
     <string name="desconectar">Disconnect</string>
     <string name="version" translatable="false">Companion %1$s</string>
+    <string name="diagnostico_audio" translatable="false">Audio: %1$s · Android %2$s · %3$s</string>
 
     <string name="notif_text">Listening to your node</string>
 </resources>
