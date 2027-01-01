@@ -15,6 +15,9 @@ import textwrap
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
+from app.Services.WebRTCBridge.ptt import PttGate
+
+WS_PEER = MagicMock()
 ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = ROOT / "app" / "Services" / "WebRTCBridge" / "server.py"
 WS = ROOT / "companion" / "ws_server.py"
@@ -55,12 +58,14 @@ def test_bridge_last_ws_disconnect_unkeys_before_grace() -> None:
 
     class Bridge:
         _ptt_unkey = ns["_ptt_unkey"]
+        _ptt_active = property(lambda self: self._ptt.active)
 
         def __init__(self) -> None:
             self._ws_peers = set()
             self._ws_identities = {}
             self._ws_grace_period = 30.0
-            self._ptt_active = True
+            self._ptt = PttGate()
+            self._ptt.key(WS_PEER, 0.0)
             self._active_call = MagicMock()
             self._active_call.callno = 1
             self._cancel_reoriginate = MagicMock()
@@ -68,10 +73,10 @@ def test_bridge_last_ws_disconnect_unkeys_before_grace() -> None:
             self._broadcast_status = AsyncMock()
 
     bridge = Bridge()
-    asyncio.run(ns["_seq"](bridge, MagicMock()))
+    asyncio.run(ns["_seq"](bridge, WS_PEER))
 
     bridge._active_call.send_dtmf.assert_called_once_with("#")
-    assert bridge._ptt_active is False
+    assert bridge._ptt.active is False
     bridge._start_grace_period.assert_called_once()
 
 
@@ -85,9 +90,32 @@ def test_companion_last_peer_disconnect_forces_unkey() -> None:
     class Companion:
         def __init__(self) -> None:
             self._peers = {ws}
+            self._ptt_peer = None
             self.on_ptt_unkey = AsyncMock()
 
     companion = Companion()
     asyncio.run(ns["_seq"](companion, ws))
 
     companion.on_ptt_unkey.assert_awaited_once()
+
+
+def test_companion_keying_tab_closed_unkeys_with_other_tabs_open() -> None:
+    fin, _, _ = _finally_block(WS, "WSServer", "_handle_ws")
+    ns = {"logger": MagicMock(), "peer": "probe"}
+    exec("async def _seq(self, ws):\n" + textwrap.indent(fin, "    "), ns)
+    keying, other = MagicMock(), MagicMock()
+
+    class Companion:
+        def __init__(self) -> None:
+            self._peers = {keying, other}
+            self._ptt_peer = keying
+            self.on_ptt_unkey = AsyncMock()
+
+    companion = Companion()
+    asyncio.run(ns["_seq"](companion, keying))
+    companion.on_ptt_unkey.assert_awaited_once()
+
+    # A tab that was only watching must not cut someone else off.
+    companion = Companion()
+    asyncio.run(ns["_seq"](companion, other))
+    companion.on_ptt_unkey.assert_not_awaited()

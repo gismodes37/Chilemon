@@ -12,6 +12,26 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+# [0.8.1] - 2027-01-01
+
+## El nodo ya no se queda transmitiendo
+
+### Corregido
+- **El PTT se suelta si se cae quien transmite**, aunque haya otros teléfonos o
+  pestañas del panel conectados. Antes el nodo podía quedar al aire.
+- **Un teléfono sin red deja de transmitir en unos 2 segundos.** El puente corta
+  si no llega audio y sigue si el audio vuelve con el botón todavía apretado.
+- **Un segundo teléfono ya no apaga la transmisión del primero** al apretar el PTT.
+- El puente ya no escribe una línea por cada trozo de audio ni guarda los tokens
+  de conexión en el registro.
+
+### Añadido
+- **Límite de 3 minutos por transmisión** desde la app. Se cambia con
+  `PTT_MAX_SECONDS` en la configuración del puente.
+
+### Eliminado
+- `bin/test_user.php`, que dejaba un usuario `admin` con contraseña conocida.
+
 # [0.8.0] - 2027-01-01
 
 ## Companion para Android: elige por dónde escuchar, también por Bluetooth

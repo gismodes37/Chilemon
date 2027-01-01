@@ -92,6 +92,8 @@ class WSServer:
         self._runner: Any = None
         self._site: Any = None
         self._peers: set[Any] = set()
+        # Dashboard tab that is keying the transmitter
+        self._ptt_peer: Any = None
 
         # Callbacks (wired by main.py)
         self.on_ptt_key: Optional[Callable[[], Awaitable[None]]] = None
@@ -180,9 +182,13 @@ class WSServer:
             self._peers.discard(ws)
             logger.info("WS client disconnected: %s (%d peers)", peer, len(self._peers))
             # A tab close or network drop delivers no 'ptt unkey' message. If
-            # this was the last dashboard, release PTT immediately so the node
-            # does not stay keyed with a hot mic feeding the remote end.
-            if not self._peers and self.on_ptt_unkey:
+            # this was the tab on the air, or the last one, release PTT
+            # immediately so the node does not stay keyed with a hot mic
+            # feeding the remote end. Other open tabs must not prevent it.
+            on_air = self._ptt_peer is ws
+            if on_air:
+                self._ptt_peer = None
+            if (on_air or not self._peers) and self.on_ptt_unkey:
                 try:
                     await self.on_ptt_unkey()
                 except Exception as exc:
@@ -206,8 +212,10 @@ class WSServer:
         if msg_type == MSG_PTT:
             action = payload.get("action", "")
             if action == "key" and self.on_ptt_key:
+                self._ptt_peer = ws
                 await self.on_ptt_key()
             elif action == "unkey" and self.on_ptt_unkey:
+                self._ptt_peer = None
                 await self.on_ptt_unkey()
 
         elif msg_type == MSG_DTMF:

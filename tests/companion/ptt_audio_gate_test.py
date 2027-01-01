@@ -86,11 +86,11 @@ def test_ws_server_unkeys_when_last_peer_disconnects() -> None:
 
 
 def test_bridge_drops_audio_when_ptt_released() -> None:
-    """The browser path must gate audio_tx on _ptt_active before send_voice."""
+    """audio_tx must pass the PTT gate before send_voice."""
     source = BRIDGE_SERVER.read_text(encoding="utf-8", errors="replace")
 
     assert re.search(
-        r'elif msg_type == "audio_tx":.*?if not self\._ptt_active:.*?return.*?sent = self\._active_call\.send_voice\(ulaw\)',
+        r'elif msg_type == "audio_tx":.*?if verdict == DROP:.*?return.*?sent = self\._active_call\.send_voice\(ulaw\)',
         source,
         re.DOTALL,
     ), "audio_tx must be dropped unless PTT is active"
@@ -101,7 +101,7 @@ def test_bridge_unkey_forces_transmitter_off_with_hash() -> None:
     source = BRIDGE_SERVER.read_text(encoding="utf-8", errors="replace")
 
     assert re.search(
-        r'async def _ptt_unkey\(self\).*?send_dtmf\("#"\)',
+        r'async def _ptt_unkey\(self, ws.*?send_dtmf\("#"\)',
         source,
         re.DOTALL,
     ), "browser unkey must send '#' to force the transmitter off"
@@ -112,7 +112,7 @@ def test_bridge_unkeys_before_grace_period_on_last_ws_disconnect() -> None:
     source = BRIDGE_SERVER.read_text(encoding="utf-8", errors="replace")
 
     assert re.search(
-        r'if not self\._ws_peers:.*?await self\._ptt_unkey\(\).*?if self\._active_call',
+        r'await self\._ptt_unkey\(ws\).*?if not self\._ws_peers:.*?if self\._active_call',
         source,
         re.DOTALL,
     ), "last WS disconnect must unkey before the grace-period branch"

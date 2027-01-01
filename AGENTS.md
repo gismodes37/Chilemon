@@ -64,7 +64,7 @@ php bin/reset-password.php
 
 ### Testing
 ```bash
-php bin/test_user.php # Verifica conexión DB
+python3 -m pytest tests/companion tests/config
 ```
 
 ---
