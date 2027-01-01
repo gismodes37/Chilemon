@@ -1,5 +1,19 @@
 @echo off
 setlocal
+
+rem A loose copy (Downloads, Desktop) has no program next to it: hand over to
+rem the installed one.
+if not exist "%~dp0main.py" (
+    if exist "%USERPROFILE%\.chilemon\src\companion\main.py" (
+        call "%USERPROFILE%\.chilemon\src\companion\start-companion.bat" %*
+        exit /b
+    )
+    echo [ChileMon] Companion is not installed on this PC.
+    echo [ChileMon] Download the installer from the dashboard: Companion App, Windows.
+    pause
+    exit /b 1
+)
+
 cd /d "%~dp0.."
 
 rem --autostart is only for the logon task: no prompts, no task creation.

@@ -83,3 +83,22 @@ def test_already_running_shortcut_behaviour_is_preserved() -> None:
     assert quiet in START
     pause = START.find("pause >nul")
     assert pause == -1 or pause > START.index(quiet)
+
+
+def test_loose_launcher_hands_over_to_the_installed_copy() -> None:
+    """A copy in Downloads has no package beside it and must not half-start."""
+    guard = START.index('if not exist "%~dp0main.py"')
+    installed = '%USERPROFILE%\\.chilemon\\src\\companion\\'
+    handover = START.index(f'call "{installed}start-companion.bat" %*')
+    assert guard < START.index(f'if exist "{installed}main.py"') < handover
+    assert handover < START.index('cd /d "%~dp0.."')
+    assert handover < START.index("install-autostart.bat")
+
+
+def test_stop_script_works_on_its_own() -> None:
+    """Stopping only needs the port, so the file can live anywhere."""
+    stop = (ROOT / "companion" / "stop-companion.bat").read_text(
+        encoding="utf-8", errors="replace"
+    )
+    assert "%~dp0" not in stop
+    assert ":9093" in stop
