@@ -108,6 +108,30 @@ observar. La app nunca muestra un enlace que no le confirmaron.
 
 ---
 
+## Elegir por dónde escuchar
+
+El botón junto a *Escuchando* cambia la salida sin cortar la llamada:
+
+| Salida | Cuándo aparece |
+| --- | --- |
+| **Parlante** | Siempre. Es la salida inicial |
+| **Teléfono al oído** | En teléfonos, sin audífonos con cable. La pantalla se apaga al acercarlo a la cara |
+| **Audífonos con cable** | Al conectarlos, por cable o USB. El audio pasa a ellos solo |
+| **Bluetooth** | Con audífonos Bluetooth con micrófono conectados al teléfono |
+
+La app recuerda la elección. Bluetooth se elige la primera vez, porque un reloj o
+el auto también cuentan como audio Bluetooth; después se usa solo cuando está
+conectado. Con Bluetooth, normalmente también hablás por el micrófono de los
+audífonos.
+
+Para hablar con el teléfono al oído, apretá el PTT antes de acercarlo: con la
+pantalla apagada, el botón no responde.
+
+Si el audio no sale por donde esperás, la línea **Audio** al final de **Ajustes**
+dice qué salida se pidió y cuál está usando Android.
+
+---
+
 ## Idioma
 
 La app está en español e inglés. Por defecto sigue al teléfono: español si el
@@ -174,7 +198,8 @@ El detalle de desarrollo está en `android/README.md`.
 - La vinculación es una sola vez. Volvé a vincular solo si cambia la dirección
   del Pi o se rota `webrtc_secret` (el token viejo deja de coincidir).
 - Los dispositivos sin telefonía (tablets) reproducen el RX por el stream de
-  multimedia; los teléfonos usan el de llamada. Ambos muestran *No se pudo
+  multimedia y Android decide la salida; los teléfonos usan el de llamada. Ambos muestran *No se pudo
   abrir el audio* si el motor de audio falla, en vez de quedar mudos.
+- La app está preparada para Android 16 y se instala desde Android 8.
 - Audio real y Bluetooth necesitan un teléfono físico y el puente corriendo; el
   emulador solo valida que la app instala y abre.

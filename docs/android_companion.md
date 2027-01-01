@@ -105,6 +105,29 @@ never claims a link it did not get confirmed.
 
 ---
 
+## Choose where to listen
+
+The button next to *Listening* changes the output without dropping the call:
+
+| Output | When it is offered |
+| --- | --- |
+| **Speaker** | Always. It is the initial output |
+| **Phone at the ear** | On phones, with no wired headphones. The screen turns off near your face |
+| **Wired headphones** | When plugged in, by cable or USB. The audio moves to them by itself |
+| **Bluetooth** | With a Bluetooth headset with microphone connected to the phone |
+
+The app remembers the choice. Bluetooth has to be picked the first time, because a
+watch or a car also counts as Bluetooth audio; after that it is used whenever it is
+connected. With Bluetooth you normally talk through the headset microphone too.
+
+To talk with the phone at your ear, press PTT before bringing it close: with the
+screen off, the button does not respond.
+
+If the audio does not come out where you expect, the **Audio** line at the end of
+**Settings** shows the output requested and the one Android is using.
+
+---
+
 ## Language
 
 The app is available in Spanish and English. By default it follows the phone:
@@ -171,8 +194,9 @@ Development details live in `android/README.md`.
   use `wss://` over the Cloudflare tunnel with no port changes.
 - Pairing is one-time. Re-pair only if the Pi address changes or the
   `webrtc_secret` is rotated (the old token stops matching).
-- Devices without telephony (tablets) play RX on the media stream; phones use the
+- Devices without telephony (tablets) play RX on the media stream and Android picks the output; phones use the
   voice-call stream. Both report *No se pudo abrir el audio* if the
   audio engine fails, instead of looking dead.
+- The app is ready for Android 16 and installs on Android 8 or later.
 - Real audio and Bluetooth need a physical phone and the bridge running; the
   emulator only proves the app installs and launches.

@@ -12,6 +12,10 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+# [0.8.0] - 2027-01-01
+
+## Companion para Android: elige por dónde escuchar, también por Bluetooth
+
 ### Añadido
 - **Companion para Android 0.10.0: elegir por dónde escuchar.** Un botón en la
   pantalla de operar cambia entre parlante, teléfono al oído, audífonos con cable
@@ -28,13 +32,16 @@ https://semver.org/lang/es/
   una sugerencia de Guillermo Ismodes Bulnes.
 
 ### Cambiado
-- **Companion para Android 0.8.0, preparado para Android 16.** Las pantallas
+- **La app de Android está preparada para Android 16.** Las pantallas
   respetan las barras del sistema, la cámara y el teclado en los teléfonos
   nuevos. Sigue funcionando desde Android 8.0.
 - **Web Site Chilemon**, en los accesos rápidos, abre la web oficial
   `https://www.chilemon.app/`.
 
 ### Corregido
+- **`start-companion.bat` funciona desde cualquier carpeta.** Una copia suelta en
+  Descargas no encontraba el programa y fallaba; ahora abre el Companion
+  instalado o avisa que falta instalarlo.
 - **El QR de Android entrega la dirección fija del nodo.** Con cable y Wi-Fi
   daba la dirección por la que se abrió el panel; si era la del Wi-Fi, la app
   quedaba sin conexión cuando el router la cambiaba. Si el nodo solo tiene una
