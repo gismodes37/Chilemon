@@ -226,6 +226,7 @@ curl http://127.0.0.1:9091/health
 | `IAX_PHONE_PASS` | *(required)* | IAX2 phone extension secret |
 | `WEBRTC_SECRET` | *(required)* | HMAC signing secret for WS tokens |
 | `ASL_NODE` | `61916` | Target ASL node number for PTT calls |
+| `PTT_MAX_SECONDS` | `180` | Longest single transmission, in seconds (minimum 10) |
 | `NODE_WHITELIST` | *(empty)* | Optional comma/space separated allow-list for node links; empty = every node |
 
 ### PHP Constants (`config/app.php`)

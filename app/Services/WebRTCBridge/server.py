@@ -29,6 +29,7 @@ IAX_PHONE_USER           webrtc-bridge      No       IAX2 registration username
 IAX_PHONE_PASS           —                  No*      IAX2 registration password (required for AMI Originate)
 IAX_HOST                 127.0.0.1          No       Asterisk IAX2 bind address
 IAX_PORT                 4569               No       Asterisk IAX2 UDP port
+PTT_MAX_SECONDS          180                No       Longest single transmission
 LOG_LEVEL                INFO               No       Python log level
 ========================  =================  ======  ===========================
 
@@ -63,6 +64,7 @@ from app.Services.WebRTCBridge.ami_client import AMIClient
 from app.Services.WebRTCBridge.audio import tx_process, rx_process
 from app.Services.WebRTCBridge.link import NodeLinker
 from app.Services.WebRTCBridge.authz import token_identity
+from app.Services.WebRTCBridge.ptt import DEFAULT_MAX_SECONDS, DROP, REKEY, PttGate
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -150,6 +152,7 @@ class BridgeConfig:
         self.iax_phone_pass: str = _env_str("IAX_PHONE_PASS", "")
         self.iax_host: str = _env_str("IAX_HOST", "127.0.0.1")
         self.iax_port: int = _env_int("IAX_PORT", 4569)
+        self.ptt_max_seconds: int = _env_int("PTT_MAX_SECONDS", DEFAULT_MAX_SECONDS)
         # Optional allow-list for node links, mirroring config/app.php's
         # NODE_WHITELIST. Empty = every node allowed (backwards compatible).
         self.node_whitelist: list[str] = [
@@ -209,8 +212,9 @@ class WebRTCBridgeApp:
         # like the dashboard's connect.php.
         self._ws_identities: dict[web.WebSocketResponse, tuple[str, bool]] = {}
 
-        # PTT state
-        self._ptt_active: bool = False
+        # Who is transmitting, and the task that takes them off the air
+        self._ptt = PttGate(config.ptt_max_seconds)
+        self._ptt_watchdog_task: Optional[asyncio.Task[None]] = None
 
         # Keepalive task reference
         self._keepalive_task: Optional[asyncio.Task[None]] = None
@@ -322,7 +326,7 @@ class WebRTCBridgeApp:
             return
         logger.info("IAX2 HANGUP received for active call — resetting state")
         self._active_call = None
-        self._ptt_active = False
+        self._ptt.reset()
         await self._broadcast_status()
 
         # Auto-reoriginate if WS peers still connected
@@ -339,7 +343,11 @@ class WebRTCBridgeApp:
 
     # -- PTT Handlers --
 
-    async def _ptt_key(self) -> None:
+    @property
+    def _ptt_active(self) -> bool:
+        return self._ptt.active
+
+    async def _ptt_key(self, ws: web.WebSocketResponse) -> None:
         """Key the transmitter via DTMF * (simplex toggle).
 
         In Simplex Dumb Phone (S) mode, * toggles PTT on/off.
@@ -349,25 +357,49 @@ class WebRTCBridgeApp:
             logger.warning("PTT key ignored: no active IAX2 call")
             return
 
-        logger.debug("PTT key: sending * (simplex toggle ON)")
-        self._active_call.send_dtmf("*")
-        self._ptt_active = True
+        if not self._ptt.key(ws, asyncio.get_running_loop().time()):
+            # '*' is a toggle: a second one would take the first operator off the air.
+            logger.info("PTT key ignored: the transmitter is already in use")
+            return
 
+        self._transmitter_on()
         await self._broadcast_status()
 
-    async def _ptt_unkey(self) -> None:
-        """Force the transmitter off via DTMF #.
+    def _transmitter_on(self) -> None:
+        """Send '*' and watch over the transmission until it ends."""
+        logger.debug("PTT key: sending * (simplex toggle ON)")
+        self._active_call.send_dtmf("*")
+        if self._ptt_watchdog_task is None or self._ptt_watchdog_task.done():
+            self._ptt_watchdog_task = asyncio.create_task(self._ptt_watchdog())
+
+    async def _ptt_watchdog(self) -> None:
+        """Turn the transmitter off when the operator vanished or talked too long."""
+        loop = asyncio.get_running_loop()
+        while self._ptt.active:
+            await asyncio.sleep(0.25)
+            reason = self._ptt.expired(loop.time())
+            if reason is None:
+                continue
+            logger.warning("PTT released by the bridge: %s", reason)
+            if self._active_call:
+                self._active_call.send_dtmf("#")
+            # Telling a dead peer can block; a new transmission needs its own watch.
+            self._ptt_watchdog_task = None
+            await self._broadcast_status()
+            return
+
+    async def _ptt_unkey(self, ws: web.WebSocketResponse) -> None:
+        """Force the transmitter off via DTMF # when ``ws`` is the one keying it.
 
         '*' toggles in mode S, so a missed key/unkey can leave the node keyed.
         '#' forces app_rpt TX off regardless of the toggle state.
         """
-        if not self._ptt_active:
+        if not self._ptt.release(ws):
             return
 
         logger.debug("PTT unkey: sending # (force transmitter off)")
         if self._active_call:
             self._active_call.send_dtmf("#")
-        self._ptt_active = False
 
         await self._broadcast_status()
 
@@ -435,7 +467,7 @@ class WebRTCBridgeApp:
                 logger.info("Grace period expired — hanging up callno=%d", callno)
                 self._active_call.send_hangup()
                 self._active_call = None
-                self._ptt_active = False
+                self._ptt.reset()
                 await self._broadcast_status()
         except asyncio.CancelledError:
             logger.debug("Grace period cancelled — WS reconnected")
@@ -566,7 +598,8 @@ class WebRTCBridgeApp:
                 {"error": "invalid token"}, status=401
             )
 
-        ws = web.WebSocketResponse()
+        # Without a heartbeat a phone that lost the network looks connected for minutes.
+        ws = web.WebSocketResponse(heartbeat=10)
         await ws.prepare(request)
         self._ws_peers.add(ws)
         self._ws_identities[ws] = identity
@@ -605,7 +638,7 @@ class WebRTCBridgeApp:
                 self._cancel_grace_period()
                 self._active_call.send_hangup()
                 self._active_call = None
-                self._ptt_active = False
+                self._ptt.reset()
             # Trigger AMI Originate to establish inbound IAX2 call
             # Asterisk sends an IAX2 NEW frame to our bridge listener
             try:
@@ -647,16 +680,15 @@ class WebRTCBridgeApp:
                 close_code, len(self._ws_peers),
             )
 
+            # A tab close / network drop delivers no 'ptt unkey' message. Does
+            # nothing unless this peer was the one on the air.
+            await self._ptt_unkey(ws)
+
             # Grace period: keep IAX2 call alive for a while in case
             # the WS reconnects quickly (browser tab refresh, brief network drop).
             # Actual hangup happens only after _ws_grace_period seconds.
             if not self._ws_peers:
                 self._cancel_reoriginate()
-                # A tab close / network drop delivers no 'ptt unkey' message.
-                # Releasing TX first also lets the grace-period branch below
-                # run instead of leaving the call keyed forever.
-                if self._ptt_active:
-                    await self._ptt_unkey()
                 if self._active_call and not self._ptt_active:
                     logger.info(
                         "Last WS peer gone — starting %.0fs grace period for callno=%d",
@@ -682,13 +714,16 @@ class WebRTCBridgeApp:
         if msg_type == "ptt":
             action = payload.get("action", "")
             if action == "key":
-                await self._ptt_key()
+                await self._ptt_key(ws)
             elif action == "unkey":
-                await self._ptt_unkey()
+                await self._ptt_unkey(ws)
 
         elif msg_type == "dtmf":
             digit = payload.get("digit", "")
-            if digit and self._active_call:
+            if "*" in str(digit):
+                # It keys the transmitter: only "ptt" may, so it is always watched.
+                logger.warning("DTMF * refused: use the ptt message")
+            elif digit and self._active_call:
                 self._active_call.send_dtmf(digit)
 
         elif msg_type == "link":
@@ -705,18 +740,24 @@ class WebRTCBridgeApp:
         elif msg_type == "audio_tx":
             # Transmit audio: hex-encoded float32 PCM 16 kHz from browser
             rate = payload.get("rate", 16000)
-            logger.info("audio_tx received: rate=%s, dataLen=%s, active_call=%s, ptt=%s",
+            # 50 frames per second: at INFO this alone wears out the SD card.
+            logger.debug("audio_tx received: rate=%s, dataLen=%s, active_call=%s, ptt=%s",
                         rate, len(payload.get("data", "")),
                         self._active_call is not None, self._ptt_active)
             # PTT is a transmit gate, not just dashboard state. On a duplex=0
             # node any audio on the channel keys the transmitter, so browser
             # mic frames must be dropped unless the operator is actively keyed.
-            if not self._ptt_active:
-                logger.debug("audio_tx dropped: PTT not active")
-                return
             if not self._active_call:
                 logger.debug("audio_tx dropped: no active IAX2 call")
                 return
+            verdict = self._ptt.audio(ws, asyncio.get_running_loop().time())
+            if verdict == DROP:
+                logger.debug("audio_tx dropped: this peer is not transmitting")
+                return
+            if verdict == REKEY:
+                logger.info("PTT keyed again: audio is back and the button is still held")
+                self._transmitter_on()
+                await self._broadcast_status()
             try:
                 pcm_f32_hex = payload.get("data", "")
                 if not pcm_f32_hex:
@@ -915,7 +956,8 @@ def main() -> None:
         config.webrtc_port,
     )
 
-    web.run_app(app, host="0.0.0.0", port=config.webrtc_port)
+    # The access log would write every /ws?token=... to the journal.
+    web.run_app(app, host="0.0.0.0", port=config.webrtc_port, access_log=None)
 
 
 if __name__ == "__main__":
