@@ -63,12 +63,22 @@ final class AslRptService
         $deadline = hrtime(true) + $timeoutMs * 1_000_000;
         do {
             usleep(500_000);
-            if (in_array($remoteNode, self::parseDirectNodesFromStats($this->stats()), true)) {
+            if (self::isLinked($remoteNode, $this->stats(), $this->nodes())) {
                 return true;
             }
         } while (hrtime(true) < $deadline);
 
         return false;
+    }
+
+    /**
+     * `rpt stats` also lists links that are still being set up; `rpt nodes` marks
+     * those with a C prefix.
+     */
+    public static function isLinked(string $remoteNode, string $rawStats, string $rawNodes): bool
+    {
+        return in_array($remoteNode, self::parseDirectNodesFromStats($rawStats), true)
+            && preg_match('/(?<![A-Za-z0-9])C' . preg_quote($remoteNode, '/') . '(?!\d)/', $rawNodes) !== 1;
     }
 
     public function disconnect(string $remoteNode): string
@@ -108,7 +118,8 @@ final class AslRptService
     public static function parseDirectNodesFromStats(string $raw): array
     {
         $matches = [];
-        if (!preg_match('/Nodes currently connected to us\.{3,}:\s*(.*)$/mi', $raw, $matches)) {
+        // Long lists continue on lines that start with just a colon.
+        if (!preg_match('/Nodes currently connected to us\.{3,}:[ \t]*([^\r\n]*(?:\R[ \t]*:[^\r\n]*)*)/i', $raw, $matches)) {
             return [];
         }
 
@@ -118,7 +129,7 @@ final class AslRptService
         }
 
         $nodes = [];
-        foreach (preg_split('/[\s,]+/', $value) as $token) {
+        foreach (preg_split('/[\s,:]+/', $value) as $token) {
             $token = trim($token);
             if ($token === '') {
                 continue;

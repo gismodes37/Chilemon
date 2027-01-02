@@ -57,9 +57,9 @@ final class EchoLinkServiceTest extends TestCase
         self::assertSame('', $empty['call']);
         self::assertFalse($empty['loaded']);
 
-        $ready = $this->service(0, sprintf($fields, 'CA2ABC-L') . "has_password=1\nloaded=1\n")->status();
+        $ready = $this->service(0, sprintf($fields, 'CA2ABC-L') . "has_password=1\nenabled=1\nloaded=1\n")->status();
         self::assertSame(
-            ['call' => 'CA2ABC-L', 'node' => '1', 'name' => 'N', 'qth' => 'Q', 'email' => 'E', 'has_password' => true, 'loaded' => true],
+            ['call' => 'CA2ABC-L', 'node' => '1', 'name' => 'N', 'qth' => 'Q', 'email' => 'E', 'has_password' => true, 'enabled' => true, 'loaded' => true],
             $ready
         );
     }

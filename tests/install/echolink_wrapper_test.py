@@ -133,16 +133,16 @@ require = chan_iax2.so
 """
     assert (node.tmp / "echolink.conf.chilemon-orig").read_text() == ECHOLINK
     assert (node.tmp / "modules.conf.chilemon-orig").read_text() == MODULES
-    assert not list(node.tmp.glob("*.conf.??????"))
+    assert not list(node.tmp.glob(".chilemon.*"))
 
 
 def test_status_never_reveals_the_password(node: Node) -> None:
-    assert node.run("echolink-status").out[-2:] == ["has_password=0", "loaded=0"]
+    assert node.run("echolink-status").out[-3:] == ["has_password=0", "enabled=0", "loaded=0"]
     saved = node.save()
     status = node.run("echolink-status")
     assert status.out == [
         "call=CA2ABC-L", "node=123456", "name=Juan Perez", "qth=La Serena, Chile",
-        "email=ca2abc@example.com", "has_password=1", "loaded=1",
+        "email=ca2abc@example.com", "has_password=1", "enabled=1", "loaded=1",
     ]
     for output in (saved, status):
         assert ACCOUNT["pwd"].encode() not in output.stdout + output.stderr
@@ -198,6 +198,85 @@ def test_reports_when_a_restart_is_needed(node: Node) -> None:
     (node.tmp / "stuck").touch()
     assert node.save().out == ["loaded=1", "restart_needed=1"]
     assert node.run("echolink-disable").out == ["loaded=1", "restart_needed=1"]
+
+
+@pytest.mark.parametrize("pwd", ["abc=", "=", "ab==", "=abc"])
+def test_passwords_with_equal_signs_are_stored_whole(node: Node, pwd: str) -> None:
+    assert node.save(pwd=pwd).returncode == 0
+    assert f"\npwd = {pwd}\n" in node.echolink.read_text()
+
+
+@pytest.mark.parametrize("modules", [None, "load = x.so\n"])
+def test_a_broken_modules_conf_leaves_the_account_untouched(node: Node, modules) -> None:
+    node.modules.unlink()
+    if modules is not None:
+        node._write(node.modules, modules)
+    result = node.save()
+    assert result.returncode == 1
+    assert "modules.conf" in result.stderr.decode()
+    assert node.echolink.read_text() == ECHOLINK
+
+
+def test_enabled_but_not_loaded_is_reported(node: Node) -> None:
+    (node.tmp / "broken").touch()
+    node.save()
+    assert node.run("echolink-status").out[-2:] == ["enabled=1", "loaded=0"]
+    node.run("echolink-disable")
+    assert node.run("echolink-status").out[-2:] == ["enabled=0", "loaded=0"]
+
+
+def test_keys_written_in_another_case_are_replaced(node: Node) -> None:
+    node._write(node.echolink, "[el0]\nCall = OLD\nPWD = old\n")
+    node.save()
+    text = node.echolink.read_text()
+    assert "OLD" not in text and "old" not in text
+
+
+def _as_root(node: Node, prepare: str, inspect: str) -> str:
+    """Run a save as namespace root on tmpfs, where modes and links are real."""
+    account = "".join(f"{k}={v}\n" for k, v in ACCOUNT.items())
+    base = _posix(node.tmp)
+    script = f"""
+set -e
+mount -t tmpfs tmpfs /srv 2>/dev/null || {{ echo SKIP; exit 0; }}
+cp '{base}'/asterisk '{base}'/echolink.conf '{base}'/modules.conf /srv/
+sed 's#{base}#/srv#g' '{base}/wrapper' > /srv/wrapper
+chmod 755 /srv/asterisk; chmod 644 /srv/*.conf
+cd /srv
+# Stand in for the node's asterisk group, which this machine does not have.
+mkdir bin; printf '#!/bin/sh\n' | tee bin/getent > bin/chgrp; chmod 755 bin/*
+export PATH="/srv/bin:$PATH"
+{prepare}
+bash wrapper echolink-save 61916 <<'ACCOUNT' || true
+{account}ACCOUNT
+{inspect}
+"""
+    path = node.tmp / "root.sh"
+    node._write(path, script)
+    result = subprocess.run(
+        ["bash", "-c", f"unshare -rm true || {{ echo SKIP; exit; }}; unshare -rm bash '{_posix(path)}' 2>&1"],
+        capture_output=True,
+    )
+    output = result.stdout.decode()
+    if "SKIP" in output:
+        pytest.skip("user namespaces are not available: " + output)
+    return output
+
+
+def test_the_password_file_and_its_backup_are_not_world_readable(node: Node) -> None:
+    output = _as_root(node, "", "stat -c '%n %a' *.conf *.chilemon-orig; ls -A")
+    assert "echolink.conf 640" in output
+    assert "echolink.conf.chilemon-orig 640" in output
+    assert "modules.conf 644" in output
+    assert ".chilemon." not in output
+
+
+def test_symlinks_are_never_followed(node: Node) -> None:
+    victim = "echo secret > /srv/victim; chmod 644 /srv/victim;"
+    show = "stat -c '%n %a' victim; cat victim"
+    for link in ("echolink.conf.chilemon-orig", "echolink.conf", "modules.conf"):
+        output = _as_root(node, f"{victim} ln -sf /srv/victim {link}", show)
+        assert "victim 644\nsecret\n" in output, link
 
 
 def test_disable_keeps_the_account(node: Node) -> None:

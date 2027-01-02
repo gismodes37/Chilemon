@@ -60,6 +60,13 @@ test('a first setup requires the password', async () => {
   assert.equal(elements['echolink-disable'].hidden.has('d-none'), true);
 });
 
+test('an account waiting for a restart can still be disabled', async () => {
+  const { elements } = setup({ ...ACCOUNT, enabled: true, loaded: false });
+  await elements.echolinkModal.handlers['show.bs.modal']();
+  assert.match(elements['echolink-state'].textContent, /reiniciar/);
+  assert.equal(elements['echolink-disable'].hidden.has('d-none'), false);
+});
+
 test('saving strips accents except from the password', async () => {
   const { elements, posts } = setup(ACCOUNT, { restart_needed: false });
   await elements.echolinkModal.handlers['show.bs.modal']();

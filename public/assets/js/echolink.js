@@ -30,9 +30,11 @@
 
   function showState(status) {
     const state = byId("state");
-    state.textContent = status.loaded ? "Activo" : "Desactivado";
-    state.className = `badge ${status.loaded ? "bg-success" : "bg-secondary"}`;
-    byId("disable").classList.toggle("d-none", !status.loaded);
+    // Enabled but not loaded: Asterisk will start it at its next restart.
+    const pending = status.enabled && !status.loaded;
+    state.textContent = status.loaded ? "Activo" : pending ? "Se activará al reiniciar Asterisk" : "Desactivado";
+    state.className = `badge ${status.loaded ? "bg-success" : pending ? "bg-warning text-dark" : "bg-secondary"}`;
+    byId("disable").classList.toggle("d-none", !status.loaded && !status.enabled);
   }
 
   async function load() {

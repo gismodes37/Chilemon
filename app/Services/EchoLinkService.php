@@ -37,7 +37,7 @@ final class EchoLinkService
     }
 
     /**
-     * @return array{call: string, node: string, name: string, qth: string, email: string, has_password: bool, loaded: bool}
+     * @return array{call: string, node: string, name: string, qth: string, email: string, has_password: bool, enabled: bool, loaded: bool}
      */
     public function status(): array
     {
@@ -50,7 +50,11 @@ final class EchoLinkService
             $status[$field] = $configured ? ($values[$field] ?? '') : '';
         }
 
-        return $status + ['has_password' => $configured, 'loaded' => ($values['loaded'] ?? '0') === '1'];
+        return $status + [
+            'has_password' => $configured,
+            'enabled' => ($values['enabled'] ?? '0') === '1',
+            'loaded' => ($values['loaded'] ?? '0') === '1',
+        ];
     }
 
     /**
@@ -102,7 +106,7 @@ final class EchoLinkService
                 throw new EchoLinkException(self::OUTDATED);
             }
             if (preg_match('/^ERROR:(.+)$/m', $stderr, $match) === 1) {
-                throw new EchoLinkException('No se guardó el cambio: ' . trim($match[1]) . '.');
+                throw new EchoLinkException('El nodo rechazó el cambio: ' . trim($match[1]) . '.');
             }
             throw new \RuntimeException("chilemon-rpt {$arguments[0]} failed (exit={$exitCode}): {$stderr}");
         }
@@ -124,9 +128,10 @@ final class EchoLinkService
      */
     private static function runWrapper(array $arguments, string $stdin): array
     {
-        // Development machines have neither sudo nor Asterisk.
+        // Development machines have neither sudo nor Asterisk. Report the module
+        // as loaded so that connecting to the mocked EchoLink nodes works.
         if (PHP_OS_FAMILY === 'Windows') {
-            return [0, "has_password=0\nloaded=0\nrestart_needed=1\n", ''];
+            return [0, "has_password=0\nenabled=1\nloaded=1\nrestart_needed=0\n", ''];
         }
 
         $process = proc_open(

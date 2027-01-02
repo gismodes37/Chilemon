@@ -17,10 +17,10 @@ Tests: `python -m pytest tests/`, `php phpunit.phar`, `node --test tests/js/`.
 
 ## Tasks
 
-- [ ] T1 (S3, S4) wrapper verbs `echolink-status|save|disable` — inline
-- [ ] T2 (S1-S4) service, endpoint, modal, docs — inline
-- [ ] T3 (S5) confirm the link in `connect.php` — inline
-- [ ] T4 independent verification (high-risk items 2 and 5)
+- [x] T1 (S3, S4) wrapper verbs `echolink-status|save|disable` — inline
+- [x] T2 (S1-S4) service, endpoint, modal, docs — inline
+- [x] T3 (S5) confirm the link in `connect.php` — inline
+- [x] T4 independent verification (high-risk items 2 and 5)
 - [ ] T5 check on the real node: hot load of the module, login, connection (user)
 
 ## Log
@@ -28,3 +28,5 @@ Tests: `python -m pytest tests/`, `php phpunit.phar`, `node --test tests/js/`.
 - L1 (2027-01-02, user): "Podemos crear un modal que nos permita configurar nuestra cuenta de echolink, con un boton en la sección de accesos rapidos?" — then "sí, avanza con el modal de EchoLink".
 - L2: node 61916 reported `0 modules loaded` for echolink; recent activity showed `connect` anyway.
 - L3: `chan_echolink` implements `unload_module`, so new settings apply with unload + load instead of a restart. Field limits in the C source: call 11, pwd 15, name/qth/email 31 characters.
+- L4: independent verification of `d8575c6` found 7 defects (password ending in `=` truncated, no way to disable while a restart was pending, partial save without `[modules]`, symlink followed when tightening the backup, readable temporary file, dev mock blocking EchoLink, truncated backup on a full disk). All fixed; each one in the wrapper that can be reproduced has a regression test.
+- L5: `waitForLink` ignores links marked `C` (connecting) in `rpt nodes` and the stats parser accepts continuation lines. Both formats need confirmation on the real node (T5).

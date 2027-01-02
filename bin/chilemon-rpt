@@ -69,7 +69,7 @@ echolink_get() {
             sub(/^>/, "", value)
             gsub(/^[ \t]+|[ \t\r]+$/, "", name)
             gsub(/^[ \t]+|[ \t\r]+$/, "", value)
-            if (name == ENVIRON["KEY"]) { print value; exit }
+            if (tolower(name) == ENVIRON["KEY"]) { print value; exit }
         }
     ' "$ECHOLINK_CONF"
 }
@@ -85,53 +85,77 @@ echolink_loaded() {
         | grep -F "$ECHOLINK_MODULE" | grep -v 'Not Running' | grep -q 'Running'
 }
 
-# Replaces $1 with the contents of $2. The first version ever seen is kept as
-# <file>.chilemon-orig. echolink.conf holds a plain-text password, so "private"
-# leaves it readable only by its owner and the asterisk group.
-echolink_install() {
-    local target="$1" source="$2" privacy="${3:-}"
+# The module line that Asterisk will obey at its next start.
+echolink_enabled() {
+    [ -f "$MODULES_CONF" ] \
+        && grep -Eq "^[[:space:]]*(load|require|preload)[[:space:]]*=>?[[:space:]]*chan_echolink(\.so)?[[:space:]]*(;.*)?$" "$MODULES_CONF"
+}
+
+# Work happens inside a root-only directory next to the files: the asterisk user
+# may own /etc/asterisk, so nothing is written through a path it could swap for a
+# symlink, and the password is never in a readable temporary file.
+echolink_stage() {
+    local file
+    for file in "$ECHOLINK_CONF" "$MODULES_CONF"; do
+        [ ! -L "$file" ] || echolink_fail "$file es un enlace simbólico; revísalo por SSH"
+    done
+    umask 077
+    STAGE="$(mktemp -d "${MODULES_CONF%/*}/.chilemon.XXXXXX")" \
+        || echolink_fail 'no se pudo escribir en la configuración de Asterisk'
+    trap 'rm -rf -- "$STAGE"' EXIT
+    cd "$STAGE" || echolink_fail 'no se pudo escribir en la configuración de Asterisk'
+}
+
+# Gives the staged file $1 the owner and mode of $2. echolink.conf holds a
+# plain-text password, so "private" limits it to its owner and the asterisk group.
+echolink_own() {
+    local staged="$1" target="$2" privacy="$3"
     if [ -f "$target" ]; then
-        if [ ! -e "$target.chilemon-orig" ]; then
-            cp -p "$target" "$target.chilemon-orig" || return 1
+        chown --reference="$target" "$staged" || return 1
+    fi
+    if [ "$privacy" = 'private' ]; then
+        if getent group asterisk >/dev/null; then
+            chgrp asterisk "$staged" || return 1
         fi
-        chown --reference="$target" "$source" && chmod --reference="$target" "$source" || return 1
+        chmod 640 "$staged"
     else
-        chmod 640 "$source" || return 1
+        chmod --reference="$target" "$staged"
     fi
-    if [ "$privacy" = 'private' ] && getent group asterisk >/dev/null; then
-        chgrp asterisk "$source" && chmod 640 "$source" || return 1
-        if [ -e "$target.chilemon-orig" ]; then
-            chmod o-rwx "$target.chilemon-orig" || return 1
-        fi
+}
+
+# Replaces $2 with the staged file $1. The first version ever seen is kept as
+# <file>.chilemon-orig.
+echolink_install() {
+    local staged="$1" target="$2" privacy="${3:-}"
+    if [ -f "$target" ] && [ ! -e "$target.chilemon-orig" ]; then
+        cat "$target" > orig || return 1
+        echolink_own orig "$target" "$privacy" || return 1
+        mv -fT orig "$target.chilemon-orig" || return 1
     fi
-    mv -f "$source" "$target"
+    echolink_own "$staged" "$target" "$privacy" || return 1
+    mv -fT "$staged" "$target"
 }
 
 # $1 = load | noload. Touches only the chan_echolink line.
 echolink_set_module() {
-    local tmp
-    [ -f "$MODULES_CONF" ] || return 1
-    tmp="$(mktemp "$MODULES_CONF.XXXXXX")" || return 1
-    if LINE="$1 = $ECHOLINK_MODULE" awk '
+    LINE="$1 = $ECHOLINK_MODULE" awk '
         /^[ \t]*(load|noload|require|preload)[ \t]*=>?[ \t]*chan_echolink(\.so)?[ \t\r]*(;.*)?$/ { next }
         { print }
         /^[ \t]*\[modules\]/ && !done { print ENVIRON["LINE"]; done = 1 }
-        END { exit !done }
-    ' "$MODULES_CONF" > "$tmp" && echolink_install "$MODULES_CONF" "$tmp"; then
-        return 0
-    fi
-    rm -f "$tmp"
-    return 1
+        END { if (!done) exit 3 }
+    ' "$MODULES_CONF" > modules && echolink_install modules "$MODULES_CONF"
 }
 
 # The settings arrive on stdin, one key=value per line, so that the password
 # never shows up in the process list or in the sudo log.
 echolink_save() {
-    local LC_ALL=C key value tmp
+    local LC_ALL=C line value
     local call='' pwd='' name='' qth='' email='' node=''
 
-    while IFS='=' read -r key value; do
-        case "$key" in
+    # Split by hand: with IFS='=' read drops a trailing "=" of the password.
+    while IFS= read -r line; do
+        value="${line#*=}"
+        case "${line%%=*}" in
             call)  call="$value" ;;
             pwd)   pwd="$value" ;;
             name)  name="$value" ;;
@@ -158,7 +182,11 @@ echolink_save() {
         pwd="$(echolink_get pwd)"
     fi
 
-    tmp="$(mktemp "$ECHOLINK_CONF.XXXXXX")" || echolink_fail 'no se pudo escribir la configuración'
+    # Check both files before changing either one.
+    grep -Eq '^[[:space:]]*\[modules\]' "$MODULES_CONF" 2>/dev/null \
+        || echolink_fail 'modules.conf no existe o no tiene la sección [modules]; revísalo por SSH'
+    echolink_stage
+
     # A node without the file gets a minimal one; the driver has its own defaults.
     if [ -f "$ECHOLINK_CONF" ]; then cat "$ECHOLINK_CONF"; else
         printf '%s\n' '[el0]' 'maxstns = 20' 'rtcptimeout = 10' 'context = radio-secure' \
@@ -181,18 +209,17 @@ echolink_save() {
             if (inside && !done) { account(); done = 1 }
             next
         }
-        inside && /^[ \t]*(call|pwd|name|qth|email|node|astnode)[ \t]*=/ { next }
+        inside && tolower($0) ~ /^[ \t]*(call|pwd|name|qth|email|node|astnode)[ \t]*=/ { next }
         { print }
-        END { exit !done }
-    ' > "$tmp"
-    if [ "${PIPESTATUS[1]}" -ne 0 ]; then
-        rm -f "$tmp"
-        echolink_fail 'echolink.conf no tiene la sección [el0]; revísalo por SSH'
-    fi
-    if ! echolink_install "$ECHOLINK_CONF" "$tmp" private; then
-        rm -f "$tmp"
-        echolink_fail 'no se pudo escribir la configuración'
-    fi
+        END { if (!done) exit 3 }
+    ' > account
+    case "${PIPESTATUS[1]}" in
+        0) ;;
+        3) echolink_fail 'echolink.conf no tiene la sección [el0]; revísalo por SSH' ;;
+        *) echolink_fail 'no se pudo escribir la configuración; revisa el espacio en disco' ;;
+    esac
+    echolink_install account "$ECHOLINK_CONF" private \
+        || echolink_fail 'no se pudo escribir la configuración; revisa el espacio en disco'
 }
 
 echolink_lock() {
@@ -206,6 +233,7 @@ case "$CMD" in
             printf '%s=%s\n' "$key" "$(echolink_get "$key")"
         done
         echolink_has_password && echo 'has_password=1' || echo 'has_password=0'
+        echolink_enabled && echo 'enabled=1' || echo 'enabled=0'
         echolink_loaded && echo 'loaded=1' || echo 'loaded=0'
         ;;
 
@@ -213,7 +241,7 @@ case "$CMD" in
         require_node_id 'local' "$LOCAL"
         echolink_lock
         echolink_save
-        echolink_set_module load || echolink_fail 'no se pudo activar el módulo en modules.conf'
+        echolink_set_module load || echolink_fail 'la cuenta quedó guardada, pero no se pudo activar el módulo en modules.conf'
         # The driver has no reload: unload and load applies the new account
         # without restarting Asterisk.
         if echolink_loaded; then
@@ -234,6 +262,7 @@ case "$CMD" in
 
     echolink-disable)
         echolink_lock
+        echolink_stage
         echolink_set_module noload || echolink_fail 'no se pudo desactivar el módulo en modules.conf'
         if echolink_loaded; then
             "$ASTERISK_BIN" -rx "module unload $ECHOLINK_MODULE" >/dev/null 2>&1
