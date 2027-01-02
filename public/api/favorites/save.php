@@ -5,10 +5,12 @@ require_once __DIR__ . '/../../../config/app.php';
 require_once ROOT_PATH . '/app/Auth/Auth.php';
 require_once ROOT_PATH . '/app/Core/Database.php';
 require_once ROOT_PATH . '/app/Core/RateLimiter.php';
+require_once ROOT_PATH . '/app/Services/FavoriteStore.php';
 
 use App\Auth\Auth;
 use App\Core\Database;
 use App\Core\RateLimiter;
+use App\Services\FavoriteStore;
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -36,6 +38,8 @@ try {
 }
 
 $node = trim((string)($_POST['node_id'] ?? ''));
+// Set when an existing favorite is being edited: its id before the change.
+$original = trim((string)($_POST['original_node_id'] ?? ''));
 $alias = trim((string)($_POST['alias'] ?? ''));
 $desc = trim((string)($_POST['description'] ?? ''));
 
@@ -58,20 +62,11 @@ try {
     $db = Database::getConnection();
     $uid = Auth::getUserId();
 
-    // upsert SQLite
-    $stmt = $db->prepare("
-        INSERT INTO favorites (user_id, node_id, alias, description)
-        VALUES (:uid, :node, :alias, :desc)
-        ON CONFLICT(user_id, node_id) DO UPDATE SET
-            alias = excluded.alias,
-            description = excluded.description
-    ");
-    $stmt->execute([
-        ':uid' => $uid,
-        ':node' => $node,
-        ':alias' => ($alias === '' ? null : $alias),
-        ':desc' => ($desc === '' ? null : $desc),
-    ]);
+    if (!(new FavoriteStore($db))->save($uid, $node, $alias, $desc, $original)) {
+        http_response_code(409);
+        echo json_encode(['success' => false, 'error' => "El nodo {$node} ya está en tus favoritos"], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 
     echo json_encode(['success' => true, 'node_id' => $node], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {

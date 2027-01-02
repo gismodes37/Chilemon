@@ -1048,6 +1048,8 @@ function setupFavoritesModal() {
           node_id,
           alias,
           description,
+          original_node_id:
+            document.getElementById("fav_node_id")?.dataset.original || "",
         });
 
         favoritesClearForm(); // limpiar formulario tras guardar
@@ -1079,7 +1081,7 @@ function favoritesClearForm() {
   const b = document.getElementById("fav_alias");
   const c = document.getElementById("fav_desc");
 
-  if (a) { a.value = ""; a.disabled = false; }
+  if (a) { a.value = ""; a.dataset.original = ""; }
   if (b) b.value = "";
   if (c) c.value = "";
 
@@ -1237,10 +1239,15 @@ function _favBindRowEvents(tbody) {
       const alias = btn.getAttribute("data-fav-alias") || "";
       const desc = btn.getAttribute("data-fav-desc") || "";
 
-      document.getElementById("fav_node_id").value = node;
+      const nodeInput = document.getElementById("fav_node_id");
+      nodeInput.value = node;
+      // Lets the API rename this favorite instead of adding a second one.
+      nodeInput.dataset.original = node;
       document.getElementById("fav_alias").value = alias;
       document.getElementById("fav_desc").value = desc;
-      document.getElementById("fav_node_id").disabled = true;
+      // The form sits above the list, out of view on long lists.
+      nodeInput.scrollIntoView({ block: "center" });
+      nodeInput.focus();
 
       const submitBtn = document.querySelector('#favForm button[type="submit"]');
       if (submitBtn) {
