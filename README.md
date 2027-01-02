@@ -63,7 +63,7 @@ ChileMon currently includes:
 - Remote node connection and disconnection
 - Real-time visualization of connected nodes
 - Node statistics obtained from Asterisk
-- Modal window to visualize the linked node network
+- Linked node network in the main table: direct nodes and nodes visible through them
 - Favorite node management
 - Recent activity logging
 - Secure command execution through a wrapper
@@ -244,6 +244,18 @@ ChileMon **does not replace Supermon**, but instead offers a modern alternative 
 ### Node network
 
 ![Network](docs/assets/img/network.png)
+
+Nodes marked `DIRECTO` are linked to the local node; those marked `VISIBLE` are reached through them.
+
+### Light and AllStar themes
+
+![Light theme](docs/assets/img/theme-light.png)
+
+![AllStar theme](docs/assets/img/theme-allstar.png)
+
+### Weather station
+
+![Weather station](docs/assets/img/weather.png)
 
 ### Favorites
 

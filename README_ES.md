@@ -64,7 +64,7 @@ ChileMon actualmente incluye:
 - Conexión y desconexión de nodos remotos
 - Visualización de nodos conectados en tiempo real
 - Estadísticas del nodo obtenidas desde Asterisk
-- Modal para visualizar la red de nodos enlazados
+- Red de nodos enlazados en la tabla principal: nodos directos y nodos visibles a través de ellos
 - Gestión de nodos favoritos
 - Registro de actividad reciente
 - Ejecución segura de comandos mediante wrapper
@@ -241,7 +241,19 @@ ChileMon **no reemplaza Supermon**, sino que ofrece una alternativa moderna para
 
 ### Red de nodos
 
-![Network](docs/assets/img/network.png)
+![Red de nodos](docs/assets/img/network.png)
+
+Los nodos marcados `DIRECTO` están enlazados al nodo local; los marcados `VISIBLE` se alcanzan a través de ellos.
+
+### Temas claro y AllStar
+
+![Tema claro](docs/assets/img/theme-light.png)
+
+![Tema AllStar](docs/assets/img/theme-allstar.png)
+
+### Estación Meteorológica
+
+![Estación Meteorológica](docs/assets/img/weather.png)
 
 ### Favoritos
 
