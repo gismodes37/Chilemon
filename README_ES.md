@@ -13,7 +13,7 @@ Modern dashboard for monitoring and controlling AllStarLink nodes
 </p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-0.4.0-brightgreen">
+<img src="https://img.shields.io/badge/version-0.8.1-brightgreen">
 <img src="https://img.shields.io/badge/php-8.2+-blue">
 <img src="https://img.shields.io/badge/database-SQLite-green">
 <img src="https://img.shields.io/badge/ASL3-compatible-green">
@@ -72,10 +72,13 @@ ChileMon actualmente incluye:
 - **Sistema de autenticación con roles** (admin/user)
 - **Panel de administración** para gestión de usuarios e info del sistema
 - **Health check endpoint** (`/api/health.php`)
-- **Rate limiting** en todos los endpoints API
+- **Rate limiting** en los endpoints API que consultan o controlan el nodo
 - **Node whitelist** para control de connect/disconnect
 - **Protección CSRF** en todos los formularios
-- **Puente de Audio WebRTC** — Push-to-Talk (PTT) desde el navegador
+- **Push-to-Talk (PTT) desde el navegador** — Permite hablar desde el dashboard con el Companion de Windows, con botón PTT flotante o fijo
+- **Companion para Android** — Permite escuchar, transmitir y enlazar nodos desde el teléfono; se vincula con un código QR y está en español e inglés
+- **Protección de la transmisión** — El puente suelta el PTT si el teléfono que transmite se desconecta o deja de enviar audio, y limita cada transmisión a 3 minutos
+- **Aviso de actualización** — El dashboard avisa cuando hay una versión nueva y un administrador la aplica desde ahí
 - **Inversión de Dirección IAX2** — Bridge como servidor IAX2 para compatibilidad ASL3
 - **🗺️ Mapa de instalaciones** — Mapa comunitario opt-in que muestra todos los nodos ChileMon (Leaflet + OpenStreetMap)
 - **Selector de mapa interactivo** — Clic para fijar coordenadas en el modal de registro con marcador arrastrable
@@ -91,13 +94,13 @@ ChileMon actualmente incluye:
 ChileMon fue diseñado con los siguientes principios:
 
 - **No interferir con AllStarLink**
-- **No modificar Asterisk**
+- **Modificar Asterisk lo menos posible**
 - **No reemplazar Supermon**
 - **Ser una herramienta modular**
 - **Ser fácil de instalar**
 - **Ser seguro**
 
-ChileMon funciona como un **módulo adicional**, sin alterar la instalación base del nodo.
+ChileMon funciona como un **módulo adicional**. Durante la instalación agrega sus propias secciones a archivos de `/etc/asterisk` (puente de audio y Companions) y reinicia Asterisk; el desinstalador quita esas secciones.
 
 ---
 
@@ -107,7 +110,7 @@ ChileMon está construido utilizando tecnologías simples y robustas.
 
 ### Backend
 
-- PHP 8+
+- PHP 8.2+
 - SQLite
 
 ### Frontend
@@ -120,11 +123,10 @@ ChileMon está construido utilizando tecnologías simples y robustas.
 
 - Apache
 
-### Puente WebRTC
+### Audio
 
-- Python 3.11+ (aiortc + aiohttp + websockets)
-- WebSocket para audio en tiempo real
-- Protocolo IAX2 para integración con Asterisk
+- **Puente de audio** (servicio `chilemon-webrtc`, Python 3.11+): WebSocket en el puerto 9091 para la app de Android, IAX2 hacia Asterisk
+- **Companion de Windows** (Python 3.11+): audio para el PTT del navegador, IAX2 directo a Asterisk
 
 ---
 
@@ -140,10 +142,12 @@ En su lugar utiliza un wrapper seguro:
 
 Este wrapper permite ejecutar únicamente comandos específicos:
 
-- rpt nodes
-- rpt stats
-- rpt connect
-- rpt disconnect
+- `nodes` y `stats`: leen el estado del nodo
+- `connect` y `disconnect`: enlazan o desenlazan un nodo
+- `git-fetch`, `git-compare` y `git-pull`: buscan y aplican actualizaciones de ChileMon
+- `sys-restart-webrtc` y `sys-reload-apache`: aplican una actualización a los servicios en marcha
+
+Los números de nodo solo admiten dígitos. Apagar el equipo o reiniciar Asterisk no está disponible desde la web.
 
 Los comandos se ejecutan mediante una regla sudo restringida para el usuario:
 
@@ -155,8 +159,8 @@ Esto evita la ejecución arbitraria de comandos en el sistema.
 
 ### Características de seguridad adicionales
 
-- **Roles de usuario**: Admin y usuario regular. Panel admin (`/admin.php`) restringido a administradores
-- **Rate limiting**: Middleware reutilizable que limita los endpoints API para prevenir abuso
+- **Roles de usuario**: Admin y usuario regular. Solo los administradores pueden abrir el panel admin (`/admin.php`) y conectar o desconectar nodos
+- **Rate limiting**: Middleware reutilizable que limita los endpoints API que consultan o controlan el nodo
 - **Protección CSRF**: Cada formulario incluye un token CSRF por sesión validado con comparación timing-safe
 - **Session hardening**: Modo estricto, cookies HTTP-only, SameSite=Lax, timeout de inactividad
 - **Node whitelist**: Restringir qué nodos pueden conectarse/desconectarse desde el dashboard
@@ -323,7 +327,7 @@ El instalador ejecuta **14 pasos**:
 10. Configurar el alias de Apache
 11. Habilitar el proxy WebSocket de Apache
 12. Validar módulos PHP e inicializar la base de datos
-13. **Instalar el puente WebRTC** (PTT desde el navegador — aiohttp, aiortc, websockets, servicio systemd)
+13. **Instalar el puente de audio** (app de Android — aiohttp, aiortc, websockets, servicio systemd)
 14. Crear el usuario administrador (NUEVO) o ejecutar la verificación (ACTUALIZACIÓN)
 
 > ⚠️ **Instalación NUEVA**: El instalador detecta solo el número de nodo en `/etc/asterisk/rpt.conf` y las credenciales AMI en `/etc/asterisk/manager.conf` — nunca te pide la clave AMI. Después hace cuatro preguntas, cada una prellenada con su valor detectado: número de nodo, servidor (URL de acceso), texto del encabezado y URL del hub del mapa. Presioná `Enter` para aceptar un valor o escribilo para cambiarlo. El usuario y la contraseña web los elegís vos en el paso 14.
@@ -332,7 +336,7 @@ El instalador ejecuta **14 pasos**:
 
 > 🗺️ **Mapa de instalaciones (opcional)**: Durante una instalación NUEVA se te pregunta por una **URL de hub**. Si tenés una instancia ChileMon Hub, ingresá su URL (ej: `http://192.168.0.111`) para registrar el nodo en el mapa comunitario. Si no, presioná Enter.
 
-> 🎯 **Puente de Audio WebRTC**: El puente para hablar por radio desde el navegador se instala automáticamente en el paso 13. Los secretos IAX2 y WebRTC los **genera el instalador** y los propaga a `config/local.php`, `iax.conf` y `/etc/default/chilemon-webrtc` — no hace falta editar esos archivos a mano.
+> 🎯 **Puente de audio**: El puente que usa la app de Android se instala automáticamente en el paso 13. El PTT del navegador usa el Companion de Windows, descrito más abajo. Los secretos IAX2 y WebRTC los **genera el instalador** y los propaga a `config/local.php`, `iax.conf` y `/etc/default/chilemon-webrtc` — no hace falta editar esos archivos a mano.
 
 Después de instalar, abrí `http://<ip-de-tu-pi>/chilemon` e ingresá con el usuario administrador creado en el paso 14.
 
@@ -387,13 +391,17 @@ Para desinstalar el companion por completo — para una prueba limpia o cambiar 
 
 ### 📱 Companion Android (APK)
 
-App nativa para llevar el audio de radio al teléfono, como alternativa al Companion de Windows. Es un cliente delgado del puente `/ws`: el Pi sigue haciendo AMI Originate, IAX2 y conversión de audio.
+App nativa para llevar el audio de radio al teléfono, como alternativa al Companion de Windows. La versión 0.10.0 requiere Android 8.0 o superior y está en español e inglés. Es un cliente delgado del puente `/ws`: el Pi sigue haciendo AMI Originate, IAX2 y conversión de audio.
 
 1. En el dashboard, abrí el desplegable **Companion App** y elegí **Android (APK)**. Se descarga `chilemon-companion.apk`.
 2. Pasá el APK al teléfono y tocalo. Si Android lo pide, habilitá **"Instalar apps desconocidas"**.
 3. Abrí **ChileMon Companion**, concedé el **micrófono** y tocá **Escanear el código**.
 4. En el dashboard usá **Companion App → Android: vincular con QR** y escaneá el código — con el botón **Escanear el código** de la app o con la **cámara del teléfono** (Android abre ChileMon Companion y pide confirmación): la app guarda host + token y se conecta sola.
 5. Mantené **PTT** para transmitir; soltá para recibir.
+
+La app también permite enlazar y desenlazar nodos (solo administradores) y elegir por dónde escuchar: parlante, teléfono al oído, audífonos con cable o USB, o Bluetooth.
+
+Cada transmisión dura como máximo 3 minutos. Si el teléfono se queda sin red, el nodo deja de transmitir en unos 2 segundos. El límite se cambia con `PTT_MAX_SECONDS` en `/etc/default/chilemon-webrtc`.
 
 El QR contiene `chilemon://pair?host=<host>&token=<usuario:hex>` y lo genera el dashboard autenticado; la app no lleva ningún token compilado. Si el teléfono no tiene cámara, el mismo modal muestra **Host** y **Token** con **Copiar** para pegarlos a mano.
 
@@ -409,6 +417,8 @@ Documentación completa: `docs/android_companion_ES.md`.
 
 `main` es la rama instalable. Los comandos de arriba siempre la usan, así que no hace falta elegir una rama o un tag manualmente.
 
+Las actualizaciones se aplican desde el dashboard: el aviso del administrador empieza a parpadear cuando llega un commit nuevo a `main`, y al hacer clic se abre la confirmación. No conviene programar un `git pull` automático (por ejemplo, con cron): instalaría los cambios antes del aviso y sin confirmación.
+
 ---
 
 ## 🖥️ Opción 3: Máquina Virtual con Debian 13 + ASL3 + ChileMon
@@ -419,7 +429,7 @@ Para un sistema limpio y dedicado sin tocar tu instalación actual. Ideal para p
 - **VirtualBox**, **Proxmox VE**, o **VMware** — el que prefieras
 - **SO invitado**: Debian 13 (Trixie) — descargar desde [debian.org](https://www.debian.org)
 - **Mínimo**: 1 CPU, 1 GB RAM, 10 GB disco
-- **Red**: Bridged o NAT con reenvío de puertos (80/443 para el dashboard, 4569 para IAX2, 5038 para AMI)
+- **Red**: Bridged o NAT con reenvío de puertos (TCP 80 para el dashboard, UDP 4569 para IAX2, TCP 9091 para la app de Android). El puerto 5038 (AMI) no debe exponerse: ChileMon solo lo usa dentro del nodo
 
 #### 3.2 Instalar Debian 13
 Seguí la instalación estándar de Debian 13. Recomendado: solo entorno base (sin escritorio) para máxima compatibilidad con ASL3.
@@ -439,7 +449,7 @@ curl -fsSL https://raw.githubusercontent.com/gismodes37/Chilemon/main/install/bo
 > El instalador detecta automáticamente modo NUEVO vs ACTUALIZACIÓN. En modo NUEVO pide número de nodo, servidor, texto del encabezado y URL del hub del mapa — cada uno prellenado con su valor detectado, así que `Enter` lo acepta. Las credenciales AMI se detectan en `/etc/asterisk/manager.conf` y nunca se piden. Si se corta la SSH, reconectá y volvé a ejecutar el mismo comando: el instalador continúa sin romper nada.
 
 #### 3.5 Acceder al Dashboard
-Abrí `http://<ip-de-tu-vm>/chilemon` — PTT desde el navegador incluido 🇨🇱
+Abrí `http://<ip-de-tu-vm>/chilemon`. Para hablar desde el navegador hace falta instalar el Companion de Windows 🇨🇱
 
 ---
 
@@ -447,17 +457,23 @@ Abrí `http://<ip-de-tu-vm>/chilemon` — PTT desde el navegador incluido 🇨�
 
     chilemon/
       │
+      ├── android/              ← App Companion y desinstalador (Kotlin)
       ├── app/
-      │   ├── Asterisk/         ← AslRptService, NodeTracker
+      │   ├── Asterisk/         ← AmiClient, AmiService, NodeTracker
       │   ├── Auth/             ← Auth (login, csrf, roles)
-      │   ├── Controllers/      ← Dashboard, NodeApi
-      │   ├── Core/             ← Database, RateLimiter
-      │   ├── Services/         ← AslRptService (legacy compat), WebRTCBridge
-      │   │   └── WebRTCBridge/ ← Python bridge (ami_client, iax2, audio, server)
+      │   ├── Companion/        ← Instalador del Companion de Windows
+      │   ├── Controllers/      ← Dashboard, NodeApi, Map, System
+      │   ├── Core/             ← Database, NodeLogger, RateLimiter
+      │   ├── Helpers/          ← LanAddress, System
+      │   ├── Services/         ← AslRptService, UpdateService, WeatherService
+      │   │   └── WebRTCBridge/ ← Puente de audio en Python (ami_client, iax2, audio, ptt, server)
       │   └── Views/            ← auth/login.view.php
       │
+      ├── companion/            ← Companion de Windows (Python)
+      │
       ├── config/
-      │   ├── app.php           ← Bootstrap + AMI + seguridad
+      │   ├── app.php           ← Bootstrap, versión, AMI y seguridad
+      │   ├── local.php         (no versionar)
       │   └── database.php
       │
       ├── data/
@@ -487,14 +503,14 @@ Abrí `http://<ip-de-tu-vm>/chilemon` — PTT desde el navegador incluido 🇨�
       │   └── views/
       │       └── partials/     ← head, header, footer, scripts
       │
-      ├── tests/                ← Pruebas PHPUnit
+      ├── tests/                ← Pruebas PHPUnit, pytest y Node
       ├── install/
       ├── bin/
       ├── phpunit.xml.dist
       ├── README.md
       ├── README_ES.md
       ├── CHANGELOG.md
-      ├── LICENSE.md
+      ├── LICENSE
       └── .gitignore
 
 
@@ -502,13 +518,13 @@ Abrí `http://<ip-de-tu-vm>/chilemon` — PTT desde el navegador incluido 🇨�
 
 # 📈 Roadmap
 
-<img alt="Static Badge" src="https://img.shields.io/badge/Version-0.4.0-brightgreen">
+<img alt="Static Badge" src="https://img.shields.io/badge/Version-0.8.1-brightgreen">
 
-**Release Actual** — Overhaul de seguridad, PTT Audio Bridge, inversión IAX2, rate limiting, CSRF, roles, panel admin, health check, mapa de instalaciones (hub + registro de agentes), selector de mapa interactivo con geocodificación de direcciones
+**Release actual** — PTT del navegador con el Companion de Windows, Companion para Android con elección de salida de audio, protección de la transmisión, clima de la estación, tema AllStar, mapa comunitario y pruebas automáticas
 
-<img alt="Static Badge" src="https://img.shields.io/badge/Version-0.5.x-blue">
+<img alt="Static Badge" src="https://img.shields.io/badge/Version-Siguiente-blue">
 
-**Siguiente** — Despliegue y pruebas en producción, TURN/STUN para PTT remoto, HTTPS/WSS, sesiones multiusuario, imagen production
+**Siguiente** — PTT remoto, HTTPS/WSS, sesiones multiusuario, imagen production
 
 <img alt="Static Badge" src="https://img.shields.io/badge/Version-1.0-green">
 
@@ -517,6 +533,31 @@ Abrí `http://<ip-de-tu-vm>/chilemon` — PTT desde el navegador incluido 🇨�
 ---
 
 # 📦 Releases
+
+Historial completo: [CHANGELOG.md](CHANGELOG.md).
+
+## v0.8.1
+- **El nodo ya no se queda transmitiendo**: el PTT se suelta si se desconecta quien transmite, y un teléfono sin red deja de transmitir en unos 2 segundos
+- **Límite de 3 minutos** por transmisión desde la app de Android
+- Un segundo teléfono ya no corta la transmisión del primero
+
+## v0.8.0
+- **Companion para Android 0.10.0**: elección entre parlante, teléfono al oído, audífonos con cable o USB y Bluetooth; en español e inglés
+- **PTT flotante o fijo** en el dashboard
+- El QR para vincular Android entrega la dirección fija del nodo
+
+## v0.7.0
+- **Companion para Android**: diseño nuevo, transmisión operativa y llamada que se reabre sola si se pierde el enlace con Asterisk
+- Android y el Companion de Windows funcionan a la vez
+
+## v0.6.0
+- **Clima de la estación**: pronóstico, riesgo estimado para la antena y propagación HF
+- **Tema AllStar**, en modo claro y oscuro
+- El hub del mapa comunitario pasa a `https://hub.chilemon.app`
+- Token CSRF obligatorio para conectar y desconectar nodos
+
+## v0.5.x
+- **Companion para Android**: primeras versiones, con descarga desde el propio nodo, vinculación por QR y enlace de nodos
 
 ## v0.4.0
 - **Puente de Audio WebRTC**: Push-to-Talk (PTT) desde el navegador vía puente Python — audio WebRTC desde el dashboard a Asterisk IAX2
@@ -588,6 +629,12 @@ También puedes apoyar el proyecto colaborando con código, reportando errores o
 
 ---
 
+
+# 🛟 Soporte
+
+Solución de problemas, preguntas frecuentes y cómo reportar un error: [guía de soporte](docs/soporte.md).
+
+---
 
 # 🤝 Contribuciones
 
