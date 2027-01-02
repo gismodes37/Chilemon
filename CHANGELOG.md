@@ -12,6 +12,10 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+### Agregado
+- **Iniciar y detener la App Companion desde archivos descargables.** La ventana
+  Settings ofrece `start-companion.bat` y `stop-companion.bat`, y ahora es más ancha.
+
 ### Corregido
 - **Las ventanas del panel se leen en todos los temas.** En el tema claro casi no se
   veían los textos de ayuda ni los ejemplos de los campos, y en los temas AllStar

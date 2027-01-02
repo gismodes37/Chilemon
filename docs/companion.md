@@ -76,6 +76,8 @@ When a user decides to stop using ChileMon, run `companion/uninstall-companion.b
 
 The Windows firewall rule `ChileMon Companion IAX2` is removed directly with `Remove-NetFirewallRule` when the uninstaller runs as administrator. This happens **before** any file is deleted, so a complete uninstall cannot leave the rule behind. Otherwise it does not fail: it prints the exact command to run from an elevated PowerShell.
 
+**Settings** in the dashboard also offers `start-companion.bat` and `stop-companion.bat` for download (`public/api/companion-script.php`, login required). They work from any folder; starting requires the Companion to be installed already.
+
 From the dashboard, open **Settings → Herramientas → Desinstalar Companion** to download `chilemon-companion-uninstall.bat`. That self-contained script downloads the pinned source, prints the `--dry-run` plan, asks for confirmation on the PC and only then removes the data. The dashboard only serves the file: it never authorizes or performs deletion. Run the downloaded `.bat` as Administrator to remove the firewall rule too.
 
 Less invasive alternatives:

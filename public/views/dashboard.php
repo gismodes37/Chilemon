@@ -1024,7 +1024,7 @@ $systemInfo = $systemInfo ?? [
      Settings Modal (PC tools delivered by the dashboard)
      ========================================= -->
 <div class="modal fade modal-chilemon-info" id="toolsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">
@@ -1038,6 +1038,34 @@ $systemInfo = $systemInfo ?? [
                     Estas herramientas se descargan y ejecutan en tu PC o en tu teléfono. El dashboard solo entrega el archivo: no puede desinstalar nada por Usted.
                 </p>
                 <div class="list-group">
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1"><i class="bi bi-play-circle text-success"></i> Iniciar la App Companion</h6>
+                            <span class="badge text-bg-secondary">PC Windows</span>
+                        </div>
+                        <p class="small mb-2">
+                            Inicia la App Companion ya instalada en su PC. La primera vez también la deja
+                            configurada para iniciarse junto con Windows. Si no está instalada, el archivo se lo avisa.
+                        </p>
+                        <a class="btn btn-sm btn-outline-success" href="api/companion-script.php?file=start-companion.bat" download="start-companion.bat">
+                            <i class="bi bi-download"></i> Descargar start-companion.bat
+                        </a>
+                    </div>
+
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1"><i class="bi bi-stop-circle text-primary"></i> Detener la App Companion</h6>
+                            <span class="badge text-bg-secondary">PC Windows</span>
+                        </div>
+                        <p class="small mb-2">
+                            Cierra la App Companion que se está ejecutando en su PC (puerto 9093). No desinstala nada ni cambia el
+                            inicio automático. La ventana se cierra sola al terminar.
+                        </p>
+                        <a class="btn btn-sm btn-outline-primary" href="api/companion-script.php?file=stop-companion.bat" download="stop-companion.bat">
+                            <i class="bi bi-download"></i> Descargar stop-companion.bat
+                        </a>
+                    </div>
+
                     <div class="list-group-item">
                         <div class="d-flex w-100 justify-content-between">
                             <h6 class="mb-1"><i class="bi bi-trash3 text-danger"></i> Desinstalador de la App Companion</h6>
