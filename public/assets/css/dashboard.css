@@ -36,6 +36,7 @@
             --cm-modal-control-focus-shadow: rgba(1, 254, 253, 0.15);
             --cm-modal-muted: rgba(255, 255, 255, 0.55);
             --cm-modal-hr: rgba(255, 255, 255, 0.08);
+            --cm-modal-close-filter: invert(1) brightness(2);
         }
 
         /* Skin data only. Structural selectors consume these tokens. */
@@ -148,6 +149,7 @@
             --cm-modal-control-focus-shadow: rgba(8, 127, 140, 0.18);
             --cm-modal-muted: rgba(23, 32, 44, 0.62);
             --cm-modal-hr: rgba(27, 58, 107, 0.14);
+            --cm-modal-close-filter: none;
         }
 
         [data-skin="obsidian"][data-bs-theme="dark"] {
@@ -157,6 +159,7 @@
             --bs-tertiary-bg: #15191f;
             --bs-border-color: #313949;
             --cm-modal-bg: rgba(3, 4, 6, 0.94);
+            --cm-modal-close-filter: invert(1) brightness(2);
         }
 
         /* Skin data only. Structural selectors consume these tokens. */
@@ -210,6 +213,7 @@
             --cm-modal-control-focus-shadow: rgba(30, 107, 30, 0.18);
             --cm-modal-muted: rgba(0, 0, 0, 0.62);
             --cm-modal-hr: rgba(20, 82, 20, 0.15);
+            --cm-modal-close-filter: none;
         }
 
         /* ASL3 claro: la especificación de marca, fondo verde #659f1b y
@@ -321,6 +325,7 @@
             --cm-modal-control-focus-shadow: rgba(255, 255, 255, 0.12);
             --cm-modal-muted: rgba(245, 245, 245, 0.6);
             --cm-modal-hr: rgba(255, 255, 255, 0.1);
+            --cm-modal-close-filter: invert(1) brightness(2);
         }
 
         /* allstar: superficie de tabla en ambas versiones — gris #292929
@@ -821,7 +826,7 @@
 
 /* Botón de cierre Premium */
 .modal-header .btn-close {
-    filter: invert(1) brightness(2);
+    filter: var(--cm-modal-close-filter);
     opacity: 0.6;
     transition: all 0.3s ease;
     background-size: 0.85rem;
@@ -931,6 +936,11 @@
 
 .modal .text-muted {
     color: var(--cm-modal-muted) !important;
+}
+
+.modal .form-text,
+.modal .form-control::placeholder {
+    color: var(--cm-modal-muted);
 }
 
 .modal hr {

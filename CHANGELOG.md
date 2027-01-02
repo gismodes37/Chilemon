@@ -12,6 +12,11 @@ https://semver.org/lang/es/
 
 # [Unreleased]
 
+### Corregido
+- **Las ventanas del panel se leen en todos los temas.** En el tema claro casi no se
+  veían los textos de ayuda ni los ejemplos de los campos, y en los temas AllStar
+  y Obsidian claros casi no se veía la X para cerrar.
+
 # [0.8.1] - 2027-01-01
 
 ## El nodo ya no se queda transmitiendo
