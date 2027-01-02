@@ -82,7 +82,7 @@ if (EchoLinkService::isEchoLinkNode($node)) {
         http_response_code(409);
         echo json_encode([
             'success' => false,
-            'error' => 'EchoLink no está activo en este nodo. Configúralo en Accesos rápidos → EchoLink.',
+            'error' => 'EchoLink no está activo en este nodo. Configúralo en Accesos rápidos → EchoLink → Configurar cuenta.',
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }

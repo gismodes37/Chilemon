@@ -1197,6 +1197,20 @@ body.has-relative-header {
     color: #fff !important;
 }
 
+/* Botón EchoLink de Accesos rápidos */
+.btn-echolink {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #8E39FE;
+    --bs-btn-border-color: #8E39FE;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #7524DB;
+    --bs-btn-hover-border-color: #7524DB;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #651CC2;
+    --bs-btn-active-border-color: #651CC2;
+    --bs-btn-focus-shadow-rgb: 142, 57, 254;
+}
+
 /* =========================================
    ChileMon — PTT Widget (WebRTC Audio Bridge)
    ========================================= */

@@ -219,7 +219,7 @@ Después vuelve a conectar desde la app, o presiona **Reconectar** en el panel s
 Necesitas una cuenta EchoLink **ya validada**, con un indicativo terminado en `-L` (link) o `-R` (repetidor).
 
 1. Abre los puertos **UDP 5198 y 5199** en el router hacia el nodo, y en el firewall del nodo.
-2. En el panel, como administrador, abre **Accesos rápidos → EchoLink**, completa los datos y presiona **Guardar y activar**.
+2. En el panel, como administrador, abre **Accesos rápidos → EchoLink → Configurar cuenta**, completa los datos y presiona **Guardar y activar**.
 3. En unos minutos tu indicativo debería aparecer en [echolink.org/logins.jsp](https://echolink.org/logins.jsp).
 
 Para conectarte, escribe un `3` seguido del número EchoLink completado con ceros a 6 dígitos: `9999` se escribe `3009999`.

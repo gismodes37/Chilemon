@@ -312,16 +312,43 @@ $systemInfo = $systemInfo ?? [
                         <i class="bi bi-gear"></i> Settings
                     </button>
 
-                    <?php if (\App\Auth\Auth::isAdmin()): ?>
-                        <button class="btn btn-outline-info btn-sm py-1 px-3"
+                    <!-- EchoLink Dropdown Inicio -->
+                    <div class="dropdown">
+                        <button class="btn btn-echolink btn-sm py-1 px-3 dropdown-toggle"
                             id="btn-echolink"
                             type="button"
-                            data-bs-toggle="modal"
-                            data-bs-target="#echolinkModal"
-                            title="Configurar la cuenta EchoLink de este nodo">
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false">
                             <i class="bi bi-broadcast-pin"></i> EchoLink
                         </button>
-                    <?php endif; ?>
+
+                        <ul class="dropdown-menu">
+                            <?php if (\App\Auth\Auth::isAdmin()): ?>
+                            <li>
+                                <button class="dropdown-item" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#echolinkModal">
+                                    <i class="bi bi-gear"></i> Configurar cuenta
+                                </button>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <?php endif; ?>
+                            <li>
+                                <a class="dropdown-item"
+                                href="https://www.echolink.org/validation/node_lookup.jsp"
+                                target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-search"></i> Node Number Lookup
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item"
+                                href="https://echolink.org/logins.jsp"
+                                target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-people"></i> Current Logins
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    <!-- EchoLink Dropdown Fin -->
 
                 </div>
             </div>
@@ -1572,7 +1599,7 @@ $systemInfo = $systemInfo ?? [
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
         }).addTo(regMap);
 
         // Fix map rendering after modal transition
