@@ -27,10 +27,38 @@ final class AslRptServiceTest extends TestCase
     {
         $stats = "Nodes currently connected to us..................: 3009999\n";
 
-        self::assertTrue(AslRptService::isLinked('3009999', $stats, 'T3009999, T1000'));
-        self::assertFalse(AslRptService::isLinked('3009999', $stats, 'T1000, C3009999'));
-        self::assertTrue(AslRptService::isLinked('3009999', $stats, 'T3009999, C30099991'));
-        self::assertFalse(AslRptService::isLinked('1000', $stats, 'T1000'));
+        self::assertSame('linked', AslRptService::linkState('3009999', $stats, 'T3009999, T1000'));
+        self::assertSame('connecting', AslRptService::linkState('3009999', $stats, 'T1000, C3009999'));
+        self::assertSame('linked', AslRptService::linkState('3009999', $stats, 'T3009999, C30099991'));
+        self::assertSame('absent', AslRptService::linkState('1000', $stats, 'T1000'));
+        // Another node's pending link is not ours.
+        self::assertSame(['3009999'], AslRptService::parseConnectingNodes($stats, 'C3009999, C2000'));
+    }
+
+    #[Test]
+    public function aSlowLinkIsWaitedForButAMissingOneIsNot(): void
+    {
+        $wait = static function (array $states): array {
+            $polls = 0;
+            $linked = AslRptService::awaitLink(static function () use ($states, &$polls): string {
+                return $states[min($polls++, count($states) - 1)];
+            }, 30, 300, 10);
+            return [$linked, $polls];
+        };
+
+        // Linked at the eighth poll: past the 30 ms limit for absent nodes.
+        self::assertSame([true, 8], $wait([...array_fill(0, 7, 'connecting'), 'linked']));
+
+        [$linked, $polls] = $wait(['absent']);
+        self::assertFalse($linked);
+        self::assertLessThan(8, $polls);
+
+        // It was being set up and the station hung up.
+        [$linked, $polls] = $wait([...array_fill(0, 5, 'connecting'), 'absent']);
+        self::assertFalse($linked);
+        self::assertSame(6, $polls);
+
+        self::assertFalse($wait(['connecting'])[0]);
     }
 
     #[Test]

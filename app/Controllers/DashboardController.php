@@ -28,6 +28,7 @@ class DashboardController
 
             $visibleNodes = AslRptService::parseNodes($rawNodes);
             $directNodes  = AslRptService::parseDirectNodesFromStats($rawStats);
+            $connectingNodes = AslRptService::parseConnectingNodes($rawStats, $rawNodes);
 
             /**
              * Tabla principal: SOLO nodos directos
@@ -92,7 +93,7 @@ class DashboardController
                     'received'         => '--',
                     'link'             => 'DIRECTO',
                     'direction'        => 'IN',
-                    'connected'        => 'Si',
+                    'connected'        => in_array((string)$nodeId, $connectingNodes, true) ? 'Conectando…' : 'Si',
                     'mode'             => $mode,
                     'online'           => true,
                     'visibility_type'  => 'direct',
@@ -104,7 +105,7 @@ class DashboardController
             }
 
             $estadisticas['total_nodos']    = count($nodos);
-            $estadisticas['nodos_online']   = count($directNodes);
+            $estadisticas['nodos_online']   = count($directNodes) - count($connectingNodes);
             $estadisticas['nodos_idle']     = 0;
             $estadisticas['total_usuarios'] = 0;
 

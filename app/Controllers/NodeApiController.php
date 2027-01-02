@@ -20,6 +20,7 @@ class NodeApiController
 
             $visibleNodes = AslRptService::parseNodes($rawNodes);
             $directNodes  = AslRptService::parseDirectNodesFromStats($rawStats);
+            $connectingNodes = AslRptService::parseConnectingNodes($rawStats, $rawNodes);
 
             // v0.2.x — Parsear indicadores de actividad RX/TX
             $activity = AslRptService::parseActivity($rawStats);
@@ -63,6 +64,7 @@ class NodeApiController
             foreach ($allNodes as $nodeId) {
                 $isDirect   = isset($directLookup[$nodeId]);
                 $isVisible  = isset($visibleLookup[$nodeId]);
+                $isConnecting = in_array((string)$nodeId, $connectingNodes, true);
                 $isFav      = isset($favMap[$nodeId]);
                 $alias      = (string)($favMap[$nodeId]['alias'] ?? '');
                 $favDesc    = (string)($favMap[$nodeId]['description'] ?? '');
@@ -82,15 +84,16 @@ class NodeApiController
                     'received'        => '--',
                     'link'            => $isDirect ? 'DIRECTO' : ($isVisible ? 'VISIBLE' : '--'),
                     'direction'       => $isDirect ? 'IN' : '',
-                    'connected'       => $isDirect ? 'ACTIVO' : '--',
+                    'connected'       => $isConnecting ? 'Conectando…' : ($isDirect ? 'ACTIVO' : '--'),
                     'mode'            => $mode,
-                    'online'          => $isDirect,
+                    'online'          => $isDirect && !$isConnecting,
                     'visibility_type' => $isDirect ? 'direct' : 'visible',
                     'activity'        => $activity,
                 ];
             }
 
-            (new NodeTracker())->detectChanges($allNodes);
+            // A link still being set up is not a connection yet.
+            (new NodeTracker())->detectChanges(array_values(array_diff($allNodes, $connectingNodes)));
 
             return [
                 'ok'           => true,

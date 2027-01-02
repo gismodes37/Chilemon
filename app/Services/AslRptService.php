@@ -50,35 +50,65 @@ final class AslRptService
     }
 
     /**
-     * Waits until Asterisk reports $remoteNode as linked: `rpt fun` succeeds even
-     * when the link never comes up.
+     * Waits until $remoteNode is really linked: `rpt fun` succeeds even when the
+     * link never comes up.
      */
-    public function waitForLink(string $remoteNode, int $timeoutMs = 6000): bool
+    public function waitForLink(string $remoteNode): bool
     {
         // The Windows mock always reports the same nodes.
         if (PHP_OS_FAMILY === 'Windows') {
             return true;
         }
 
-        $deadline = hrtime(true) + $timeoutMs * 1_000_000;
+        return self::awaitLink(fn(): string => self::linkState($remoteNode, $this->stats(), $this->nodes()));
+    }
+
+    /**
+     * EchoLink stations can take well over ten seconds to answer, so a link that
+     * is being set up gets $connectingMs; one that is not even listed, $absentMs.
+     *
+     * @param \Closure(): string $state returns a linkState() value
+     */
+    public static function awaitLink(
+        \Closure $state,
+        int $absentMs = 6000,
+        int $connectingMs = 20000,
+        int $pollMs = 500
+    ): bool {
+        $start = hrtime(true);
         do {
-            usleep(500_000);
-            if (self::isLinked($remoteNode, $this->stats(), $this->nodes())) {
+            usleep($pollMs * 1000);
+            $current = $state();
+            if ($current === 'linked') {
                 return true;
             }
-        } while (hrtime(true) < $deadline);
+            $elapsedMs = (hrtime(true) - $start) / 1_000_000;
+        } while ($elapsedMs < ($current === 'connecting' ? $connectingMs : $absentMs));
 
         return false;
     }
 
-    /**
-     * `rpt stats` also lists links that are still being set up; `rpt nodes` marks
-     * those with a C prefix.
-     */
-    public static function isLinked(string $remoteNode, string $rawStats, string $rawNodes): bool
+    /** @return string linked, connecting or absent */
+    public static function linkState(string $remoteNode, string $rawStats, string $rawNodes): string
     {
-        return in_array($remoteNode, self::parseDirectNodesFromStats($rawStats), true)
-            && preg_match('/(?<![A-Za-z0-9])C' . preg_quote($remoteNode, '/') . '(?!\d)/', $rawNodes) !== 1;
+        if (!in_array($remoteNode, self::parseDirectNodesFromStats($rawStats), true)) {
+            return 'absent';
+        }
+
+        return in_array($remoteNode, self::parseConnectingNodes($rawStats, $rawNodes), true) ? 'connecting' : 'linked';
+    }
+
+    /**
+     * Direct links that are still being set up. `rpt stats` lists them like any
+     * other; `rpt nodes` marks them with a C prefix.
+     *
+     * @return list<string>
+     */
+    public static function parseConnectingNodes(string $rawStats, string $rawNodes): array
+    {
+        preg_match_all('/(?<![A-Za-z0-9])C(\d+)/', $rawNodes, $matches);
+
+        return array_values(array_intersect(self::parseDirectNodesFromStats($rawStats), $matches[1]));
     }
 
     public function disconnect(string $remoteNode): string

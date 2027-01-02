@@ -21,7 +21,8 @@ https://semver.org/lang/es/
   guarda una cuenta ya validada (`-L` o `-R`) y activa o desactiva EchoLink en el nodo.
   Requiere actualizar el comando `chilemon-rpt`; el panel indica cómo.
 - **Aviso cuando una conexión no se concreta.** El panel comprueba que el nodo quedó
-  conectado y, si no, lo anota como `connect_failed` en Actividad reciente.
+  conectado y, si no, lo anota como `connect_failed` en Actividad reciente. Mientras
+  la otra estación no contesta, la tabla muestra "Conectando…".
 
 ### Corregido
 - **Las ventanas del panel se leen en todos los temas.** En el tema claro casi no se
