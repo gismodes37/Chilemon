@@ -312,6 +312,17 @@ $systemInfo = $systemInfo ?? [
                         <i class="bi bi-gear"></i> Settings
                     </button>
 
+                    <?php if (\App\Auth\Auth::isAdmin()): ?>
+                        <button class="btn btn-outline-info btn-sm py-1 px-3"
+                            id="btn-echolink"
+                            type="button"
+                            data-bs-toggle="modal"
+                            data-bs-target="#echolinkModal"
+                            title="Configurar la cuenta EchoLink de este nodo">
+                            <i class="bi bi-broadcast-pin"></i> EchoLink
+                        </button>
+                    <?php endif; ?>
+
                 </div>
             </div>
         </div>
@@ -358,7 +369,7 @@ $systemInfo = $systemInfo ?? [
                         <i class="bi bi-telephone"></i> Conectar
                     </button>
                 </div>
-                <small class="text-muted">Ingresa tu número de nodo ASL</small>
+                <small class="text-muted">Número de nodo ASL. Para EchoLink: 3 y los 6 dígitos (9999 → 3009999)</small>
             </div>
 
             <div class="col-md-4">
@@ -606,6 +617,8 @@ $systemInfo = $systemInfo ?? [
                                     $badge = 'bg-success';
                                 } elseif ($type === 'disconnect') {
                                     $badge = 'bg-danger';
+                                } elseif ($type === 'connect_failed') {
+                                    $badge = 'bg-warning text-dark';
                                 } elseif (str_starts_with($type, 'favorite')) {
                                     $badge = 'bg-warning';
                                 }
@@ -853,6 +866,8 @@ $systemInfo = $systemInfo ?? [
     </div>
 
     <?php require ROOT_PATH . '/public/views/partials/weather-card.php'; ?>
+
+    <?php if (\App\Auth\Auth::isAdmin()) { require ROOT_PATH . '/public/views/partials/echolink-modal.php'; } ?>
 
     <div class="modal fade" id="favoritesModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">

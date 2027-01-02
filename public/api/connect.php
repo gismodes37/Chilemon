@@ -9,8 +9,9 @@ declare(strict_types=1);
  * Flujo:
  *   1. Valida sesión y CSRF
  *   2. AslRptService::connect($node) → chilemon-rpt connect <nodeId> <node>
- *   3. Registra evento en SQLite (actividad reciente)
- *   4. Retorna JSON {success, node}
+ *   3. Espera a que Asterisk informe el enlace
+ *   4. Registra evento en SQLite: connect o connect_failed
+ *   5. Retorna JSON {success, node, linked}
  * -----------------------------------------------
  */
 
@@ -19,6 +20,7 @@ require_once ROOT_PATH . '/app/autoload.php';
 
 use App\Auth\Auth;
 use App\Services\AslRptService;
+use App\Services\EchoLinkService;
 use App\Core\RateLimiter;
 
 header('Content-Type: application/json; charset=utf-8');
@@ -67,10 +69,40 @@ if (!empty($whitelist) && !in_array($node, $whitelist, true)) {
     exit;
 }
 
+// Un nodo EchoLink no conecta si el módulo no está cargado: avisar antes.
+if (EchoLinkService::isEchoLinkNode($node)) {
+    try {
+        $echoLinkReady = (new EchoLinkService((string) ASL_NODE))->status()['loaded'];
+    } catch (Throwable $e) {
+        // Wrapper antiguo o sin respuesta: la espera del enlace decide.
+        error_log('[connect.php] EchoLink status: ' . $e->getMessage());
+        $echoLinkReady = true;
+    }
+    if (!$echoLinkReady) {
+        http_response_code(409);
+        echo json_encode([
+            'success' => false,
+            'error' => 'EchoLink no está activo en este nodo. Configúralo en Accesos rápidos → EchoLink.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
+
 try {
     // Ejecutar conexión real en Asterisk
     $svc = new AslRptService();
     $svc->connect($node);
+
+    // Soltar la sesión: la espera no debe bloquear el resto del panel.
+    $username = Auth::getUsername() ?: 'system';
+    session_write_close();
+
+    try {
+        $linked = $svc->waitForLink($node);
+    } catch (Throwable $e) {
+        error_log('[connect.php] Link check: ' . $e->getMessage());
+        $linked = null; // se envió la orden, pero no se pudo comprobar
+    }
 
     // Registrar evento en SQLite para actividad reciente.
     // Schema real (install/sql): node_number / details — NOT node_id / username.
@@ -87,17 +119,18 @@ try {
         ");
         $stmt = $db->prepare(
             "INSERT INTO node_events (node_number, event_type, details, created_at)
-             VALUES (:node, 'connect', :details, datetime('now'))"
+             VALUES (:node, :type, :details, datetime('now'))"
         );
         $stmt->execute([
             ':node' => $node,
-            ':details' => 'user=' . (Auth::getUsername() ?: 'system'),
+            ':type' => $linked === false ? 'connect_failed' : 'connect',
+            ':details' => 'user=' . $username,
         ]);
     } catch (Throwable $dbEx) {
         error_log('[connect.php] SQLite error: ' . $dbEx->getMessage());
     }
 
-    echo json_encode(['success' => true, 'node' => $node]);
+    echo json_encode(['success' => true, 'node' => $node, 'linked' => $linked]);
 
 } catch (Throwable $e) {
     error_log('[connect.php] Asterisk error: ' . $e->getMessage());

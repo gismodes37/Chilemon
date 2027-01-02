@@ -216,7 +216,23 @@ Después vuelve a conectar desde la app, o presiona **Reconectar** en el panel s
 
 ### 3.6 EchoLink
 
-ChileMon reconoce los nodos EchoLink, pero no los configura. EchoLink se configura en ASL3; consulta la [documentación de AllStarLink](https://allstarlink.github.io/).
+Necesitas una cuenta EchoLink **ya validada**, con un indicativo terminado en `-L` (link) o `-R` (repetidor).
+
+1. Abre los puertos **UDP 5198 y 5199** en el router hacia el nodo, y en el firewall del nodo.
+2. En el panel, como administrador, abre **Accesos rápidos → EchoLink**, completa los datos y presiona **Guardar y activar**.
+3. En unos minutos tu indicativo debería aparecer en [echolink.org/logins.jsp](https://echolink.org/logins.jsp).
+
+Para conectarte, escribe un `3` seguido del número EchoLink completado con ceros a 6 dígitos: `9999` se escribe `3009999`.
+
+Mientras esté activo, otras estaciones pueden conectarse a tu nodo y salir al aire por tu radio. No uses la app EchoLink con la misma conexión a internet.
+
+Si el panel pide actualizar el comando de ChileMon, ejecuta:
+
+```bash
+sudo install -m 755 -o root -g root /opt/chilemon/bin/chilemon-rpt /usr/local/bin/chilemon-rpt
+```
+
+ChileMon solo cambia los datos de la cuenta en `/etc/asterisk/echolink.conf` y la línea de `chan_echolink.so` en `/etc/asterisk/modules.conf`. La versión original de cada archivo queda junto a él con el sufijo `.chilemon-orig`. EchoLink guarda la clave en texto plano en el nodo.
 
 ---
 

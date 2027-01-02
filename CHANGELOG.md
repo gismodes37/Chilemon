@@ -17,6 +17,11 @@ https://semver.org/lang/es/
   Settings ofrece `start-companion.bat` y `stop-companion.bat`, y ahora es más ancha.
 - **Se puede corregir el número de un nodo favorito.** Al editarlo, el Nodo ID ya no
   queda bloqueado, y el lápiz lleva directo al formulario.
+- **EchoLink se configura desde el panel.** El botón EchoLink de Accesos rápidos
+  guarda una cuenta ya validada (`-L` o `-R`) y activa o desactiva EchoLink en el nodo.
+  Requiere actualizar el comando `chilemon-rpt`; el panel indica cómo.
+- **Aviso cuando una conexión no se concreta.** El panel comprueba que el nodo quedó
+  conectado y, si no, lo anota como `connect_failed` en Actividad reciente.
 
 ### Corregido
 - **Las ventanas del panel se leen en todos los temas.** En el tema claro casi no se

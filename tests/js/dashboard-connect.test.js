@@ -115,6 +115,17 @@ async function testFavoritesConnect() {
   assertLinkedAndCalled(calls, 'favorites');
 }
 
+async function testWarnsWhenTheLinkNeverComesUp() {
+  for (const [linked, warnings] of [[false, 1], [true, 0], [null, 0]]) {
+    const ctx = loadDashboard([]);
+    const alerts = [];
+    ctx.alert = (text) => alerts.push(text);
+    ctx.postForm = async () => ({ success: true, linked });
+    await ctx.connectToSpecificNode(NODE);
+    assert.equal(alerts.length, warnings, `linked=${linked}`);
+  }
+}
+
 async function testDisconnectClearsCallState() {
   const calls = [];
   const ctx = loadDashboard(calls);
@@ -139,7 +150,8 @@ async function testDisconnectClearsCallState() {
   await testNodeTableConnect();
   await testFavoritesConnect();
   await testDisconnectClearsCallState();
-  console.log('dashboard connect paths: 4 passed');
+  await testWarnsWhenTheLinkNeverComesUp();
+  console.log('dashboard connect paths: 5 passed');
 })().catch((err) => {
   console.error(err.message);
   process.exitCode = 1;

@@ -49,6 +49,28 @@ final class AslRptService
         return true;
     }
 
+    /**
+     * Waits until Asterisk reports $remoteNode as linked: `rpt fun` succeeds even
+     * when the link never comes up.
+     */
+    public function waitForLink(string $remoteNode, int $timeoutMs = 6000): bool
+    {
+        // The Windows mock always reports the same nodes.
+        if (PHP_OS_FAMILY === 'Windows') {
+            return true;
+        }
+
+        $deadline = hrtime(true) + $timeoutMs * 1_000_000;
+        do {
+            usleep(500_000);
+            if (in_array($remoteNode, self::parseDirectNodesFromStats($this->stats()), true)) {
+                return true;
+            }
+        } while (hrtime(true) < $deadline);
+
+        return false;
+    }
+
     public function disconnect(string $remoteNode): string
     {
         return $this->run('disconnect', $remoteNode);

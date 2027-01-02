@@ -19,6 +19,7 @@ final class CsrfRequiredTest extends TestCase
         $endpoints = [
             'connect.php',
             'disconnect.php',
+            'echolink.php',
             'system_action.php',
             'delete_node.php',
             'favorites/save.php',

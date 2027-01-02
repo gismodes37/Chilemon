@@ -8,8 +8,9 @@
 # Los verbos destructivos de sistema (poweroff, restart de Asterisk/Apache)
 # NO están disponibles aquí a propósito: se ejecutan por SSH con sudo real.
 # Cualquier persona con ejecución de código como www-data podría invocar un
-# wrapper sudo NOPASSWD, así que este archivo solo expone operaciones de radio
-# y de actualización controlada.
+# wrapper sudo NOPASSWD, así que este archivo solo expone operaciones de radio,
+# de actualización controlada y de activación de EchoLink (solo los campos de la
+# cuenta en echolink.conf y la línea de chan_echolink.so en modules.conf).
 #
 # EchoLink: los nodos usan prefijo 3 + 6 dígitos (7 en total), todos numéricos.
 # ==============================================================================
@@ -42,7 +43,208 @@ ensure_safe_directory() {
     fi
 }
 
+# --- EchoLink ------------------------------------------------------------------
+ECHOLINK_CONF=/etc/asterisk/echolink.conf
+MODULES_CONF=/etc/asterisk/modules.conf
+ECHOLINK_LOCK=/run/chilemon-echolink.lock
+ECHOLINK_MODULE=chan_echolink.so
+
+echolink_fail() {
+    printf 'ERROR:%s\n' "$1" >&2
+    exit 1
+}
+
+# Prints one setting of [el0], without its comment. Never call it to print pwd.
+echolink_get() {
+    [ -f "$ECHOLINK_CONF" ] || return 0
+    KEY="$1" awk '
+        /^[ \t]*\[/ { inside = ($0 ~ /^[ \t]*\[el0\]/); next }
+        inside {
+            line = $0
+            sub(/;.*/, "", line)
+            pos = index(line, "=")
+            if (!pos) next
+            name = substr(line, 1, pos - 1)
+            value = substr(line, pos + 1)
+            sub(/^>/, "", value)
+            gsub(/^[ \t]+|[ \t\r]+$/, "", name)
+            gsub(/^[ \t]+|[ \t\r]+$/, "", value)
+            if (name == ENVIRON["KEY"]) { print value; exit }
+        }
+    ' "$ECHOLINK_CONF"
+}
+
+echolink_has_password() {
+    local value
+    value="$(echolink_get pwd)"
+    [ -n "$value" ] && [ "$value" != 'INVALID' ]
+}
+
+echolink_loaded() {
+    "$ASTERISK_BIN" -rx "module show like $ECHOLINK_MODULE" 2>/dev/null \
+        | grep -F "$ECHOLINK_MODULE" | grep -v 'Not Running' | grep -q 'Running'
+}
+
+# Replaces $1 with the contents of $2. The first version ever seen is kept as
+# <file>.chilemon-orig. echolink.conf holds a plain-text password, so "private"
+# leaves it readable only by its owner and the asterisk group.
+echolink_install() {
+    local target="$1" source="$2" privacy="${3:-}"
+    if [ -f "$target" ]; then
+        if [ ! -e "$target.chilemon-orig" ]; then
+            cp -p "$target" "$target.chilemon-orig" || return 1
+        fi
+        chown --reference="$target" "$source" && chmod --reference="$target" "$source" || return 1
+    else
+        chmod 640 "$source" || return 1
+    fi
+    if [ "$privacy" = 'private' ] && getent group asterisk >/dev/null; then
+        chgrp asterisk "$source" && chmod 640 "$source" || return 1
+        if [ -e "$target.chilemon-orig" ]; then
+            chmod o-rwx "$target.chilemon-orig" || return 1
+        fi
+    fi
+    mv -f "$source" "$target"
+}
+
+# $1 = load | noload. Touches only the chan_echolink line.
+echolink_set_module() {
+    local tmp
+    [ -f "$MODULES_CONF" ] || return 1
+    tmp="$(mktemp "$MODULES_CONF.XXXXXX")" || return 1
+    if LINE="$1 = $ECHOLINK_MODULE" awk '
+        /^[ \t]*(load|noload|require|preload)[ \t]*=>?[ \t]*chan_echolink(\.so)?[ \t\r]*(;.*)?$/ { next }
+        { print }
+        /^[ \t]*\[modules\]/ && !done { print ENVIRON["LINE"]; done = 1 }
+        END { exit !done }
+    ' "$MODULES_CONF" > "$tmp" && echolink_install "$MODULES_CONF" "$tmp"; then
+        return 0
+    fi
+    rm -f "$tmp"
+    return 1
+}
+
+# The settings arrive on stdin, one key=value per line, so that the password
+# never shows up in the process list or in the sudo log.
+echolink_save() {
+    local LC_ALL=C key value tmp
+    local call='' pwd='' name='' qth='' email='' node=''
+
+    while IFS='=' read -r key value; do
+        case "$key" in
+            call)  call="$value" ;;
+            pwd)   pwd="$value" ;;
+            name)  name="$value" ;;
+            qth)   qth="$value" ;;
+            email) email="$value" ;;
+            node)  node="$value" ;;
+            *) echolink_fail 'campo desconocido' ;;
+        esac
+    done
+
+    local text_re='^[A-Za-z0-9.,/()-][A-Za-z0-9 .,/()-]{0,30}$'
+    [[ "$call" =~ ^[A-Z0-9]{3,9}-[LR]$ ]] || echolink_fail 'indicativo inválido'
+    [[ "$node" =~ ^[1-9][0-9]{0,6}$ ]] || echolink_fail 'número EchoLink inválido'
+    [[ "$name" =~ $text_re ]] || echolink_fail 'nombre inválido'
+    [[ "$qth" =~ $text_re ]] || echolink_fail 'ciudad inválida'
+    [[ ${#email} -le 31 && "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] \
+        || echolink_fail 'correo inválido'
+    if [ -n "$pwd" ]; then
+        # ";" starts a comment and "\" escapes in Asterisk config files.
+        [[ ${#pwd} -le 15 && "$pwd" =~ ^[[:graph:]]+$ && "$pwd" != *[\;\\]* ]] \
+            || echolink_fail 'clave inválida'
+    else
+        echolink_has_password || echolink_fail 'falta la clave'
+        pwd="$(echolink_get pwd)"
+    fi
+
+    tmp="$(mktemp "$ECHOLINK_CONF.XXXXXX")" || echolink_fail 'no se pudo escribir la configuración'
+    # A node without the file gets a minimal one; the driver has its own defaults.
+    if [ -f "$ECHOLINK_CONF" ]; then cat "$ECHOLINK_CONF"; else
+        printf '%s\n' '[el0]' 'maxstns = 20' 'rtcptimeout = 10' 'context = radio-secure' \
+            'server1 = nasouth.echolink.org' 'server2 = naeast.echolink.org' \
+            'server3 = servers.echolink.org' 'server4 = backup.echolink.org'
+    fi | EL_CALL="$call" EL_PWD="$pwd" EL_NAME="$name" EL_QTH="$qth" \
+         EL_EMAIL="$email" EL_NODE="$node" EL_ASTNODE="$LOCAL" awk '
+        function account() {
+            print "call = " ENVIRON["EL_CALL"]
+            print "pwd = " ENVIRON["EL_PWD"]
+            print "name = " ENVIRON["EL_NAME"]
+            print "qth = " ENVIRON["EL_QTH"]
+            print "email = " ENVIRON["EL_EMAIL"]
+            print "node = " ENVIRON["EL_NODE"]
+            print "astnode = " ENVIRON["EL_ASTNODE"]
+        }
+        /^[ \t]*\[/ {
+            inside = ($0 ~ /^[ \t]*\[el0\]/)
+            print
+            if (inside && !done) { account(); done = 1 }
+            next
+        }
+        inside && /^[ \t]*(call|pwd|name|qth|email|node|astnode)[ \t]*=/ { next }
+        { print }
+        END { exit !done }
+    ' > "$tmp"
+    if [ "${PIPESTATUS[1]}" -ne 0 ]; then
+        rm -f "$tmp"
+        echolink_fail 'echolink.conf no tiene la sección [el0]; revísalo por SSH'
+    fi
+    if ! echolink_install "$ECHOLINK_CONF" "$tmp" private; then
+        rm -f "$tmp"
+        echolink_fail 'no se pudo escribir la configuración'
+    fi
+}
+
+echolink_lock() {
+    exec 9>"$ECHOLINK_LOCK" || echolink_fail 'no se pudo bloquear la configuración'
+    flock -w 10 9 || echolink_fail 'hay otro cambio en curso'
+}
+
 case "$CMD" in
+    echolink-status)
+        for key in call node name qth email; do
+            printf '%s=%s\n' "$key" "$(echolink_get "$key")"
+        done
+        echolink_has_password && echo 'has_password=1' || echo 'has_password=0'
+        echolink_loaded && echo 'loaded=1' || echo 'loaded=0'
+        ;;
+
+    echolink-save)
+        require_node_id 'local' "$LOCAL"
+        echolink_lock
+        echolink_save
+        echolink_set_module load || echolink_fail 'no se pudo activar el módulo en modules.conf'
+        # The driver has no reload: unload and load applies the new account
+        # without restarting Asterisk.
+        if echolink_loaded; then
+            "$ASTERISK_BIN" -rx "module unload $ECHOLINK_MODULE" >/dev/null 2>&1
+            if echolink_loaded; then
+                echo 'loaded=1'
+                echo 'restart_needed=1'
+                exit 0
+            fi
+        fi
+        "$ASTERISK_BIN" -rx "module load $ECHOLINK_MODULE" >/dev/null 2>&1
+        if echolink_loaded; then
+            printf 'loaded=1\nrestart_needed=0\n'
+        else
+            printf 'loaded=0\nrestart_needed=1\n'
+        fi
+        ;;
+
+    echolink-disable)
+        echolink_lock
+        echolink_set_module noload || echolink_fail 'no se pudo desactivar el módulo en modules.conf'
+        if echolink_loaded; then
+            "$ASTERISK_BIN" -rx "module unload $ECHOLINK_MODULE" >/dev/null 2>&1
+        fi
+        if echolink_loaded; then
+            printf 'loaded=1\nrestart_needed=1\n'
+        else
+            printf 'loaded=0\nrestart_needed=0\n'
+        fi
+        ;;
+
     nodes|stats)
         require_node_id 'local' "$LOCAL"
         "$ASTERISK_BIN" -rx "rpt $CMD $LOCAL"

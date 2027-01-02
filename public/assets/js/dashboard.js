@@ -805,10 +805,17 @@ function afterNodeActionLive() {
  * the dashboard shows activity while no audio reaches the repeater.
  */
 async function linkAndCallNode(node) {
-  await postForm("api/connect.php", { node });
+  const result = await postForm("api/connect.php", { node });
 
   if (window.pttWidget && window.pttWidget.connected) {
     window.pttWidget.placeCall(node);
+  }
+
+  if (result && result.linked === false) {
+    alert(
+      `Se envió la orden, pero el nodo ${node} no aparece conectado.\n\n` +
+        "Revisa el número y que el nodo esté disponible.",
+    );
   }
 
   afterNodeActionLive();
