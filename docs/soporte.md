@@ -1,453 +1,319 @@
-# 🛠️ Soporte Técnico — ChileMon ASL3
+# 🛠️ Soporte técnico de ChileMon
 
-> Plataforma de monitoreo para nodos AllStarLink 3 | PHP 8.2+ · Python 3.11+ · SQLite · Apache2 · WebRTC Bridge  
-> Desarrollado por **CA2IIG – Guillermo Ismodes López** · La Serena, Chile
+> Panel web para nodos AllStarLink 3 (ASL3).
+> Desarrollado por **CA2IIG, Guillermo Ismodes López**. La Serena, Chile.
+
+Busca tu problema en la tabla y ve directo a la solución. Si no aparece, sigue el [diagnóstico](#2-diagnóstico-del-nodo) y [reporta el error](#5-reportar-un-error).
+
+| Qué ocurre | Dónde mirar |
+|---|---|
+| El panel no carga o muestra error 500 | [Panel web](#31-panel-web) |
+| No puedes entrar u olvidaste la contraseña | [Acceso](#32-acceso-y-contraseñas) |
+| El panel dice "Companion no detectado" | [Companion para Windows](#33-companion-para-windows) |
+| Sin audio en Windows después de reinstalar el nodo | [Companion para Windows](#33-companion-para-windows) |
+| La app de Android no vincula, no suena o no transmite | [App para Android](#34-app-para-android) |
+| La transmisión se corta a los 3 minutos | [App para Android](#34-app-para-android) |
+| Quieres actualizar o desinstalar | [Preguntas frecuentes](#4-preguntas-frecuentes) |
+
+En los comandos, reemplaza `TU_NODO` por tu número de nodo.
 
 ---
 
-## 📋 Índice
+## 1. Requisitos
 
-1. [Antes de abrir un issue](#1-antes-de-abrir-un-issue)
-2. [Diagnóstico rápido](#2-diagnóstico-rápido)
-3. [Errores conocidos y soluciones](#3-errores-conocidos-y-soluciones)
-4. [Preguntas frecuentes (FAQ)](#4-preguntas-frecuentes-faq)
-5. [Cómo reportar un bug](#5-cómo-reportar-un-bug)
-6. [Cómo solicitar una mejora](#6-cómo-solicitar-una-mejora)
-7. [Información del entorno (plantilla)](#7-información-del-entorno-plantilla)
-8. [Contacto y comunidad](#8-contacto-y-comunidad)
+| Componente | Requisito |
+|---|---|
+| Sistema | ASL3 sobre Debian 12 o Debian 13 |
+| PHP | 8.2 o superior, con PDO, pdo_sqlite, sqlite3, curl, json y mbstring |
+| Apache | 2.4, con los módulos rewrite, proxy y proxy_wstunnel |
+| Python en el nodo | 3.11 o superior, para el puente de audio |
+| Companion para Windows | Python 3.11 o superior e internet durante la instalación |
+| App para Android | Android 8 o superior, en la misma red que el nodo |
+
+El instalador configura los módulos de Apache y las dependencias del puente de audio.
 
 ---
 
-## 1. Antes de abrir un issue
+## 2. Diagnóstico del nodo
 
-Verifica que tu entorno cumple los requisitos mínimos:
+Estos comandos solo consultan información; no cambian nada.
 
-| Requisito               | Versión mínima          |
-|-------------------------|-------------------------|
-| Sistema operativo       | Debian 12 (Bookworm)    |
-| PHP                     | 8.2+                    |
-| Módulos PHP             | PDO, pdo_sqlite, sqlite3, curl, json, mbstring |
-| Apache                  | 2.4+                    |
-| Módulos Apache          | rewrite, proxy, proxy_wstunnel |
-| Python                  | 3.11+ (solo para WebRTC Bridge) |
-| Paquetes Python         | aiohttp, aiortc, websockets |
-| SQLite                  | 3.x                     |
-| Git                     | cualquier versión actual |
-
-Comandos de verificación rápida:
+### Servicios y registros
 
 ```bash
-# Versión de PHP
-php -v
-
-# Extensiones SQLite activas
-php -m | grep -i sqlite
-
-# Todos los módulos PHP requeridos
-php -m | grep -iE 'pdo|sqlite|curl|json|mbstring'
-
-# Estado de Apache
-sudo systemctl status apache2
-
-# Módulos Apache requeridos
-apache2ctl -M | grep -iE 'rewrite|proxy|wstunnel'
-
-# Python (si usas WebRTC)
-python3 --version
-python3 -c "import aiohttp; import websockets; print('Python OK')"
-
-# Permisos sobre el directorio de datos
-ls -la /opt/chilemon/data/
-```
-
----
-
-## 2. Diagnóstico rápido
-
-### 2.1 El dashboard no carga (pantalla en blanco o error 500)
-
-```bash
-# Revisar log de errores de Apache
+sudo systemctl status apache2 asterisk chilemon-webrtc --no-pager
 sudo tail -50 /var/log/apache2/error.log
-
-# Revisar log propio de ChileMon
-sudo tail -50 /opt/chilemon/logs/app.log
+sudo journalctl -u chilemon-webrtc -n 50 --no-pager
 ```
 
-### 2.2 Verificar wrapper `chilemon-rpt`
+Los errores de PHP del panel quedan en el registro de Apache.
+
+### Comunicación con Asterisk
 
 ```bash
-# Ejecutar manualmente como www-data
-sudo -u www-data sudo -n /usr/local/bin/chilemon-rpt nodes YOUR_NODE
+# Consulta directa
+sudo asterisk -rx "rpt nodes TU_NODO"
 
-# Verificar permisos del wrapper
-ls -la /usr/local/bin/chilemon-rpt
+# La misma consulta, como la hace el panel
+sudo -u www-data sudo -n /usr/local/bin/chilemon-rpt nodes TU_NODO
 
-# Verificar entrada en sudoers
-sudo cat /etc/sudoers.d/chilemon
+# Permiso que usa el panel
+sudo cat /etc/sudoers.d/chilemon-www-data
 ```
 
-### 2.3 Verificar conexión con Asterisk
+Si la primera responde y la segunda falla, el problema está en el wrapper o en su permiso. [Ejecuta el instalador](#cómo-actualizo-chilemon) para restaurarlos.
+
+### Puente de audio
 
 ```bash
-# Consulta directa a Asterisk (sin pasar por ChileMon)
-sudo asterisk -rx "rpt nodes YOUR_NODE"
-
-# Verificar que Asterisk está activo
-sudo systemctl status asterisk
-```
-
-### 2.4 Verificar base de datos SQLite
-
-```bash
-# Integridad de la base de datos
-sqlite3 /opt/chilemon/data/chilemon.sqlite "PRAGMA integrity_check;"
-
-# Listar tablas existentes
-sqlite3 /opt/chilemon/data/chilemon.sqlite ".tables"
-
-# Ver usuarios registrados
-sqlite3 /opt/chilemon/data/chilemon.sqlite "SELECT id, username, created_at FROM users;"
-```
-
-### 2.5 Verificar WebRTC Bridge (PTT)
-
-```bash
-# Estado del servicio bridge
-sudo systemctl status chilemon-webrtc
-
-# Health del bridge (conexión AMI + IAX2)
 curl -s http://127.0.0.1:9091/health
-
-# Respuesta esperada:
-# {"status":"ok","ami_connected":true,"iax_server_running":true,"in_call":false,...}
-
-# Logs en vivo del bridge
-sudo journalctl -u chilemon-webrtc -n 30 --no-pager
-
-# Ver peer IAX2 registrado en Asterisk
-sudo asterisk -rx "iax2 show peers" | grep webrtc-bridge
-
-# Verificar proxy WebSocket de Apache
-sudo cat /etc/apache2/conf-available/chilemon-websocket.conf
-# Debe mostrar: ProxyPass /chilemon/ws ws://127.0.0.1:9091/ws
+sudo asterisk -rx "iax2 show peers"
 ```
 
-### 2.6 Configuración Rápida de EchoLink (Opcional)
+En la respuesta de `health`, `ami_connected` e `iax_server_running` deben ser `true`. `in_call` es `false` cuando no hay una llamada de audio abierta.
 
-Si tu nodo no tiene EchoLink configurado, puedes usar este bloque en la terminal de tu nodo para crearlo rápidamente. **Importante:** Debes cambiar los campos `call`, `pwd` y `astnode` antes de ejecutarlo.
+### Base de datos
 
 ```bash
-# 1. Crear el archivo de configuración (Cambia los datos marcados abajo)
-cat << 'EOF' | sudo tee /etc/asterisk/echolink.conf > /dev/null
-[general]
-call = TU_CALLSIGN-L      ; << CAMBIA ESTO (Ej: CA2IIG-L)
-pwd = TU_PASSWORD        ; << CAMBIA ESTO (Tu pass de EchoLink)
-name = ChileMon Node
-qth = Quilpue, Chile
-email = soporte@chilemon.cl
-maxstns = 10
-rtcpport = 5199
-server1 = nasouth.echolink.org
-server2 = naeast.echolink.org
-server3 = servers.echolink.org
-astnode = 494780          ; << CAMBIA ESTO (Tu nodo local ASL)
-context = radio-secure    ; O "echolink-in"
-[el0]
-conf = no
-EOF
-
-# 2. Habilitar el módulo en Asterisk
-sudo sed -i 's/noload => chan_echolink.so/load => chan_echolink.so/g' /etc/asterisk/modules.conf
-
-# 3. Reiniciar Asterisk para aplicar cambios
-sudo systemctl restart asterisk
+sudo sqlite3 /opt/chilemon/data/chilemon.sqlite "PRAGMA integrity_check;"
 ```
+
+Debe responder `ok`. Si falta el programa, instálalo con `sudo apt install sqlite3`.
 
 ---
 
-## 3. Errores conocidos y soluciones
+## 3. Problemas y soluciones
 
-### ❌ `Wrapper execution failed (NULL output)`
+### 3.1 Panel web
 
-**Causa:** `shell_exec()` devuelve `NULL` cuando el comando no produce salida en stdout (comportamiento normal en comandos `rpt fun`, `rpt cmd`, `rpt nodes`).
+#### Error 403 o 404 al abrir `/chilemon`
 
-**Solución:** Reemplazar `shell_exec()` por `exec()` en `AslRptService.php` y validar por `exit code`:
-
-```php
-// ✅ Correcto — valida por código de salida, no por stdout
-exec($cmd, $output, $exitCode);
-
-if ($exitCode === 0) {
-    // Comando ejecutado correctamente (aunque output esté vacío)
-    return true;
-}
-// exit code distinto de 0 = error real
-return false;
-```
-
----
-
-### ❌ PTT en rojo, no conecta ("Bridge Disconnected")
-
-**Causa:** El WebSocket del dashboard no logra conectar con el bridge. Generalmente el proxy de Apache no está capturando la ruta correcta.
-
-**Diagnóstico:**
+Comprueba que la configuración de Apache exista y esté activa:
 
 ```bash
-# 1. Verificar que el bridge esté corriendo
-sudo systemctl status chilemon-webrtc
-
-# 2. Verificar el health del bridge
-curl -s http://127.0.0.1:9091/health
-
-# 3. Verificar configuración del proxy WebSocket
-sudo cat /etc/apache2/conf-available/chilemon-websocket.conf
-```
-
-**Solución:** El proxy Apache debe usar `/chilemon/ws` (no `/ws` solo), porque el dashboard usa el path completo del alias:
-
-```apacheconf
-# ✅ Correcto
-ProxyPass /chilemon/ws ws://127.0.0.1:9091/ws
-ProxyPassReverse /chilemon/ws ws://127.0.0.1:9091/ws
-```
-
-```bash
-# Recargar Apache después de corregir
-sudo systemctl reload apache2
-# Recargar la página del dashboard (F5)
-```
-
----
-
-### ❌ Se perdió el audio del bridge después de reiniciar Asterisk
-
-**Causa:** Al reiniciar Asterisk, la llamada IAX2 activa entre el bridge y Asterisk se corta. El bridge sigue registrado como peer pero no hay canal de audio activo.
-
-**Solución:**
-
-```bash
-# 1. Reiniciar el bridge para que re-establezca la originate
-sudo systemctl restart chilemon-webrtc
-
-# 2. Recargar la página del dashboard (F5)
-# 3. Apretar PTT/Transmitir para reconectar
-```
-
-> ⚠️ **Importante:** Si necesitas reiniciar Asterisk, también reinicia `chilemon-webrtc` después y recarga el dashboard.
-
----
-
-### ❌ Error 403 al acceder a `/chilemon/`
-
-**Causa:** Falta configuración `AllowOverride All` en Apache o `.htaccess` ausente.
-
-**Solución:**
-
-```apacheconf
-# En /etc/apache2/sites-available/default-ssl.conf
-Alias /chilemon "/opt/chilemon/public"
-
-<Directory "/opt/chilemon/public">
-    AllowOverride All
-    Require all granted
-</Directory>
-```
-
-```bash
+cat /etc/apache2/conf-available/chilemon.conf
+sudo a2enconf chilemon
 sudo a2enmod rewrite
-sudo systemctl restart apache2
+sudo systemctl reload apache2
 ```
 
----
+#### `unable to open database file`
 
-### ❌ `SQLSTATE[HY000]: unable to open database file`
-
-**Causa:** El directorio `data/` no existe o `www-data` no tiene permisos de escritura.
-
-**Solución:**
+El servidor web no puede escribir en la carpeta de datos. Corrige **solo** las carpetas que lo necesitan:
 
 ```bash
-sudo mkdir -p /opt/chilemon/data
-sudo mkdir -p /opt/chilemon/logs
-sudo chown -R www-data:www-data /opt/chilemon
-sudo find /opt/chilemon -type d -exec chmod 2775 {} \;
-sudo find /opt/chilemon -type f -exec chmod 664 {} \;
-```
-
----
-
-### ❌ Login falla sin mensaje de error
-
-**Causa:** La base de datos no fue inicializada o el usuario no fue creado.
-
-**Solución:**
-
-```bash
-# Re-ejecutar el instalador
 cd /opt/chilemon
-sudo -u www-data php bin/install.php
+sudo mkdir -p data logs backups
+sudo chown -R root:www-data data logs backups
+sudo chmod 770 data logs backups
+sudo find data -type f -name 'chilemon.sqlite*' -exec chmod 660 {} +
+```
 
-# O crear un usuario adicional
+> ⚠️ **No entregues todo `/opt/chilemon` a `www-data`.** Permitiría que el servidor web modifique el código y expondría las claves de `config/local.php`. Una versión anterior de esta guía lo recomendaba. Si lo hiciste, repáralo así:
+>
+> ```bash
+> sudo chown -R root:root /opt/chilemon
+> cd /opt/chilemon && sudo bash install/install_chilemon.sh
+> ```
+
+#### La lista de nodos no se actualiza
+
+1. Recarga la página y vuelve a iniciar sesión, por si la sesión venció.
+2. Con la sesión abierta, entra a `/chilemon/api/ami/nodes.php`. Debe responder con `"ok": true`.
+3. Si responde `Unauthorized`, la sesión venció. Si muestra otro error, revisa la [comunicación con Asterisk](#comunicación-con-asterisk).
+
+### 3.2 Acceso y contraseñas
+
+```bash
+cd /opt/chilemon
+
+# Cambiar la contraseña de un usuario existente
+sudo -u www-data php bin/reset-password.php
+
+# Crear otro usuario
 sudo -u www-data php bin/create-user.php
 ```
 
----
+Después de 5 intentos fallidos, el acceso se bloquea durante unos 10 minutos.
 
-### ❌ La API responde `{"error":"Unauthorized"}`
+### 3.3 Companion para Windows
 
-**Causa:** La sesión PHP expiró o no se inició sesión.
+Para hablar desde el panel, el PC necesita el Companion instalado y en ejecución. El navegador se comunica con él dentro del mismo PC, en `127.0.0.1:9093`.
 
-**Solución:** Volver a hacer login en `https://nodeXXXXX.local/chilemon/login.php`. Las APIs están protegidas por sesión PHP y no aceptan peticiones sin autenticación previa.
+#### "Companion no detectado"
 
----
+1. Si no está instalado, descárgalo desde **Companion App** en el panel y abre `chilemon-companion-install.bat`.
+2. Si ya está instalado, ejecuta `start-companion.bat`.
+3. Recarga el panel. Debe mostrar **Companion Connected**.
+4. Si sigue igual, revisa `%USERPROFILE%\.chilemon\companion.log`.
 
-### ❌ Nodos conectados no se actualizan en el dashboard
+#### Sin audio después de reinstalar o formatear el nodo
 
-**Causa:** El polling automático JavaScript falla silenciosamente (error CORS, endpoint 500, o sesión expirada).
+La instalación nueva genera otra clave y el Companion conserva la anterior. El registro suele mostrar `no NEWACK`.
 
-**Diagnóstico desde el navegador:**
+Descarga otra vez `chilemon-companion-install.bat` desde el panel, ábrelo y reinicia el Companion.
 
-```javascript
-// Abrir DevTools (F12) → Console → ejecutar:
-fetch('/chilemon/api/ami/nodes.php')
-  .then(r => r.json())
-  .then(console.log)
-  .catch(console.error);
+#### "Companion Connected", pero sin audio
+
+Ese mensaje solo confirma la conexión entre el navegador y el Companion.
+
+1. Presiona **Reconectar** para abrir la llamada de audio.
+2. Revisa el micrófono y el parlante elegidos en el panel.
+3. Comprueba que el PC y el nodo estén en la misma red y que nada bloquee el puerto UDP 4569.
+
+Más detalles en la [guía del Companion para Windows](companion_ES.md).
+
+### 3.4 App para Android
+
+La app usa el servicio `chilemon-webrtc` del nodo; no necesita el Companion para Windows.
+
+#### No se vincula o no conecta
+
+1. Conecta el teléfono a la misma red que el nodo.
+2. En el panel, abre **Companion App → Android: vincular con QR**.
+3. En la app, toca **Escanear el código**. Sin cámara, copia **Host** y **Token** desde el panel y elige **Escribir los datos**.
+4. Si falla, comprueba en el nodo el servicio y el proxy:
+
+```bash
+sudo systemctl status chilemon-webrtc --no-pager
+cat /etc/apache2/conf-available/chilemon-websocket.conf
 ```
 
-Respuesta esperada:
+El segundo comando debe mostrar `ProxyPass /chilemon/ws ws://127.0.0.1:9091/ws`.
 
-```json
-{
-  "ok": true,
-  "count": 3,
-  "nodes": ["1001", "52764", "54614"]
-}
+Si antes funcionaba, es posible que haya cambiado la dirección del nodo o su clave. Vuelve a escanear el QR.
+
+> 🔒 El QR contiene una clave de acceso al audio. No lo publiques ni lo incluyas en un reporte.
+
+#### Conecta, pero no se escucha nada
+
+- Toca **Nodos** y comprueba que haya un nodo enlazado.
+- Revisa la salida con el botón junto a **Escuchando**. Bluetooth se elige la primera vez y requiere audífonos con micrófono.
+- La línea **Audio**, al final de **Ajustes**, indica por dónde está saliendo el sonido.
+
+#### El PTT muestra "Micrófono en pausa"
+
+No hay una llamada de audio abierta. La app explica el motivo en pantalla. Revisa también que tenga permiso de micrófono en los ajustes de Android.
+
+#### La transmisión se corta sola
+
+Son protecciones para que el nodo no quede transmitiendo:
+
+- **A los 3 minutos:** es el máximo por transmisión. Suelta el PTT y vuelve a presionarlo.
+- **A los 2 segundos, aproximadamente, de no recibir audio:** el teléfono perdió la red. Revisa la señal Wi-Fi.
+
+El límite se cambia con `PTT_MAX_SECONDS`, en segundos, dentro de `/etc/default/chilemon-webrtc`. Luego ejecuta `sudo systemctl restart chilemon-webrtc`.
+
+Más detalles en la [guía de la app para Android](android_companion_ES.md).
+
+### 3.5 Sin audio después de reiniciar Asterisk
+
+```bash
+sudo systemctl restart chilemon-webrtc
 ```
+
+Después vuelve a conectar desde la app, o presiona **Reconectar** en el panel si usas Windows.
+
+### 3.6 EchoLink
+
+ChileMon reconoce los nodos EchoLink, pero no los configura. EchoLink se configura en ASL3; consulta la [documentación de AllStarLink](https://allstarlink.github.io/).
 
 ---
 
-## 4. Preguntas frecuentes (FAQ)
+## 4. Preguntas frecuentes
 
-**¿ChileMon modifica la configuración de Asterisk?**  
-No. ChileMon opera únicamente como módulo web bajo Apache. Nunca escribe en archivos de configuración de Asterisk ni altera ASL.
+### ¿Cómo actualizo ChileMon?
 
-**¿Puedo instalar ChileMon en un nodo ASL3 en producción?**  
-Sí. Está diseñado para ejecutarse como sub-ruta (`/chilemon`) del mismo servidor Apache que usa ASL3.
+El panel avisa cuando hay una versión nueva y un administrador la aplica desde ese aviso. No se instala sola.
 
-**¿Funciona sin Raspberry Pi?**  
-Funciona en cualquier Debian 12 con PHP 8.2+. La Raspberry Pi es la plataforma de referencia.
+Si la actualización falla o algo deja de funcionar, hazla en el nodo:
 
-**¿Puedo usar MySQL en lugar de SQLite?**  
-No está soportado. ChileMon usa SQLite deliberadamente por portabilidad y por no añadir dependencias de servidor de base de datos.
-
-**¿Qué pasa si reinicio la Raspberry? ¿Pierdo datos?**  
-No. SQLite persiste en disco (`/opt/chilemon/data/chilemon.sqlite`). Los datos sobreviven reinicios.
-
-**¿Cómo actualizo ChileMon a una nueva versión?**  
 ```bash
 cd /opt/chilemon
 sudo git pull origin main
-# Ejecutar el instalador en modo UPDATE (detecta automáticamente)
-# Agrega dependencias faltantes, configura WebRTC/WebSocket, y verifica
 sudo bash install/install_chilemon.sh
 ```
-> El instalador detecta automáticamente si es una instalación nueva o una actualización. En modo UPDATE solo agrega lo faltante, no sobrescribe tu configuración existente.
 
-Pero en la actual version Chilemon cuenta con actualizaciones automaticas, un boton en el dashboard te avisa si esta disponible.
+El instalador conserva tu configuración, tus usuarios y tus favoritos. Puede reiniciar Asterisk, así que evita hacerlo durante un comunicado.
 
-**¿El PTT no conecta después de una actualización?**  
-Si el botón PTT se queda en rojo, probablemente el proxy WebSocket de Apache se generó con la ruta incorrecta. Revisa que `/etc/apache2/conf-available/chilemon-websocket.conf` use `/chilemon/ws` (no `/ws`). Si está mal, corrige y recarga Apache: `sudo systemctl reload apache2`; luego F5 en el dashboard.
+### ¿ChileMon modifica Asterisk?
 
-**¿El archivo `chilemon.sqlite` debe estar en el repositorio?**  
-No. Está excluido por `.gitignore`. Contiene datos de producción (usuarios, favoritos, actividad).
+Sí, durante la instalación. Agrega sus secciones a archivos de `/etc/asterisk`, para el audio y los Companion, y reinicia Asterisk. No reemplaza AllStarLink. Al desinstalar, quita las secciones que agregó.
 
----
+### ¿Cómo lo desinstalo?
 
-## 5. Cómo reportar un bug
-
-Antes de reportar, busca en los [issues existentes](https://github.com/gismodes37/chilemon/issues) para evitar duplicados.
-
-Al abrir un nuevo issue de tipo **Bug**, incluye obligatoriamente:
-
-- Descripción concreta del problema (qué ocurre vs. qué se espera)
-- Pasos exactos para reproducirlo
-- Salida del log relevante (`/var/log/apache2/error.log` o `/opt/chilemon/logs/app.log`)
-- Información del entorno (ver [sección 7](#7-información-del-entorno-plantilla))
-
-**Título sugerido:** `[BUG] Descripción breve del problema`
-
----
-
-## 6. Cómo solicitar una mejora
-
-Al abrir un issue de tipo **Feature Request**, incluye:
-
-- Descripción de la funcionalidad deseada
-- Caso de uso concreto (¿para qué lo necesitas?)
-- Si es posible, propuesta de implementación
-
-**Título sugerido:** `[FEATURE] Descripción breve de la mejora`
-
----
-
-## 7. Información del entorno (plantilla)
-
-Copia y completa este bloque al reportar cualquier problema:
-
+```bash
+cd /opt/chilemon
+sudo bash install/install_chilemon.sh --uninstall
 ```
-## Entorno del sistema
 
-- SO: Debian 12 / Raspberry Pi OS / otro: ___
-- PHP: (php -v)
-- Apache: (apache2 -v)
-- SQLite: (sqlite3 --version)
-- Versión de ChileMon: (git log --oneline -1)
-- Nodo ASL: XXXXX
-- URL de acceso: https://nodeXXXXX.local/chilemon/
+Crea un respaldo y pide confirmación. Conserva la configuración y la base de datos; para borrarlas también, agrega `--purge`.
 
-## Descripción del problema
+### ¿Pierdo los datos si reinicio el nodo?
 
-<!-- Describe aquí el problema -->
+No. Se guardan en `/opt/chilemon/data/chilemon.sqlite`. Antes de formatear, descarga tus favoritos desde el panel; podrás importarlos después.
+
+### ¿Funciona sin Raspberry Pi?
+
+Sí, en un equipo o máquina virtual con Debian y ASL3.
+
+### ¿Puedo usar MySQL?
+
+No. ChileMon usa SQLite.
+
+---
+
+## 5. Reportar un error
+
+1. Busca primero en los [reportes existentes](https://github.com/gismodes37/Chilemon/issues).
+2. Si no está, [crea uno nuevo](https://github.com/gismodes37/Chilemon/issues/new) con el título `[BUG] Descripción breve`.
+3. Copia y completa esta plantilla:
+
+````markdown
+## Qué ocurre
+
+## Qué debería ocurrir
 
 ## Pasos para reproducirlo
-
 1.
 2.
 3.
 
-## Comportamiento esperado
+## Entorno
+- Versión de ChileMon (aparece en el panel):
+- Sistema (`cat /etc/os-release`):
+- PHP (`php -v`):
+- Equipo (Raspberry Pi, PC o máquina virtual):
+- Dónde falla (panel, Companion para Windows o app para Android):
+- Versión de Windows o Android, si corresponde:
 
-<!-- Qué debería ocurrir -->
-
-## Comportamiento actual
-
-<!-- Qué ocurre realmente -->
-
-## Logs relevantes
-
+## Registro
+```text
+Pega aquí solo las líneas relacionadas con el error.
 ```
-<!-- Pega aquí el fragmento de log -->
-```
-```
+````
+
+> 🔒 Antes de publicar, borra contraseñas, tokens, códigos QR e IP públicas. No adjuntes `config/local.php`, `config.toml`, `/etc/default/chilemon-webrtc` ni la base de datos.
 
 ---
 
-## 8. Contacto y comunidad
+## 6. Proponer una mejora
+
+[Crea un reporte](https://github.com/gismodes37/Chilemon/issues/new) con el título `[FEATURE] Descripción breve`. Cuenta qué necesitas y para qué lo usarías.
+
+---
+
+## 7. Contacto
 
 | Canal | Detalle |
-|-------|---------|
-| **Issues GitHub** | [github.com/gismodes37/chilemon/issues](https://github.com/gismodes37/chilemon/issues) |
-| **Autor** | CA2IIG – Guillermo Ismodes López |
-| **Organización** | Servicios Tecnológicos Generales SpA |
-| **E-mail** | ca2iig@sql.net |
-| **Ubicación** | La Serena, Chile |
+|---|---|
+| Errores y mejoras | [GitHub Issues](https://github.com/gismodes37/Chilemon/issues) |
+| Web oficial | [chilemon.app](https://www.chilemon.app/) |
+| Autor | [CA2IIG, Guillermo Ismodes López](https://www.qsl.net/ca2iig/) |
+| Email | [ca2iig@qsl.net](mailto:ca2iig@qsl.net) |
 
-> ChileMon es un proyecto comunitario open source bajo licencia MIT.  
-> Las contribuciones son bienvenidas mediante Pull Request hacia la rama `dev`.
+ChileMon es un proyecto de código abierto con licencia MIT.
 
 ---
 
-*Última actualización: Junio 2026 — ChileMon ASL3*
+*Última actualización: enero de 2027, ChileMon 0.8.1.*
